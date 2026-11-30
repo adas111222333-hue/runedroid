@@ -30,6 +30,8 @@ public final class GameKeyboard {
 
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
     static boolean fnMode;
+    /** Resize / move mode (from holding Fn): the handle bar is only shown then. */
+    static boolean adjusting;
 
     // Keys are "name" or "name:width" (in key widths; plain keys are 1). "gap" is empty space.
     // Every row of a layout adds up to the same width, so keys line up (↑ exactly above ↓).
@@ -88,7 +90,7 @@ public final class GameKeyboard {
         String style = s.kbStyle();
         float scale = clamp(s.kbScale(orient), MIN_SCALE, MAX_SCALE);
         int keyH = Math.round(baseKey(portrait) * scale * d);
-        int barH = Math.round((portrait ? 26 : 22) * d);
+        int barH = adjusting ? Math.round((portrait ? 30 : 26) * d) : 0;
         int pad = Math.round(4 * d);
         int panelH = barH + FULL.length * keyH + pad;
         boolean shift = host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
@@ -158,7 +160,7 @@ public final class GameKeyboard {
 
     /**
      * One block of keys with its top bar. handleRight = the resize handle goes on the right end of
-     * the bar (the side facing the middle of the screen); withStyle = this bar has the style button.
+     * the bar (the side facing the middle of the screen); withStyle = this bar has the Done button.
      */
     private static LinearLayout panel(Ctx c, String[][] rows, boolean handleRight, boolean withStyle, boolean shift) {
         LinearLayout kb = new LinearLayout(c.a);
@@ -167,7 +169,10 @@ public final class GameKeyboard {
         int pad = Math.round(4 * c.d);
         kb.setPadding(pad, 0, pad, pad);
         kb.setClickable(true);
-        kb.addView(bar(c, handleRight, withStyle), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.barH));
+        if (adjusting)
+            kb.addView(bar(c, handleRight, withStyle), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.barH));
+        else
+            kb.setPadding(pad, pad, pad, pad);
         for (int ri = 0; ri < rows.length; ri++) {
             LinearLayout r = new LinearLayout(c.a);
             r.setOrientation(LinearLayout.HORIZONTAL);
@@ -204,46 +209,71 @@ public final class GameKeyboard {
         handle.setOnTouchListener(resizer(c, handleRight));
         if (!handleRight) bar.addView(handle, chipLp());
 
-        if (withStyle) {
-            TextView style = chip(c, styleName(c.style) + " ▸");
-            style.setOnClickListener(v -> {
-                String[] all = Settings.KB_STYLES;
-                int i = java.util.Arrays.asList(all).indexOf(c.style);
-                c.s.setKbStyle(all[(i + 1) % all.length]);
-                c.host.refresh();
-            });
-            bar.addView(style, chipLp());
-            if ("one".equals(c.style)) {
-                TextView side = chip(c, "⇆");
-                side.setOnClickListener(v -> {
-                    c.s.setKbLeft(!c.s.kbLeft());
-                    c.host.refresh();
-                });
-                bar.addView(side, chipLp());
-            }
-        }
-
-        // The middle of the bar: on the floating keyboard it's the grip you drag to move it.
+        // The middle of the bar: a hint, and on the floating keyboard the grip you drag to move it.
         TextView grip = new TextView(c.a);
         grip.setGravity(Gravity.CENTER);
-        if (floating) {
-            grip.setText("• • •  drag to move  • • •");
-            OsrsStyle.text(grip, 0xFFB08A50);
-            grip.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.48f);
-            grip.setOnTouchListener(mover(c));
-        }
+        grip.setSingleLine(true);
+        grip.setText(floating ? "• • •  drag here to move  • • •" : "drag ⤡ to resize");
+        OsrsStyle.text(grip, 0xFFB08A50);
+        grip.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.44f);
+        if (floating) grip.setOnTouchListener(mover(c));
         bar.addView(grip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        if (withStyle) {
+            TextView done = chip(c, "Done");
+            done.setTextColor(0xFF2A1408);
+            done.setShadowLayer(0, 0, 0, 0);
+            done.setBackground(new OsrsStyle.Keycap(c.d, ON_FACE, ON_SIDE));
+            done.setOnClickListener(v -> {
+                adjusting = false;
+                c.host.refresh();
+            });
+            bar.addView(done, chipLp());
+        }
 
         if (handleRight) bar.addView(handle, chipLp());
         return bar;
     }
 
+    /** Hold Fn: switch style, resize / move, flip side, or open all keyboard settings. */
+    private static void keyboardMenu(MainActivity a, Host host, View anchor) {
+        Settings s = new Settings(a);
+        android.widget.PopupMenu m = new android.widget.PopupMenu(
+                new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), anchor);
+        android.view.Menu menu = m.getMenu();
+        String[] styles = Settings.KB_STYLES;
+        for (int i = 0; i < styles.length; i++)
+            menu.add(1, 100 + i, i, styleName(styles[i])).setChecked(styles[i].equals(s.kbStyle()));
+        menu.setGroupCheckable(1, true, true);
+        menu.add(2, 1, 10, "Resize / move keyboard");
+        if ("one".equals(s.kbStyle())) menu.add(2, 2, 11, s.kbLeft() ? "Move to the right side" : "Move to the left side");
+        menu.add(2, 3, 12, "All keyboard settings…");
+        m.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id >= 100) {
+                s.setKbStyle(styles[id - 100]);
+                host.refresh();
+            } else if (id == 1) {
+                adjusting = true;
+                host.refresh();
+            } else if (id == 2) {
+                s.setKbLeft(!s.kbLeft());
+                host.refresh();
+            } else if (id == 3) {
+                a.startActivity(new android.content.Intent(a, SettingsActivity.class)
+                        .putExtra(SettingsActivity.EXTRA_SCROLL_TO, Settings.KB_STYLE));
+            }
+            return true;
+        });
+        m.show();
+    }
+
     private static String styleName(String style) {
         switch (style) {
             case "split": return "Split";
-            case "one": return "One hand";
+            case "one": return "One-handed";
             case "float": return "Floating";
-            default: return "Full";
+            default: return "Full width";
         }
     }
 
@@ -439,9 +469,13 @@ public final class GameKeyboard {
             k.setText("Fn");
             k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.34f);
             paintLatched(k, fnMode);
-            k.setOnClickListener(v -> {
+            k.setOnClickListener(v -> { // tap: number row ⇄ F1–F12
                 fnMode = !fnMode;
                 host.refresh();
+            });
+            k.setOnLongClickListener(v -> { // hold: keyboard menu
+                keyboardMenu(a, host, v);
+                return true;
             });
             return k;
         }

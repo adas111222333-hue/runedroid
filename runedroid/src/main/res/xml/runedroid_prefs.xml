@@ -159,7 +159,7 @@
         <Preference
             app:key="rd_kb_reset"
             app:title="Reset game keyboard size and position"
-            app:summary="Resize it any time by dragging ⤡ on the keyboard’s top bar; tap the style name there to switch styles. Portrait and landscape are remembered separately."
+            app:summary="Shortcut in the game: hold Fn on the keyboard to switch style or resize / move it. Portrait and landscape remember their own size and spot."
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_shrink_for_keyboard"

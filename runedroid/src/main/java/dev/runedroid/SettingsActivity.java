@@ -19,6 +19,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 public class SettingsActivity extends AppCompatActivity {
+    /** Key of a setting to scroll to when opening (e.g. from holding Fn on the game keyboard). */
+    public static final String EXTRA_SCROLL_TO = "dev.runedroid.SCROLL_TO";
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -70,6 +73,8 @@ public class SettingsActivity extends AppCompatActivity {
             setDividerHeight(Math.round(2 * getResources().getDisplayMetrics().density));
             getListView().setPadding(0, 0, 0, Math.round(32 * getResources().getDisplayMetrics().density));
             getListView().setClipToPadding(false);
+            String to = requireActivity().getIntent().getStringExtra(EXTRA_SCROLL_TO);
+            if (to != null && savedInstanceState == null) scrollToPreference(to);
         }
 
         @Override
