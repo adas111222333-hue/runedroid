@@ -48,6 +48,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     /** Modifier keys currently latched down by the ⇧ button or the key bar. */
     static final Set<Integer> latched = new HashSet<>();
+    /** Built-in keyboard currently open (survives the overlay being rebuilt). */
+    static boolean builtinKeyboardShown;
 
     @Override
     public void onActivityResumed(Activity activity) {
@@ -104,6 +106,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdPinchInvert = s.pinchInvert();
             TouchInputHandler.rdTwoFingerRotate = s.twoFingerRotate();
             TouchInputHandler.rdCameraFactor = cameraFactor();
+            TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
+            TouchInputHandler.rdInstantTap = s.instantTap();
 
             int size = dp(s.buttonSize());
 
@@ -114,7 +118,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             if (s.showKeyboardButton()) {
                 kbdBtn = button("⌨", size); // ⌨
-                kbdBtn.setOnClickListener(v -> a.toggleKeyboardVisibility());
+                kbdBtn.setOnClickListener(v -> { if (!editing) toggleKeyboard(); });
                 add(kbdBtn, "kbd", 0.03f, 0.22f);
             }
 
@@ -155,6 +159,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             }
 
             refreshLatchedViews();
+
+            // Built-in keyboard: reopen it if it was open (or locked), otherwise give the space back.
+            if (s.builtinKeyboard() && (builtinKeyboardShown || s.keyboardLocked()))
+                showBuiltinKeyboard();
+            else
+                setBottomInset(0);
 
             // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
             // whichever touch mode is active. Otherwise the overlay lets touches through to the game.
@@ -295,6 +305,48 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             pad.addView(b);
         }
 
+        // ------------------------------------------------------------------ keyboards
+
+        void toggleKeyboard() {
+            if (!s.builtinKeyboard()) {
+                a.toggleKeyboardVisibility();
+                return;
+            }
+            if (root.findViewWithTag("rd_builtin_kb") != null) hideBuiltinKeyboard();
+            else showBuiltinKeyboard();
+        }
+
+        void showBuiltinKeyboard() {
+            View old = root.findViewWithTag("rd_builtin_kb");
+            if (old != null) root.removeView(old);
+            int[] h = new int[1];
+            View kb = GameKeyboard.build(a, s, new GameKeyboard.Host() {
+                @Override public void toggleLatch(int code) { Overlay.this.toggleLatch(code); }
+                @Override public boolean isLatched(int code) { return latched.contains(code); }
+                @Override public void onLockChanged(boolean locked) {}
+                @Override public void hide() { hideBuiltinKeyboard(); }
+            }, h);
+            kb.setTag("rd_builtin_kb");
+            root.addView(kb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h[0], Gravity.BOTTOM));
+            builtinKeyboardShown = true;
+            setBottomInset(h[0]); // the game shrinks to sit above the keyboard
+        }
+
+        void hideBuiltinKeyboard() {
+            View kb = root.findViewWithTag("rd_builtin_kb");
+            if (kb != null) root.removeView(kb);
+            builtinKeyboardShown = false;
+            if (s.keyboardLocked()) s.setKeyboardLocked(false); // hiding it means you don't want it pinned
+            setBottomInset(0);
+        }
+
+        void setBottomInset(int px) {
+            if (MainActivity.rdExtraBottomInset != px) {
+                MainActivity.rdExtraBottomInset = px;
+                a.rdRefreshInsets();
+            }
+        }
+
         // ------------------------------------------------------------------ keys
 
         /** Tap = latch / unlatch a modifier, like holding it on a keyboard. One tap, one key state. */
@@ -431,7 +483,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         a.startActivity(new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                         break;
                     case 2:
-                        a.toggleKeyboardVisibility();
+                        toggleKeyboard();
                         break;
                     case 3:
                         p.edit().putBoolean(Settings.SHOW_ARROWS, !s.showArrows()).apply();

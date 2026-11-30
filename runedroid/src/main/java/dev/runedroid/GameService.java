@@ -69,11 +69,16 @@ public class GameService extends Service {
         Paths p = new Paths(this);
         Settings s = new Settings(this);
         OutputStream log = null;
+        AudioBridge audio = null;
         try {
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
             cleanStaleXLocks(p);
+            if (s.sound()) {
+                audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"));
+                audio.start();
+            }
 
             List<String> cmd = serverCommand(p, s);
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -111,6 +116,7 @@ public class GameService extends Service {
         } finally {
             server = null;
             killEverything();
+            if (audio != null) audio.stop();
             if (log != null) try { log.close(); } catch (IOException ignored) {}
             running = false;
             // Close the game window if it's still open.
@@ -175,6 +181,7 @@ public class GameService extends Service {
         c.add("RD_HEAP=" + s.heap());
         c.add("RD_EXTRA_JVM=" + s.extraJvm());
         c.add("RD_DEBUG=" + (s.debugLog() ? "1" : "0"));
+        c.add("RD_SOUND=" + (s.sound() ? "1" : "0"));
         for (String line : s.extraEnv().split("\n")) {
             line = line.trim();
             if (!line.isEmpty() && !line.startsWith("#") && line.indexOf('=') > 0)

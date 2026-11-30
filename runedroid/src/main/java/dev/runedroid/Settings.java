@@ -24,6 +24,11 @@ public final class Settings {
     public static final String SHOW_KEYBAR = "rd_show_keybar";
     public static final String KEYBAR_KEYS = "rd_keybar_keys";
     public static final String KEYBAR_COLLAPSED = "rd_keybar_collapsed";
+    public static final String PINCH_SPEED = "rd_pinch_speed";
+    public static final String INSTANT_TAP = "rd_instant_tap";
+    public static final String KEYBOARD_MODE = "rd_keyboard_mode";
+    public static final String KEYBOARD_LOCKED = "rd_keyboard_locked";
+    public static final String SOUND = "rd_sound";
     public static final String DEFAULT_KEYBAR = "Esc, Space, 1, 2, 3, 4, 5, Ctrl";
     public static final String RENDERER = "rd_renderer";
     public static final String PRESENT = "rd_present";
@@ -75,6 +80,13 @@ public final class Settings {
         String k = p.getString(KEYBAR_KEYS, DEFAULT_KEYBAR).trim();
         return k.isEmpty() ? DEFAULT_KEYBAR : k;
     }
+    public int pinchSpeed() { return p.getInt(PINCH_SPEED, 100); }
+    public boolean instantTap() { return p.getBoolean(INSTANT_TAP, false); }
+    /** "system" = Android keyboard (game shrinks if "Reseed" is on), "builtin" = RuneDroid's docked keyboard. */
+    public boolean builtinKeyboard() { return "builtin".equals(p.getString(KEYBOARD_MODE, "system")); }
+    public boolean keyboardLocked() { return p.getBoolean(KEYBOARD_LOCKED, false); }
+    public void setKeyboardLocked(boolean l) { p.edit().putBoolean(KEYBOARD_LOCKED, l).apply(); }
+    public boolean sound() { return p.getBoolean(SOUND, true); }
     public boolean keybarCollapsed() { return p.getBoolean(KEYBAR_COLLAPSED, false); }
     public void setKeybarCollapsed(boolean c) { p.edit().putBoolean(KEYBAR_COLLAPSED, c).apply(); }
     public String renderer() { return p.getString(RENDERER, "gpu"); }

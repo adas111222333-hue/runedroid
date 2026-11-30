@@ -993,6 +993,14 @@ public class MainActivity extends AppCompatActivity {
     private int ekbarContentInset = 0;
     private int imeHeight = 0;
 
+    /** RuneDroid: space (px) reserved at the bottom for its built-in game keyboard. */
+    public static volatile int rdExtraBottomInset = 0;
+
+    /** RuneDroid: re-apply content insets after rdExtraBottomInset changed. */
+    public void rdRefreshInsets() {
+        applyContentInsets();
+    }
+
     private void applyContentInsets() {
         int pos = getPagerPosition();
         // Only a bar at the bottom has to step aside for the keyboard.
@@ -1006,7 +1014,7 @@ public class MainActivity extends AppCompatActivity {
         getLorieView().setContentInsets(pos == PAGER_POSITION_LEFT ? ekbarContentInset : 0,
                 pos == PAGER_POSITION_TOP ? ekbarContentInset : 0,
                 pos == PAGER_POSITION_RIGHT ? ekbarContentInset : 0,
-                imeContentInset + (pos == PAGER_POSITION_BOTTOM ? ekbarContentInset : 0));
+                imeContentInset + (pos == PAGER_POSITION_BOTTOM ? ekbarContentInset : 0) + rdExtraBottomInset);
         getLorieView().setObscuredBottom(imeHeight - imeContentInset);
 
         ViewPager pager = getTerminalToolbarViewPager();

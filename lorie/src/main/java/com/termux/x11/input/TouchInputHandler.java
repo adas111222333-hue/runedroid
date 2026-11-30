@@ -69,6 +69,12 @@ public class TouchInputHandler {
     /** Pinch = mouse wheel (game zoom) instead of zooming the Android view. */
     public static volatile boolean rdPinchToWheel = false;
     public static volatile boolean rdPinchInvert = false;
+    /** Pinch zoom speed multiplier (1 = default). */
+    public static volatile float rdPinchSpeed = 1f;
+    private float mRdPinchVel;
+    /** Touchscreen mode: press the left button the moment a finger lands (no wait for lift). */
+    public static volatile boolean rdInstantTap = false;
+    private boolean mRdInstantPressed;
     /** Two-finger drag = middle-button drag (camera rotation) instead of scrolling. */
     public static volatile boolean rdTwoFingerRotate = false;
     /** Finger pixels → X pixels multiplier for camera rotation (render scale × user speed). */
@@ -396,6 +402,17 @@ public class TouchInputHandler {
                 mInjector.sendTouchEvent(event, mRenderData);
             else
                 mInputStrategy.onMotionEvent(event);
+
+            // RuneDroid "instant click": in touchscreen mode press the left button as soon as the
+            // finger lands; the strategy then drags with it and releases it on lift.
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                mRdInstantPressed = false;
+                if (rdInstantTap && mInputStrategy instanceof InputStrategyInterface.SimulatedTouchInputStrategy) {
+                    moveCursorToScreenPoint(event.getX(), event.getY());
+                    mInputStrategy.onPressAndHold(InputStub.BUTTON_LEFT, false);
+                    mRdInstantPressed = true;
+                }
+            }
 
             // Avoid short-circuit logic evaluation - ensure all gesture detectors see all events so
             // that they generate correct notifications.
@@ -794,8 +811,12 @@ public class TouchInputHandler {
                 // RuneDroid: pinch = scroll wheel = OSRS camera zoom; the Android view stays put.
                 mPinchTracking = false;
                 if (mSwipePinchDetector.isPinching()) {
-                    float d = detector.getCurrentSpan() - detector.getPreviousSpan();
-                    mInputStrategy.onScroll(0, rdPinchInvert ? -d : d);
+                    // Spreading fingers = zoom in (wheel up), like maps/photos. Lightly smoothed so
+                    // finger jitter doesn't produce uneven zoom steps.
+                    float d = -(detector.getCurrentSpan() - detector.getPreviousSpan());
+                    mRdPinchVel = mRdPinchVel * 0.5f + d * 0.5f;
+                    float out = mRdPinchVel * 1.5f * rdPinchSpeed;
+                    mInputStrategy.onScroll(0, rdPinchInvert ? -out : out);
                     mSuppressCursorMovement = true;
                 }
                 return true;
@@ -846,6 +867,7 @@ public class TouchInputHandler {
         /** Called when the user starts to zoom. Always accepts so onScale() can decide. */
         @Override
         public boolean onScaleBegin(ScaleGestureDetector detector) {
+            mRdPinchVel = 0;
             return true;
         }
 
@@ -898,6 +920,8 @@ public class TouchInputHandler {
             int button = mouseButtonFromPointerCount(pointerCount);
             if (button == InputStub.BUTTON_UNDEFINED)
                 return;
+            if (button == InputStub.BUTTON_LEFT && mRdInstantPressed)
+                return; // already clicked on touch-down
 
             if (button == InputStub.BUTTON_LEFT && rdNextTapRight) {
                 rdNextTapRight = false;
@@ -958,6 +982,9 @@ public class TouchInputHandler {
             if (button == InputStub.BUTTON_UNDEFINED) {
                 return;
             }
+
+            if (pointerCount == 1 && mRdInstantPressed)
+                return; // left button is already down (instant click); a long-press is just a hold
 
             // RuneDroid: one-finger long-press opens the right-click menu, like the OSRS mobile app.
             boolean trackpad = mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy;

@@ -11,6 +11,12 @@
             app:entryValues="@array/rd_touch_mode_values"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_instant_tap"
+            app:title="Instant click (tap mode)"
+            app:summary="Click the moment your finger touches instead of when it lifts. Long-press right click is off while this is on (use R or two-finger tap)."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_longpress_right"
             app:title="Long-press = right click"
@@ -45,6 +51,16 @@
             app:title="Pinch = zoom the game camera"
             app:summary="Off = pinch zooms the screen image instead"
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="rd_pinch_speed"
+            app:title="Pinch zoom speed (%)"
+            app:defaultValue="100"
+            app:min="25"
+            android:max="300"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:dependency="rd_pinch_zoom"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_pinch_invert"
@@ -90,6 +106,26 @@
             app:key="rd_show_arrows"
             app:title="Arrow keys ◀▲▼▶"
             app:summary="Hold to rotate the camera with arrow keys. Also toggled from the 🖱 long-press menu."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_keyboard_mode"
+            app:title="Keyboard"
+            app:defaultValue="system"
+            app:entries="@array/rd_keyboard_entries"
+            app:entryValues="@array/rd_keyboard_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="Reseed"
+            app:title="Shrink game above the Android keyboard"
+            app:summary="Game resizes to fit instead of being covered (Android keyboard only)"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_keyboard_locked"
+            app:title="Keep game keyboard open"
+            app:summary="Built-in keyboard only. Same as the 🔒 key on it."
             app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
@@ -170,6 +206,15 @@
             app:entries="@array/rd_heap_entries"
             app:entryValues="@array/rd_heap_values"
             app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Sound" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="rd_sound"
+            app:title="Game sound"
+            app:summary="Applies next time the game starts"
+            app:defaultValue="true"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

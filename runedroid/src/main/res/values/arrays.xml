@@ -9,6 +9,15 @@
         <item>2</item>
     </string-array>
 
+    <string-array name="rd_keyboard_entries">
+        <item>Android keyboard</item>
+        <item>Built-in game keyboard (docked under the game)</item>
+    </string-array>
+    <string-array name="rd_keyboard_values">
+        <item>system</item>
+        <item>builtin</item>
+    </string-array>
+
     <string-array name="rd_longpress_entries">
         <item>Off</item>
         <item>In tap-to-click mode (recommended)</item>

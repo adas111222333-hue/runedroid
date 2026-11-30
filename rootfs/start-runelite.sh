@@ -130,6 +130,39 @@ else
   echo "!! No window manager in this environment (Update environment to get one) - window won't auto-maximize"
 fi
 
+# ---------------------------------------------------------------- sound
+# ALSA's default device converts whatever the game plays to 48 kHz stereo 16-bit and writes it
+# into a pipe the app reads and plays through Android (AudioBridge). Sound off = silent device,
+# so the game doesn't complain about a missing sound card.
+if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio.fifo ]; then
+  cat > /etc/asound.conf <<'ASOUND'
+pcm.!default {
+    type plug
+    slave {
+        pcm "runedroid"
+        format S16_LE
+        rate 48000
+        channels 2
+    }
+}
+pcm.runedroid {
+    type file
+    slave.pcm "null"
+    file "/tmp/runedroid-audio.fifo"
+    format "raw"
+}
+ASOUND
+  echo "== Sound: on"
+else
+  cat > /etc/asound.conf <<'ASOUND'
+pcm.!default {
+    type plug
+    slave.pcm "null"
+}
+ASOUND
+  echo "== Sound: off"
+fi
+
 # Java needs to know the window manager doesn't reparent windows (matchbox doesn't); without it
 # RuneLite's GPU plugin can fail with "unable to find a fb config" and the canvas can stay
 # at its old size after the window is maximized.
