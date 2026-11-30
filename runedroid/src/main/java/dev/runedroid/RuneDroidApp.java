@@ -52,6 +52,5 @@ public class RuneDroidApp extends LorieApp {
                 .putBoolean("showAdditionalKbd", false) // quick-key bar replaces Termux:X11's extra keys
                 .putInt(DEFAULTS_VERSION_KEY, DEFAULTS_VERSION)
                 .apply();
-        Settings.applyRenderScale(p, p.getString(Settings.RENDER_SCALE, "200"));
     }
 }

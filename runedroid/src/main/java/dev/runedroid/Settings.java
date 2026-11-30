@@ -117,14 +117,25 @@ public final class Settings {
         return url.isEmpty() ? BuildConfig.DEFAULT_ROOTFS_URL : url;
     }
 
-    /** Picks the landscape or portrait render resolution and applies it if it changed. */
-    public void applyRenderScaleFor(boolean portrait) {
-        String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "100") : p.getString(RENDER_SCALE, "200");
-        int scale;
-        try { scale = Integer.parseInt(v); } catch (NumberFormatException e) { scale = portrait ? 100 : 200; }
+    /** Smallest game screen (in X pixels) RuneLite fits in: game area + sidebar. */
+    static final int MIN_GAME_W = 1040, MIN_GAME_H = 560;
+
+    /**
+     * Picks the render resolution for the current window. The setting for the orientation is the
+     * preferred one ("auto" = 50%); if that would make the game screen too small for RuneLite
+     * (portrait, split screen, floating windows) it goes sharper until RuneLite fits.
+     */
+    public void applyRenderScaleFor(int viewW, int viewH) {
+        if (viewW <= 0 || viewH <= 0) return;
+        boolean portrait = viewH > viewW;
+        String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "auto") : p.getString(RENDER_SCALE, "200");
+        int preferred;
+        try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
+        int fit = Math.min(viewW * 100 / MIN_GAME_W, viewH * 100 / MIN_GAME_H);
+        int scale = Math.max(100, Math.min(preferred, fit));
         String mode = scale == 100 ? "native" : "scaled";
         if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))
-            applyRenderScale(p, v);
+            applyRenderScale(p, String.valueOf(scale));
     }
 
     /**

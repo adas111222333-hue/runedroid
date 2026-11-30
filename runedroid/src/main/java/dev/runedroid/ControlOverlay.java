@@ -219,7 +219,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     placeAll();
                     // Portrait needs more pixels than landscape for RuneLite to fit, so each
                     // orientation has its own render resolution.
-                    if (r - l > 0) s.applyRenderScaleFor(b - t > r - l);
+                    // Picture-in-picture is view-only: hide our buttons there, and keep the game's
+                    // resolution (Termux:X11 just scales the picture down).
+                    boolean pip = a.isInPictureInPictureMode();
+                    if (!pip) s.applyRenderScaleFor(r - l, b - t);
+                    for (int i = 0; i < root.getChildCount(); i++)
+                        root.getChildAt(i).setVisibility(pip ? View.INVISIBLE : View.VISIBLE);
                     TouchInputHandler.rdCameraFactor = cameraFactor();
                 }
             });

@@ -178,16 +178,16 @@
         <ListPreference
             app:key="rd_render_scale"
             app:title="Render resolution (landscape)"
+            app:summary="%s. Goes sharper automatically when the window is too small for RuneLite (split screen, floating window)."
             app:defaultValue="200"
             app:entries="@array/rd_render_scale_entries"
             app:entryValues="@array/rd_render_scale_values"
-            app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_render_scale_portrait"
             app:title="Render resolution (portrait)"
-            app:summary="%s – RuneLite needs a wide screen, so portrait defaults to native"
-            app:defaultValue="100"
+            app:summary="%s"
+            app:defaultValue="auto"
             app:entries="@array/rd_render_scale_entries"
             app:entryValues="@array/rd_render_scale_values"
             app:iconSpaceReserved="false" />
@@ -249,6 +249,12 @@
             app:key="fullscreen"
             app:title="Fullscreen"
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="PIP"
+            app:title="Picture-in-picture when leaving the game"
+            app:summary="Keep watching the game in a small floating window (view only)"
+            app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="forceOrientation"
