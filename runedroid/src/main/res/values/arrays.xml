@@ -13,6 +13,26 @@
         <item>Android keyboard</item>
         <item>Built-in game keyboard (docked under the game)</item>
     </string-array>
+    <string-array name="rd_kb_style_entries">
+        <item>Full width</item>
+        <item>Split (two halves, for thumbs)</item>
+        <item>One-handed</item>
+        <item>Floating (drag it anywhere)</item>
+    </string-array>
+    <string-array name="rd_kb_style_values">
+        <item>full</item>
+        <item>split</item>
+        <item>one</item>
+        <item>float</item>
+    </string-array>
+    <string-array name="rd_kb_side_entries">
+        <item>Left</item>
+        <item>Right</item>
+    </string-array>
+    <string-array name="rd_kb_side_values">
+        <item>left</item>
+        <item>right</item>
+    </string-array>
     <string-array name="rd_keyboard_values">
         <item>system</item>
         <item>builtin</item>

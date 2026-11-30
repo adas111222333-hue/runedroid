@@ -87,6 +87,7 @@
     <string name="rd_jagex_login_working">Talking to Jagex…</string>
     <string name="rd_jagex_login_step2">One more page in the browser: allow game access. It comes back here by itself.</string>
     <string name="rd_jagex_login_step2_share">One more page in the browser: allow game access.\n\nAfter that the browser will say it can\'t reach \"localhost\". That\'s expected: tap the browser\'s Share button and pick \"RuneDroid login\".</string>
+    <string name="rd_kb_reset_done">Keyboard size and position reset</string>
     <string name="rd_account_login">Log in with Jagex Account</string>
     <string name="rd_account_logged_in">Jagex Account: %1$s (tap to switch)</string>
 </resources>

@@ -7,6 +7,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,19 +31,32 @@ public final class GameKeyboard {
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
     static boolean fnMode;
 
-    private static final String[] NUMBER_ROW = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="};
-    private static final String[] FN_ROW = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"};
-    private static final String[][] ROWS = {
-            NUMBER_ROW,
-            // Phone-style letters: every letter key is the same width and the rows step right
-            // (q, then a half a key in, then z a whole key in). All four rows are 11 keys wide and
-            // keys have no margins (the gaps are drawn), so ↑ sits exactly above ↓.
-            // Esc / Ctrl / hiding the keyboard are on the on-screen buttons already.
+    // Keys are "name" or "name:width" (in key widths; plain keys are 1). "gap" is empty space.
+    // Every row of a layout adds up to the same width, so keys line up (↑ exactly above ↓).
+    private static final String[][] FULL = {
+            {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="},
+            // Phone-style letters: same-width keys, each row stepping right (q, then half a key in).
             {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "Backspace"},
-            {"half", "a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter"},
+            {"gap:0.5", "a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter:1.5"},
             {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", "Up", "."},
-            {"Fn", "Tab", "/", "'", "Space", "Left", "Down", "Right"},
+            {"Fn", "Tab", "/", "'", "Space:4", "Left", "Down", "Right"},
     };
+    /** Split: a left half and a right half, six keys wide each, for two thumbs. */
+    private static final String[][] SPLIT_LEFT = {
+            {"1", "2", "3", "4", "5", "6"},
+            {"Tab", "q", "w", "e", "r", "t"},
+            {"gap:1", "a", "s", "d", "f", "g"},
+            {"Shift:1.5", "z", "x", "c", "v", "gap:0.5"},
+            {"Fn", "/", "Space:4"},
+    };
+    private static final String[][] SPLIT_RIGHT = {
+            {"7", "8", "9", "0", "-", "="},
+            {"y", "u", "i", "o", "p", "Backspace"},
+            {"h", "j", "k", "l", "Enter:2"},
+            {"b", "n", "m", ",", "Up", "."},
+            {"Space:2", "'", "Left", "Down", "Right"},
+    };
+    private static final String FN_FROM = "1234567890-=";
 
     private GameKeyboard() {}
 
@@ -56,31 +70,301 @@ public final class GameKeyboard {
     private static final String SHIFT_FROM = "1234567890-=,./'";
     private static final String SHIFT_TO = "!@#$%^&*()_+<>?\"";
 
-    /** Builds the keyboard; its height in px is returned through outHeight[0]. */
-    public static LinearLayout build(MainActivity a, Settings s, Host host, int[] outHeight) {
-        float density = a.getResources().getDisplayMetrics().density;
-        boolean portrait = a.getResources().getDisplayMetrics().heightPixels > a.getResources().getDisplayMetrics().widthPixels;
-        int keyH = Math.round((portrait ? 50 : 36) * density);
-        int pad = Math.round(4 * density);
+    private static final float MIN_SCALE = 0.6f, MAX_SCALE = 1.8f;
+
+    /**
+     * Builds the keyboard for the chosen style. The returned view carries its own layout params
+     * for the overlay's FrameLayout; outHeight[0] is how much room to take from the bottom of the
+     * game (0 for the floating keyboard, which sits on top of the game instead).
+     */
+    public static View build(MainActivity a, Settings s, Host host, int rootW, int rootH, int[] outHeight) {
+        float d = a.getResources().getDisplayMetrics().density;
+        if (rootW <= 0 || rootH <= 0) {
+            rootW = a.getResources().getDisplayMetrics().widthPixels;
+            rootH = a.getResources().getDisplayMetrics().heightPixels;
+        }
+        boolean portrait = rootH > rootW;
+        String orient = portrait ? "port" : "land";
+        String style = s.kbStyle();
+        float scale = clamp(s.kbScale(orient), MIN_SCALE, MAX_SCALE);
+        int keyH = Math.round(baseKey(portrait) * scale * d);
+        int barH = Math.round((portrait ? 26 : 22) * d);
+        int pad = Math.round(4 * d);
+        int panelH = barH + FULL.length * keyH + pad;
         boolean shift = host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
+        Ctx c = new Ctx(a, s, host, orient, style, d, keyH, barH, rootW, rootH);
 
-        LinearLayout kb = new LinearLayout(a);
+        FrameLayout box = new FrameLayout(a);
+        if ("float".equals(style)) {
+            int w = Math.round(rootW * clamp(s.kbWidth(orient, style), 0.3f, 1f));
+            LinearLayout panel = panel(c, FULL, true, true, shift);
+            panel.setAlpha(s.kbFloatOpacity() / 100f);
+            box.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, panelH, Gravity.TOP | Gravity.START);
+            float fx = s.kbFloatX(orient), fy = s.kbFloatY(orient);
+            lp.leftMargin = Math.round((fx < 0 ? 0.5f : fx) * Math.max(0, rootW - w));
+            lp.topMargin = Math.round((fy < 0 ? 1f : fy) * Math.max(0, rootH - panelH));
+            box.setLayoutParams(lp);
+            box.setTag(R.id.rd_kb_dock, 0);
+            outHeight[0] = 0;
+        } else {
+            box.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, panelH, Gravity.BOTTOM));
+            box.setBackground(new KeyboardCase(d)); // the empty part of the band matches the keyboard
+            if ("split".equals(style)) {
+                int w = Math.round(rootW * clamp(s.kbWidth(orient, style), 0.25f, 0.5f));
+                box.addView(panel(c, SPLIT_LEFT, true, true, shift),
+                        new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START));
+                box.addView(panel(c, SPLIT_RIGHT, false, false, shift),
+                        new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
+            } else if ("one".equals(style)) {
+                int w = Math.round(rootW * clamp(s.kbWidth(orient, style), 0.3f, 1f));
+                boolean left = s.kbLeft();
+                box.addView(panel(c, FULL, left, true, shift),
+                        new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT, left ? Gravity.START : Gravity.END));
+            } else {
+                box.addView(panel(c, FULL, true, true, shift),
+                        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            }
+            box.setTag(R.id.rd_kb_dock, panelH);
+            outHeight[0] = panelH;
+        }
+        box.setClickable(true); // touches on the keyboard never reach the game
+        return box;
+    }
+
+    private static int baseKey(boolean portrait) {
+        return portrait ? 50 : 36;
+    }
+
+    /** How much room the keyboard takes from the bottom of the game (0 when floating). */
+    public static int dockHeight(View kb) {
+        Object t = kb == null ? null : kb.getTag(R.id.rd_kb_dock);
+        return t instanceof Integer ? (Integer) t : 0;
+    }
+
+    private static final class Ctx {
+        final MainActivity a; final Settings s; final Host host;
+        final String orient, style;
+        final float d;
+        final int keyH, barH, rootW, rootH;
+
+        Ctx(MainActivity a, Settings s, Host host, String orient, String style, float d, int keyH, int barH, int rootW, int rootH) {
+            this.a = a; this.s = s; this.host = host; this.orient = orient; this.style = style;
+            this.d = d; this.keyH = keyH; this.barH = barH; this.rootW = rootW; this.rootH = rootH;
+        }
+
+        boolean portrait() { return rootH > rootW; }
+    }
+
+    /**
+     * One block of keys with its top bar. handleRight = the resize handle goes on the right end of
+     * the bar (the side facing the middle of the screen); withStyle = this bar has the style button.
+     */
+    private static LinearLayout panel(Ctx c, String[][] rows, boolean handleRight, boolean withStyle, boolean shift) {
+        LinearLayout kb = new LinearLayout(c.a);
         kb.setOrientation(LinearLayout.VERTICAL);
-        kb.setBackground(new KeyboardCase(density));
-        kb.setPadding(pad, Math.round(6 * density), pad, pad);
-        kb.setClickable(true); // touches on the keyboard background never reach the game
-
-        for (String[] row : ROWS) {
-            if (row == NUMBER_ROW && fnMode) row = FN_ROW;
-            LinearLayout r = new LinearLayout(a);
+        kb.setBackground(new KeyboardCase(c.d));
+        int pad = Math.round(4 * c.d);
+        kb.setPadding(pad, 0, pad, pad);
+        kb.setClickable(true);
+        kb.addView(bar(c, handleRight, withStyle), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.barH));
+        for (int ri = 0; ri < rows.length; ri++) {
+            LinearLayout r = new LinearLayout(c.a);
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER);
-            for (String name : row)
-                r.addView(key(a, host, name, keyH, density, shift));
-            kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyH));
+            for (String spec : rows[ri]) {
+                String name = spec;
+                float weight = 1f;
+                int colon = spec.indexOf(':');
+                if (colon > 0) {
+                    name = spec.substring(0, colon);
+                    weight = Float.parseFloat(spec.substring(colon + 1));
+                }
+                if (ri == 0 && fnMode && name.length() == 1 && FN_FROM.indexOf(name.charAt(0)) >= 0)
+                    name = "F" + (FN_FROM.indexOf(name.charAt(0)) + 1);
+                r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight));
+            }
+            // Rows share the height, so they stretch live while you drag the resize handle.
+            kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
-        outHeight[0] = ROWS.length * keyH + Math.round(6 * density) + pad;
         return kb;
+    }
+
+    // ------------------------------------------------------------------ top bar: style, move, resize
+
+    @SuppressLint("ClickableViewAccessibility")
+    private static View bar(Ctx c, boolean handleRight, boolean withStyle) {
+        LinearLayout bar = new LinearLayout(c.a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        boolean floating = "float".equals(c.style);
+
+        TextView handle = chip(c, "⤡");
+        handle.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.75f);
+        handle.setOnTouchListener(resizer(c, handleRight));
+        if (!handleRight) bar.addView(handle, chipLp());
+
+        if (withStyle) {
+            TextView style = chip(c, styleName(c.style) + " ▸");
+            style.setOnClickListener(v -> {
+                String[] all = Settings.KB_STYLES;
+                int i = java.util.Arrays.asList(all).indexOf(c.style);
+                c.s.setKbStyle(all[(i + 1) % all.length]);
+                c.host.refresh();
+            });
+            bar.addView(style, chipLp());
+            if ("one".equals(c.style)) {
+                TextView side = chip(c, "⇆");
+                side.setOnClickListener(v -> {
+                    c.s.setKbLeft(!c.s.kbLeft());
+                    c.host.refresh();
+                });
+                bar.addView(side, chipLp());
+            }
+        }
+
+        // The middle of the bar: on the floating keyboard it's the grip you drag to move it.
+        TextView grip = new TextView(c.a);
+        grip.setGravity(Gravity.CENTER);
+        if (floating) {
+            grip.setText("• • •  drag to move  • • •");
+            OsrsStyle.text(grip, 0xFFB08A50);
+            grip.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.48f);
+            grip.setOnTouchListener(mover(c));
+        }
+        bar.addView(grip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        if (handleRight) bar.addView(handle, chipLp());
+        return bar;
+    }
+
+    private static String styleName(String style) {
+        switch (style) {
+            case "split": return "Split";
+            case "one": return "One hand";
+            case "float": return "Floating";
+            default: return "Full";
+        }
+    }
+
+    private static TextView chip(Ctx c, String text) {
+        TextView t = new TextView(c.a);
+        t.setText(text);
+        t.setGravity(Gravity.CENTER);
+        t.setIncludeFontPadding(false);
+        OsrsStyle.text(t, LEGEND);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.52f);
+        int ph = Math.round(12 * c.d);
+        t.setPadding(ph, 0, ph, 0);
+        return t;
+    }
+
+    private static LinearLayout.LayoutParams chipLp() {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    /** The keyboard's outer view (what the overlay holds), from any view inside it. */
+    private static View box(View v) {
+        View p = v;
+        while (p.getTag(R.id.rd_kb_dock) == null && p.getParent() instanceof View)
+            p = (View) p.getParent();
+        return p;
+    }
+
+    /**
+     * ⤡: drag up/down for taller/shorter keys, sideways for wider/narrower (not on full width).
+     * The keyboard stretches live; it's rebuilt with the new size when you let go.
+     */
+    @SuppressLint("ClickableViewAccessibility")
+    private static View.OnTouchListener resizer(Ctx c, boolean handleRight) {
+        final float[] start = new float[2];
+        final int[] startSize = new int[4]; // box w, box h, panel w, box top
+        return (v, e) -> {
+            View box = box(v);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) box.getLayoutParams();
+            boolean floating = "float".equals(c.style), full = "full".equals(c.style);
+            boolean split = "split".equals(c.style);
+            float base = FULL.length * baseKey(c.portrait()) * c.d;
+            int fixed = c.barH + Math.round(4 * c.d);
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    start[0] = e.getRawX();
+                    start[1] = e.getRawY();
+                    startSize[0] = box.getWidth();
+                    startSize[1] = box.getHeight();
+                    startSize[2] = ((ViewGroup) box).getChildAt(0).getWidth();
+                    startSize[3] = lp.topMargin;
+                    v.setAlpha(0.6f);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - start[0], dy = e.getRawY() - start[1];
+                    int minH = fixed + Math.round(base * MIN_SCALE);
+                    int maxH = Math.max(minH, Math.min(Math.round(c.rootH * 0.7f), fixed + Math.round(base * MAX_SCALE)));
+                    int h = Math.round(clamp(startSize[1] - dy, minH, maxH)); // drag up = taller
+                    lp.height = h;
+                    if (floating) lp.topMargin = Math.max(0, startSize[3] + startSize[1] - h); // bottom stays put
+                    if (!full) {
+                        float minW = split ? 0.25f : 0.3f, maxW = split ? 0.5f : 1f;
+                        int w = Math.round(clamp(startSize[2] + (handleRight ? dx : -dx), c.rootW * minW, c.rootW * maxW));
+                        if (floating) {
+                            lp.width = w;
+                        } else {
+                            ViewGroup g = (ViewGroup) box;
+                            for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).getLayoutParams().width = w;
+                        }
+                    }
+                    box.setLayoutParams(lp);
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    v.setAlpha(1f);
+                    float scale = clamp((lp.height - fixed) / base, MIN_SCALE, MAX_SCALE);
+                    View panel = ((ViewGroup) box).getChildAt(0);
+                    float width = full ? 1f : (floating ? lp.width : panel.getLayoutParams().width) / (float) c.rootW;
+                    c.s.setKbSize(c.orient, c.style, scale, width);
+                    if (floating) saveFloatPos(c, lp);
+                    box.post(c.host::refresh); // rebuild with the new size (key labels sized to match)
+                    return true;
+                }
+            }
+            return true;
+        };
+    }
+
+    /** The floating keyboard's grip: drag to move it anywhere on the game. */
+    @SuppressLint("ClickableViewAccessibility")
+    private static View.OnTouchListener mover(Ctx c) {
+        final float[] off = new float[2];
+        return (v, e) -> {
+            View box = box(v);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) box.getLayoutParams();
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    off[0] = lp.leftMargin - e.getRawX();
+                    off[1] = lp.topMargin - e.getRawY();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    lp.leftMargin = Math.round(clamp(e.getRawX() + off[0], 0, Math.max(0, c.rootW - box.getWidth())));
+                    lp.topMargin = Math.round(clamp(e.getRawY() + off[1], 0, Math.max(0, c.rootH - box.getHeight())));
+                    box.setLayoutParams(lp);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    saveFloatPos(c, lp);
+                    return true;
+            }
+            return true;
+        };
+    }
+
+    private static void saveFloatPos(Ctx c, FrameLayout.LayoutParams lp) {
+        int freeX = c.rootW - lp.width, freeY = c.rootH - lp.height;
+        c.s.setKbFloatPos(c.orient, freeX > 0 ? lp.leftMargin / (float) freeX : 0f, freeY > 0 ? lp.topMargin / (float) freeY : 0f);
+    }
+
+    private static float clamp(float v, float lo, float hi) {
+        return Math.max(lo, Math.min(hi, v));
     }
 
     /** A modifier was latched or let go (from here or an on-screen button): update the keyboard. */
@@ -106,7 +390,8 @@ public final class GameKeyboard {
         } else if (kb instanceof TextView && kb.getTag(R.id.rd_key_name) instanceof String) {
             String name = (String) kb.getTag(R.id.rd_key_name);
             TextView t = (TextView) kb;
-            setLegend(t, legend(name, shift), t.getLayoutParams().height);
+            Object h = t.getTag(R.id.rd_key_code);
+            setLegend(t, legend(name, shift), h instanceof Integer ? (Integer) h : t.getHeight());
         }
     }
 
@@ -129,7 +414,7 @@ public final class GameKeyboard {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift) {
+    private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift, float weight) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
         k.setSingleLine(true);
@@ -143,16 +428,10 @@ public final class GameKeyboard {
         k.setBackground(cap);
         liftLegend(k, false, density);
 
-        float weight = 1f;
-        switch (name) {
-            // Letter rows add up to 11: half-key gap 0.5 + 9 + Enter 1.5; Fn+Tab+/+' 4 + Space 4 + 3 arrows.
-            case "Space": weight = 4f; break;
-            case "half": weight = 0.5f; break;
-            case "Enter": weight = 1.5f; break;
-        }
-        k.setLayoutParams(new LinearLayout.LayoutParams(0, keyH, weight));
+        k.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight));
+        k.setTag(R.id.rd_key_code, keyH); // legend sizes are worked out from the key height
 
-        if (name.equals("half")) { // the half-key step in front of "a"
+        if (name.equals("gap")) { // empty space (e.g. the half-key step in front of "a")
             k.setBackground(null);
             return k;
         }

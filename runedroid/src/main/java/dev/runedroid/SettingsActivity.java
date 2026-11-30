@@ -122,6 +122,10 @@ public class SettingsActivity extends AppCompatActivity {
             click("rd_reinstall_env", () -> startActivity(new Intent(requireContext(), LauncherActivity.class)
                     .putExtra(LauncherActivity.EXTRA_INSTALL_ENV, true)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)));
+            click("rd_kb_reset", () -> {
+                new Settings(requireContext()).resetKbLayout();
+                toast(R.string.rd_kb_reset_done);
+            });
             click("rd_reset_positions", () -> {
                 ControlOverlay.resetPositions(getPreferenceManager().getSharedPreferences());
                 toast(R.string.rd_positions_reset);

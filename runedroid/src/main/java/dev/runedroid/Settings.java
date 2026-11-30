@@ -97,6 +97,46 @@ public final class Settings {
     public boolean instantTap() { return p.getBoolean(INSTANT_TAP, false); }
     /** "system" = Android keyboard (game shrinks if "Reseed" is on), "builtin" = RuneDroid's docked keyboard. */
     public boolean builtinKeyboard() { return "builtin".equals(p.getString(KEYBOARD_MODE, "system")); }
+    // Built-in keyboard layout: style, plus size/width/position per orientation ("port"/"land").
+    public static final String KB_STYLE = "rd_kb_style";
+    public static final String KB_SIDE = "rd_kb_side";
+    public static final String KB_FLOAT_OPACITY = "rd_kb_float_opacity";
+    public static final String[] KB_STYLES = {"full", "split", "one", "float"};
+    public String kbStyle() { return p.getString(KB_STYLE, "full"); }
+    public void setKbStyle(String v) { p.edit().putString(KB_STYLE, v).apply(); }
+    public boolean kbLeft() { return "left".equals(p.getString(KB_SIDE, "right")); }
+    public void setKbLeft(boolean left) { p.edit().putString(KB_SIDE, left ? "left" : "right").apply(); }
+    public int kbFloatOpacity() { return p.getInt(KB_FLOAT_OPACITY, 92); }
+    /** Key height multiplier (dragging the ⤡ handle). */
+    public float kbScale(String orient) { return p.getFloat("rd_kb_scale_" + orient, 1f); }
+    /** Keyboard width as a share of the screen (a half, for split). */
+    public float kbWidth(String orient, String style) {
+        boolean port = "port".equals(orient);
+        float def;
+        switch (style) {
+            case "split": def = port ? 0.49f : 0.34f; break;
+            case "one": def = port ? 0.82f : 0.48f; break;
+            case "float": def = port ? 0.92f : 0.55f; break;
+            default: def = 1f;
+        }
+        return p.getFloat("rd_kb_w_" + orient + "_" + style, def);
+    }
+    public void setKbSize(String orient, String style, float scale, float width) {
+        p.edit().putFloat("rd_kb_scale_" + orient, scale).putFloat("rd_kb_w_" + orient + "_" + style, width).apply();
+    }
+    /** Floating keyboard spot, as fractions of the free space (-1 = not placed yet). */
+    public float kbFloatX(String orient) { return p.getFloat("rd_kb_fx_" + orient, -1f); }
+    public float kbFloatY(String orient) { return p.getFloat("rd_kb_fy_" + orient, -1f); }
+    public void setKbFloatPos(String orient, float fx, float fy) {
+        p.edit().putFloat("rd_kb_fx_" + orient, fx).putFloat("rd_kb_fy_" + orient, fy).apply();
+    }
+    public void resetKbLayout() {
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet())
+            if (k.startsWith("rd_kb_scale_") || k.startsWith("rd_kb_w_") || k.startsWith("rd_kb_f")) e.remove(k);
+        e.apply();
+    }
+
     public boolean keyboardLocked() { return p.getBoolean(KEYBOARD_LOCKED, false); }
     public void setKeyboardLocked(boolean l) { p.edit().putBoolean(KEYBOARD_LOCKED, l).apply(); }
     public boolean notifications() { return p.getBoolean(NOTIFY, true); }

@@ -561,9 +561,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 @Override public void onLockChanged(boolean locked) {}
                 @Override public void hide() { hideBuiltinKeyboard(); }
                 @Override public void refresh() { showBuiltinKeyboard(); }
-            }, h);
+            }, root.getWidth(), root.getHeight(), h);
             kb.setTag("rd_builtin_kb");
-            root.addView(kb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h[0], Gravity.BOTTOM));
+            root.addView(kb); // carries its own layout params (docked band, or floating spot)
             builtinKeyboardShown = true;
             setBottomInset(h[0]); // the game shrinks to sit above the keyboard
             root.post(this::placeAll);
@@ -790,8 +790,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                             return true;
                         case MotionEvent.ACTION_MOVE: {
                             // With the built-in keyboard open, buttons can't go under it.
-                            View kb = builtinKeyboardView();
-                            int bottom = kb != null ? root.getHeight() - kb.getLayoutParams().height : root.getHeight();
+                            int bottom = root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView());
                             view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - view.getWidth()));
                             view.setY(clamp(e.getRawY() + off[1], 0, Math.max(0, bottom - view.getHeight())));
                             return true;
@@ -843,7 +842,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
          *  cover is lifted just above it (same left/right spot), and drops back when it closes. */
         void placeAll() {
             View kb = builtinKeyboardView();
-            int kbTop = kb != null ? root.getHeight() - kb.getLayoutParams().height : Integer.MAX_VALUE;
+            int dock = GameKeyboard.dockHeight(kb); // the floating keyboard doesn't push anything
+            int kbTop = dock > 0 ? root.getHeight() - dock : Integer.MAX_VALUE;
             int m = dp(6);
             java.util.List<View> fine = new java.util.ArrayList<>(), covered = new java.util.ArrayList<>();
             for (int i = 0; i < root.getChildCount(); i++) {

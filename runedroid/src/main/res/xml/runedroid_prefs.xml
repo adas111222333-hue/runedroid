@@ -131,6 +131,36 @@
             app:entryValues="@array/rd_keyboard_values"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_kb_style"
+            app:title="Game keyboard style"
+            app:defaultValue="full"
+            app:entries="@array/rd_kb_style_entries"
+            app:entryValues="@array/rd_kb_style_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_kb_side"
+            app:title="One-handed side"
+            app:defaultValue="right"
+            app:entries="@array/rd_kb_side_entries"
+            app:entryValues="@array/rd_kb_side_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="rd_kb_float_opacity"
+            app:title="Floating keyboard opacity (%)"
+            app:defaultValue="92"
+            app:min="40"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_kb_reset"
+            app:title="Reset game keyboard size and position"
+            app:summary="Resize it any time by dragging ⤡ on the keyboard’s top bar; tap the style name there to switch styles. Portrait and landscape are remembered separately."
+            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_shrink_for_keyboard"
             app:title="Shrink game above the Android keyboard"
