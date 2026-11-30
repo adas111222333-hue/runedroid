@@ -60,7 +60,7 @@ androidComponents {
 // Fail early with a useful message instead of shipping an APK that can't start proot.
 tasks.matching { it.name.startsWith('merge') && it.name.endsWith('JniLibFolders') }.configureEach {
     doFirst {
-        ['libproot.so', 'libproot-loader.so', 'libtalloc.so'].each {
+        ['libproot.so', 'libproot-loader.so', 'libtalloc.so', 'libandroid-shmem.so'].each {
             if (!file("src/main/jniLibs/arm64-v8a/$it").exists())
                 throw new GradleException("Missing src/main/jniLibs/arm64-v8a/$it - run scripts/fetch-proot.sh first")
         }

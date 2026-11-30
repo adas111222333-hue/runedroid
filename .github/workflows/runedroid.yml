@@ -22,19 +22,19 @@ jobs:
     name: Build APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
       - name: Fetch Termux:X11 submodules
         run: git submodule update --init --recursive --jobs 8 --depth 1
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -55,7 +55,7 @@ jobs:
       - name: Build
         run: ./gradlew --no-daemon :runedroid:assembleRelease
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: runedroid-apk
           path: runedroid/build/outputs/apk/release/runedroid-release.apk
@@ -73,21 +73,44 @@ jobs:
 
   rootfs:
     name: Build Linux environment
-    # Runs when asked for, or when the environment files change.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.build_rootfs) ||
-      (github.event_name == 'push' && contains(toJSON(github.event.commits), 'rootfs/'))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Build when asked to, when there is no environment release yet, or when rootfs/ changed.
+      - name: Decide whether to build
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_rootfs }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          build=false
+          if [ "$FORCE" = true ]; then
+            echo "Requested by hand"; build=true
+          elif ! gh release view rootfs-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "No rootfs-latest release yet"; build=true
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
+               || ! git cat-file -e "$BEFORE" 2>/dev/null; then
+            echo "Can't tell what changed, building to be safe"; build=true
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^rootfs/'; then
+            echo "rootfs/ changed"; build=true
+          else
+            echo "Environment is up to date, skipping"
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - name: Build rootfs
+        if: steps.check.outputs.build == 'true'
         env:
           MESA_VERSION: ${{ inputs.mesa_version || 'latest' }}
         run: rootfs/build-rootfs.sh rootfs-arm64.tar.xz
 
       - name: Publish "rootfs-latest" release
+        if: steps.check.outputs.build == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: rootfs-latest
