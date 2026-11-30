@@ -89,7 +89,6 @@
         <item name="fontFamily">@font/rd_pixel</item>
         <item name="android:textViewStyle">@style/RD.Text</item>
         <item name="buttonBarButtonStyle">@style/RD.Link</item>
-        <item name="windowTitleStyle">@style/RD.DialogTitle</item>
         <item name="android:windowTitleStyle">@style/RD.DialogTitle</item>
     </style>
 
