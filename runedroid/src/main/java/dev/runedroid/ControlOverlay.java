@@ -53,12 +53,19 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     /** True while the game window is on screen (used to skip notifications you'd see anyway). */
     static volatile boolean gameVisible;
+    /** Set from Settings → "Move buttons": open the game straight into move mode. */
+    public static volatile boolean editRequested;
 
     @Override
     public void onActivityResumed(Activity activity) {
         if (activity instanceof MainActivity) {
             gameVisible = true;
-            new Overlay((MainActivity) activity).attach();
+            Overlay o = new Overlay((MainActivity) activity);
+            o.attach();
+            if (editRequested) {
+                editRequested = false;
+                o.root.post(o::startEditing);
+            }
         }
     }
 
@@ -582,10 +589,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
-            if (builtinKeyboardView() != null) {
-                Toast.makeText(a, R.string.rd_move_close_kb, Toast.LENGTH_LONG).show();
-                return;
-            }
+            if (builtinKeyboardView() != null) hideBuiltinKeyboard(); // move on the full screen
             editing = true;
             doneChip = new TextView(a);
             doneChip.setText(R.string.rd_move_done);
@@ -652,47 +656,44 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             p.edit().putFloat("rd_pos_" + id + "_x", fx).putFloat("rd_pos_" + id + "_y", fy).apply();
         }
 
-        /** Buttons that line up in a row above the built-in keyboard while it's open. */
-        final String[] DOCK_ORDER = {"mode", "kbd", "right", "shift", "cam"};
-
         View builtinKeyboardView() {
             return root.findViewWithTag("rd_builtin_kb");
         }
 
+        /** Everything goes where you put it. With the built-in keyboard open, anything it would
+         *  cover is lifted just above it (same left/right spot), and drops back when it closes. */
         void placeAll() {
             View kb = builtinKeyboardView();
-            if (kb != null) {
-                // Keyboard open: buttons in a row right above it (left), arrow pad above it (right),
-                // so nothing hides behind the keyboard. Saved positions come back when it closes.
-                int kbH = kb.getLayoutParams().height;
-                int m = dp(8);
-                float x = m;
-                for (String id : DOCK_ORDER) {
-                    View v = childWithId(id);
-                    if (v == null) continue;
-                    int w = v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width;
-                    int h = v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height;
-                    v.setX(x);
-                    v.setY(Math.max(0, root.getHeight() - kbH - h - m));
-                    x += w + m;
-                }
-                View pad = childWithId("dpad");
-                if (pad != null) {
-                    int w = pad.getWidth() > 0 ? pad.getWidth() : pad.getLayoutParams().width;
-                    int h = pad.getHeight() > 0 ? pad.getHeight() : pad.getLayoutParams().height;
-                    pad.setX(Math.max(0, root.getWidth() - w - m));
-                    pad.setY(Math.max(0, root.getHeight() - kbH - h - m));
-                }
-                View bar = childWithId("keybar");
-                if (bar != null) placeSaved(bar);
-                return;
-            }
+            int kbTop = kb != null ? root.getHeight() - kb.getLayoutParams().height : Integer.MAX_VALUE;
+            int m = dp(6);
+            java.util.List<View> fine = new java.util.ArrayList<>(), covered = new java.util.ArrayList<>();
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 if (v.getTag(R.id.rd_overlay_id) == null) continue;
                 placeSaved(v);
+                (v.getY() + heightOf(v) > kbTop - m ? covered : fine).add(v);
+            }
+            // Lowest first, each one goes right above the keyboard, or above whatever it would land on.
+            covered.sort((v1, v2) -> Float.compare(v2.getY(), v1.getY()));
+            for (View v : covered) {
+                float y = kbTop - heightOf(v) - m;
+                boolean moved = true;
+                while (moved && y > 0) {
+                    moved = false;
+                    for (View o : fine)
+                        if (v.getX() < o.getX() + widthOf(o) && o.getX() < v.getX() + widthOf(v)
+                                && y < o.getY() + heightOf(o) && o.getY() < y + heightOf(v)) {
+                            y = o.getY() - heightOf(v) - m;
+                            moved = true;
+                        }
+                }
+                v.setY(Math.max(0, y));
+                fine.add(v);
             }
         }
+
+        int widthOf(View v) { return v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width; }
+        int heightOf(View v) { return v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height; }
 
         View childWithId(String id) {
             for (int i = 0; i < root.getChildCount(); i++)

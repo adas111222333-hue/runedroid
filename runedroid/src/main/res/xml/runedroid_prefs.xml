@@ -152,9 +152,14 @@
             app:showSeekBarValue="true"
             app:iconSpaceReserved="false" />
         <Preference
+            app:key="rd_move_buttons"
+            app:title="Move buttons"
+            app:summary="Drag any button, the arrow pad or the key bar anywhere on the game screen, then tap Done. Also: long-press 🖱 in game → Move buttons"
+            app:iconSpaceReserved="false" />
+        <Preference
             app:key="rd_reset_positions"
             app:title="Reset button positions"
-            app:summary="To move buttons: long-press 🖱 in game → Move buttons"
+            app:summary="Back to the bottom-left column"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

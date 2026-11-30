@@ -56,6 +56,16 @@ public class SettingsActivity extends AppCompatActivity {
                 File f = new Paths(requireContext()).credentials();
                 toast(f.delete() ? R.string.rd_credentials_removed : R.string.rd_credentials_none);
             });
+            click("rd_move_buttons", () -> {
+                if (!GameService.running) {
+                    toast(R.string.rd_move_start_game);
+                    return;
+                }
+                ControlOverlay.editRequested = true;
+                startActivity(new Intent(requireContext(), com.termux.x11.MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                requireActivity().finish();
+            });
             click("rd_reset_positions", () -> {
                 ControlOverlay.resetPositions(getPreferenceManager().getSharedPreferences());
                 toast(R.string.rd_positions_reset);
