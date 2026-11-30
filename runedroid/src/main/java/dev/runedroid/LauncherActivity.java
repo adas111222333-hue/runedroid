@@ -55,6 +55,7 @@ public class LauncherActivity extends AppCompatActivity {
         stop.setOnClickListener(v -> startService(new Intent(this, GameService.class).setAction(GameService.ACTION_STOP)));
         install.setOnClickListener(v -> confirmInstall());
         settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
     }
 
     @Override
@@ -143,6 +144,19 @@ public class LauncherActivity extends AppCompatActivity {
             log.setText(tail);
             logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
         }
+    }
+
+    private void shareLog() {
+        String text = tail(paths.sessionLog(), 200_000);
+        if (text.isEmpty()) {
+            new AlertDialog.Builder(this).setMessage(R.string.rd_no_log).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "RuneDroid log")
+                .putExtra(Intent.EXTRA_TEXT, text);
+        startActivity(Intent.createChooser(send, getString(R.string.rd_share_log)));
     }
 
     private static String tail(File f, int max) {

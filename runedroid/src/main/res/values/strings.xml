@@ -38,4 +38,6 @@
     <string name="rd_move_done">Done</string>
     <string name="rd_move_hint">Drag the buttons where you want them, then tap Done.</string>
     <string name="rd_positions_reset">Button positions reset.</string>
+    <string name="rd_share_log">Share log</string>
+    <string name="rd_no_log">No log yet. Start the game first.</string>
 </resources>

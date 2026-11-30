@@ -27,7 +27,8 @@ import com.termux.x11.input.InputStub;
  *
  *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = menu
  *   ⌨     keyboard        tap = show/hide the soft keyboard
- *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera
+ *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera,
+ *                         or keep holding it and move another finger anywhere on screen
  *   ◀▲▼▶  arrow keys      hold = arrow key (camera rotation in OSRS), toggle from the menu
  *
  * "Move buttons" in the menu lets you drag them anywhere; positions are saved as screen fractions.
@@ -51,6 +52,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         FrameLayout dpad;
         TextView doneChip;
         boolean editing;
+        boolean cameraHeld;
 
         Overlay(MainActivity a) {
             this.a = a;
@@ -93,6 +95,30 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(dpad, "dpad", 0.03f, 0.40f);
             }
 
+            // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
+            // whichever touch mode is active. Otherwise the overlay lets touches through to the game.
+            final float[] lastOther = new float[2];
+            root.setOnTouchListener((v, e) -> {
+                if (!cameraHeld || editing) return false;
+                LorieView lv = a.getLorieView();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        lastOther[0] = e.getRawX();
+                        lastOther[1] = e.getRawY();
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        float k = cameraFactor();
+                        float dx = (e.getRawX() - lastOther[0]) * k, dy = (e.getRawY() - lastOther[1]) * k;
+                        lastOther[0] = e.getRawX();
+                        lastOther[1] = e.getRawY();
+                        if (cameraHeld && (dx != 0 || dy != 0))
+                            lv.sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
+                        return true;
+                    }
+                }
+                return true;
+            });
+
             root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (r - l != or - ol || b - t != ob - ot) placeAll();
             });
@@ -134,6 +160,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         last[0] = e.getRawX();
                         last[1] = e.getRawY();
                         lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+                        cameraHeld = true;
                         v.setPressed(true);
                         v.setAlpha(1f);
                         return true;
@@ -149,6 +176,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     }
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
+                        cameraHeld = false;
                         lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
                         v.setPressed(false);
                         v.setAlpha(s.buttonOpacity() / 100f);
