@@ -218,6 +218,7 @@ public class LauncherActivity extends AppCompatActivity {
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 progress.setVisibility(View.GONE);
                 refresh();
+                checkForUpdates(true);
                 new AlertDialog.Builder(this).setMessage(msg).setPositiveButton(android.R.string.ok, null).show();
             });
         }, "runedroid-install").start();

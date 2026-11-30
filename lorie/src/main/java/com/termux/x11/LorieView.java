@@ -406,6 +406,10 @@ public class LorieView extends FrameLayout implements InputStub {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        // RuneDroid: split screen / floating window re-attaches the view; the native side was
+        // freed on detach, which left it unable to ever reconnect ("Not connected").
+        if (mNativeContext == 0)
+            mNativeContext = nativeInit();
         Choreographer.getInstance().postFrameCallback(cursorPlacer);
     }
 
