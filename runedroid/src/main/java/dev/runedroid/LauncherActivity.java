@@ -313,7 +313,7 @@ public class LauncherActivity extends AppCompatActivity {
         }
         File out = new File(paths.logs, "runedroid-log.txt");
         try {
-            RootfsInstaller.writeText(out, redact("RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
+            RootfsInstaller.writeText(out, hideName(redact("RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
                     + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE
                     + " (" + GameService.deviceSummary(this) + "), environment " + paths.envBuilt() + "\n\n"
                     + "===== settings =====\n" + settingsSummary() + "\n"
@@ -321,7 +321,7 @@ public class LauncherActivity extends AppCompatActivity {
                             + ") =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log
                     + "\n\n===== game window connection log =====\n" + (conn.isEmpty() ? "(empty)\n" : conn)
-                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat)));
+                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat)), savedDisplayName()));
         } catch (java.io.IOException e) {
             new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -346,6 +346,37 @@ public class LauncherActivity extends AppCompatActivity {
                 .replaceAll("(?i)(\"?session_?id\"?\\s*[=:]\\s*\"?)[^\"\\s,&]+", "$1[hidden]")
                 .replaceAll("(?i)\\b((?:code|id_token|access_token|refresh_token|code_verifier|id_token_hint|nonce|state)=)[^&\\s,#]+", "$1[hidden]")
                 .replaceAll("(?i)(Bearer\\s+)\\S+", "$1[hidden]");
+    }
+
+    /** Your character's name from the saved login, or "" if none. */
+    private String savedDisplayName() {
+        File f = paths.credentials();
+        if (!f.isFile()) return "";
+        java.util.Properties p = new java.util.Properties();
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            p.load(in);
+        } catch (java.io.IOException e) {
+            return "";
+        }
+        String n = p.getProperty("JX_DISPLAY_NAME", "").trim();
+        return "null".equals(n) ? "" : n;
+    }
+
+    /**
+     * Replaces your character name with [you]. OSRS treats spaces, _ and - in names the same
+     * (and shows spaces as non-breaking ones), so all those spellings are caught, any case.
+     */
+    static String hideName(String text, String name) {
+        if (name == null || name.trim().length() < 1) return text;
+        StringBuilder re = new StringBuilder("(?iu)(?<![\\p{L}\\p{N}])");
+        boolean first = true;
+        for (String part : name.trim().split("[\\s_\\-\\u00A0]+")) {
+            if (!first) re.append("[\\s_\\-\\u00A0]");
+            first = false;
+            re.append(java.util.regex.Pattern.quote(part));
+        }
+        re.append("(?![\\p{L}\\p{N}])");
+        return text.replaceAll(re.toString(), "[you]");
     }
 
     private String settingsSummary() {
