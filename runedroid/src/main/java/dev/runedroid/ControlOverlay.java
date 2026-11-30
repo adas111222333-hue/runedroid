@@ -5,7 +5,6 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -392,13 +391,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             b.setText(label);
             b.setGravity(Gravity.CENTER);
             b.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.42f);
-            b.setTextColor(0xFFFFFFFF);
+            OsrsStyle.text(b, OsrsStyle.ORANGE);
             b.setAlpha(s.buttonOpacity() / 100f);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(0xCC202020);
-            bg.setStroke(dp(1), 0x88FFFFFF);
-            b.setBackground(bg);
+            b.setBackground(new OsrsStyle.Bevel(a, true)); // round, like the minimap orbs
             b.setLayoutParams(new FrameLayout.LayoutParams(size, size));
             return b;
         }
@@ -623,9 +618,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             Object code = v.getTag(R.id.rd_key_code);
             if (code instanceof Integer && Keys.isSticky((Integer) code)) {
                 boolean on = latched.contains(code);
-                GradientDrawable bg = (GradientDrawable) v.getBackground();
-                bg.setColor(on ? 0xEEFFB300 : 0xCC202020);
-                ((TextView) v).setTextColor(on ? 0xFF000000 : 0xFFFFFFFF);
+                paintActive((TextView) v, on);
                 v.setAlpha(on ? 1f : s.buttonOpacity() / 100f);
             }
             if (v instanceof ViewGroup)
@@ -684,29 +677,30 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TextView k = new TextView(a);
             k.setText(label);
             k.setGravity(Gravity.CENTER);
-            k.setTextColor(0xFFFFFFFF);
+            OsrsStyle.text(k, OsrsStyle.ORANGE);
             k.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.38f);
             k.setMinWidth(h);
             k.setPadding(dp(8), 0, dp(8), 0);
             k.setAlpha(s.buttonOpacity() / 100f);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(8));
-            bg.setColor(0xCC202020);
-            bg.setStroke(dp(1), 0x88FFFFFF);
-            k.setBackground(bg);
+            k.setBackground(new OsrsStyle.Bevel(a, false));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h);
             lp.setMargins(dp(2), 0, dp(2), 0);
             k.setLayoutParams(lp);
             return k;
         }
 
+        /** On = red "selected tab" stone with yellow text; off = plain stone, orange text. */
+        void paintActive(TextView v, boolean on) {
+            if (v.getBackground() instanceof OsrsStyle.Bevel)
+                ((OsrsStyle.Bevel) v.getBackground()).set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, on);
+            v.setTextColor(on ? OsrsStyle.YELLOW : OsrsStyle.ORANGE);
+        }
+
         /** R button: armed = the next tap on the game is a right click (one-shot). */
         void setRightArmed(boolean armed) {
             TouchInputHandler.rdNextTapRight = armed;
             if (rightBtn == null) return;
-            GradientDrawable bg = (GradientDrawable) rightBtn.getBackground();
-            bg.setColor(armed ? 0xEEFFB300 : 0xCC202020);
-            rightBtn.setTextColor(armed ? 0xFF000000 : 0xFFFFFFFF);
+            paintActive(rightBtn, armed);
             rightBtn.setAlpha(armed ? 1f : s.buttonOpacity() / 100f);
         }
 
@@ -727,7 +721,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void showMenu() {
             if (editing) return;
-            PopupMenu m = new PopupMenu(a, modeBtn);
+            PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), modeBtn);
             m.getMenu().add(0, 1, 0, R.string.rd_menu_launcher);
             m.getMenu().add(0, 2, 1, R.string.rd_menu_keyboard);
             m.getMenu().add(0, 3, 2, s.showArrows() ? R.string.rd_menu_hide_arrows : R.string.rd_menu_show_arrows);
@@ -768,13 +762,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             editing = true; // the built-in keyboard stays open: buttons are placed above it
             doneChip = new TextView(a);
             doneChip.setText(R.string.rd_move_done);
-            doneChip.setTextColor(0xFF000000);
-            doneChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            doneChip.setPadding(dp(18), dp(8), dp(18), dp(8));
-            GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(dp(20));
-            bg.setColor(0xFFFFB300);
-            doneChip.setBackground(bg);
+            OsrsStyle.text(doneChip, OsrsStyle.YELLOW);
+            doneChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            doneChip.setPadding(dp(22), dp(10), dp(22), dp(10));
+            doneChip.setBackground(new OsrsStyle.Bevel(a, false));
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             lp.topMargin = dp(16);

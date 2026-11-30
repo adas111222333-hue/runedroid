@@ -1,8 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="RuneDroidTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
-        <item name="colorPrimary">#2E7D32</item>
-        <item name="colorPrimaryDark">#1B5E20</item>
-        <item name="colorAccent">#FFB300</item>
+    <!-- Old School look: stone background, bevelled stone buttons, pixel font with hard
+         black shadows, orange/yellow text. All drawn here; no Jagex artwork or fonts. -->
+    <style name="RuneDroidTheme" parent="Theme.AppCompat">
+        <item name="colorPrimary">@color/rd_stone_dark</item>
+        <item name="colorPrimaryDark">@color/rd_edge</item>
+        <item name="colorAccent">@color/rd_orange</item>
+        <item name="colorControlNormal">@color/rd_text_dim</item>
+        <item name="colorControlHighlight">#33FF981F</item>
+        <item name="android:windowBackground">@drawable/rd_bg_window</item>
+        <item name="android:statusBarColor">@color/rd_edge</item>
+        <item name="android:navigationBarColor">@color/rd_edge</item>
+        <item name="android:textColorPrimary">@color/rd_text</item>
+        <item name="android:textColorSecondary">@color/rd_text_dim</item>
+        <item name="android:textColor">@color/rd_text</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+        <item name="fontFamily">@font/rd_pixel</item>
+        <item name="android:textViewStyle">@style/RD.Text</item>
+        <item name="buttonStyle">@style/RD.Button</item>
+        <item name="android:buttonStyle">@style/RD.Button</item>
+        <item name="borderlessButtonStyle">@style/RD.Link</item>
+        <item name="actionBarStyle">@style/RD.ActionBar</item>
+        <item name="alertDialogTheme">@style/RD.Dialog</item>
+        <item name="android:alertDialogTheme">@style/RD.Dialog</item>
+        <item name="android:popupMenuStyle">@style/RD.Popup</item>
+        <item name="popupMenuStyle">@style/RD.Popup</item>
+        <item name="android:progressBarStyleHorizontal">@style/RD.Progress</item>
+    </style>
+
+    <style name="RD.Text" parent="Widget.AppCompat.TextView">
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">1.5</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
+    </style>
+
+    <style name="RD.Button" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/rd_button</item>
+        <item name="android:textColor">@color/rd_button_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">1.5</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
+    </style>
+
+    <style name="RD.Button.Big">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/rd_yellow</item>
+    </style>
+
+    <style name="RD.Link" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:textColor">@color/rd_yellow</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">1.5</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
+    </style>
+
+    <style name="RD.ActionBar" parent="Widget.AppCompat.ActionBar.Solid">
+        <item name="background">@drawable/rd_action_bar</item>
+        <item name="titleTextStyle">@style/RD.ActionBarTitle</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="RD.ActionBarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textColor">@color/rd_orange</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">2</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">0.01</item>
+    </style>
+
+    <style name="RD.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/rd_dialog_bg</item>
+        <item name="colorAccent">@color/rd_orange</item>
+        <item name="android:textColorPrimary">@color/rd_text</item>
+        <item name="android:textColorSecondary">@color/rd_text_dim</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+        <item name="fontFamily">@font/rd_pixel</item>
+        <item name="android:textViewStyle">@style/RD.Text</item>
+        <item name="buttonBarButtonStyle">@style/RD.Link</item>
+        <item name="windowTitleStyle">@style/RD.DialogTitle</item>
+        <item name="android:windowTitleStyle">@style/RD.DialogTitle</item>
+    </style>
+
+    <style name="RD.DialogTitle" parent="RtlOverlay.DialogWindowTitle.AppCompat">
+        <item name="android:textAppearance">@style/RD.DialogTitleText</item>
+    </style>
+
+    <style name="RD.DialogTitleText" parent="TextAppearance.AppCompat.Title">
+        <item name="android:textColor">@color/rd_orange</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+    </style>
+
+    <style name="RD.Popup" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/rd_dialog_panel</item>
+    </style>
+
+    <style name="RD.Progress" parent="Widget.AppCompat.ProgressBar.Horizontal">
+        <item name="android:progressDrawable">@drawable/rd_progress</item>
+        <item name="android:minHeight">14dp</item>
+        <item name="android:maxHeight">14dp</item>
+    </style>
+
+    <!-- The in-game long-press menu, styled like the game's right-click menu. -->
+    <style name="RD.GameMenu" parent="android:Theme.Material">
+        <item name="android:popupMenuStyle">@style/RD.GameMenu.Popup</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/RD.GameMenu.Item</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/RD.GameMenu.Item</item>
+        <item name="android:colorControlHighlight">#55000000</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+    </style>
+
+    <style name="RD.GameMenu.Popup" parent="android:Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/rd_game_menu</item>
+        <item name="android:popupElevation">0dp</item>
+    </style>
+
+    <style name="RD.GameMenu.Item" parent="android:TextAppearance.Material.Widget.PopupMenu.Large">
+        <item name="android:textColor">@color/rd_text</item>
+        <item name="android:fontFamily">@font/rd_pixel</item>
+        <item name="android:shadowColor">#FF000000</item>
+        <item name="android:shadowDx">1.5</item>
+        <item name="android:shadowDy">1.5</item>
+        <item name="android:shadowRadius">0.01</item>
     </style>
 </resources>

@@ -36,22 +36,27 @@ final class CameraStick extends View {
         super(ctx);
         this.lorie = lorie;
         this.haptics = haptics;
-        ring.setColor(0x66000000);
-        knob.setColor(0xCCFFFFFF);
     }
 
     @Override
     protected void onDraw(Canvas c) {
+        // Old School style: a sunken stone ring with a black edge, and a raised stone knob.
         float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy);
+        float px = Math.max(1f, getResources().getDisplayMetrics().density * 1.5f);
         ring.setStyle(Paint.Style.FILL);
-        ring.setColor(0x55000000);
-        c.drawCircle(cx, cy, r - 2, ring);
-        ring.setStyle(Paint.Style.STROKE);
-        ring.setStrokeWidth(Math.max(2f, r / 30f));
-        ring.setColor(0xAAFFFFFF);
-        c.drawCircle(cx, cy, r - ring.getStrokeWidth(), ring);
-        knob.setAlpha(touching ? 230 : 160);
-        c.drawCircle(cx + knobX, cy + knobY, r * 0.38f, knob);
+        ring.setColor(OsrsStyle.EDGE);
+        c.drawCircle(cx, cy, r - 1, ring);
+        ring.setColor(OsrsStyle.LO);
+        c.drawCircle(cx, cy, r - 1 - px, ring);
+        ring.setColor(0xCC2B241C);
+        c.drawCircle(cx, cy, r - 1 - 2 * px, ring);
+        float kr = r * 0.38f, kx = cx + knobX, ky = cy + knobY;
+        knob.setColor(OsrsStyle.EDGE);
+        c.drawCircle(kx, ky, kr, knob);
+        knob.setColor(OsrsStyle.HI);
+        c.drawCircle(kx, ky, kr - px, knob);
+        knob.setColor(touching ? OsrsStyle.ACTIVE : OsrsStyle.STONE);
+        c.drawCircle(kx + px * 0.5f, ky + px * 0.5f, kr - 2 * px, knob);
     }
 
     @SuppressLint("ClickableViewAccessibility")

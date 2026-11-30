@@ -3,46 +3,67 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="14dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/rd_app_name"
-        android:textSize="28sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/version"
+    <!-- Header panel: name, version, account, status -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:alpha="0.7"
-        android:textSize="13sp" />
+        android:background="@drawable/rd_panel"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="10dp">
 
-    <Button
-        android:id="@+id/account"
-        style="?attr/borderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingStart="0dp"
-        android:textAllCaps="false" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:shadowDx="3"
+            android:shadowDy="3"
+            android:text="@string/rd_app_name"
+            android:textColor="@color/rd_yellow"
+            android:textSize="34sp"
+            android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:textSize="15sp" />
+        <TextView
+            android:id="@+id/version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:textColor="@color/rd_text_dim"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/account"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="40dp"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:textColor="@color/rd_orange"
+            android:textSize="15sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/update_banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:background="#33FFB300"
+        android:background="@drawable/rd_panel"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="8dp"
+        android:paddingStart="12dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
 
         <TextView
@@ -50,6 +71,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:textColor="@color/rd_yellow"
             android:textSize="14sp" />
 
         <Button
@@ -63,28 +85,28 @@
         android:id="@+id/progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_height="16dp"
+        android:layout_marginTop="10dp"
         android:max="1000"
         android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="10dp"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/play"
+            style="@style/RD.Button.Big"
             android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="2"
-            android:textSize="18sp" />
+            android:layout_height="68dp"
+            android:layout_weight="2" />
 
         <Button
             android:id="@+id/stop"
             android:layout_width="0dp"
-            android:layout_height="64dp"
+            android:layout_height="68dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="@string/rd_stop"
@@ -122,25 +144,33 @@
         android:id="@+id/tips"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:alpha="0.75"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/rd_panel"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp"
         android:text="@string/rd_tips"
+        android:textColor="@color/rd_text_dim"
         android:textSize="13sp" />
 
+    <!-- Log in a chatbox-style parchment box -->
     <ScrollView
         android:id="@+id/log_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1"
-        android:background="#22000000"
-        android:padding="6dp">
+        android:background="@drawable/rd_parchment"
+        android:padding="8dp">
 
         <TextView
             android:id="@+id/log"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="monospace"
+            android:shadowRadius="0"
+            android:textColor="@color/rd_ink"
             android:textIsSelectable="true"
             android:textSize="10sp" />
     </ScrollView>

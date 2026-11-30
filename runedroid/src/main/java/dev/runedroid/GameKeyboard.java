@@ -1,7 +1,6 @@
 package dev.runedroid;
 
 import android.annotation.SuppressLint;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -57,7 +56,7 @@ public final class GameKeyboard {
 
         LinearLayout kb = new LinearLayout(a);
         kb.setOrientation(LinearLayout.VERTICAL);
-        kb.setBackgroundColor(0xF0151515);
+        kb.setBackground(new OsrsStyle.Bevel(a, false)); // one stone panel, like a side panel
         kb.setPadding(pad, pad, pad, pad);
         kb.setClickable(true); // touches on the keyboard background never reach the game
 
@@ -78,14 +77,12 @@ public final class GameKeyboard {
     private static TextView key(MainActivity a, Host host, String name, int keyH, float density) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
-        k.setTextColor(0xFFFFFFFF);
+        OsrsStyle.text(k, OsrsStyle.ORANGE);
         k.setSingleLine(true);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(6 * density);
-        bg.setColor(0xFF2A2A2A);
+        OsrsStyle.Bevel bg = new OsrsStyle.Bevel(a, false);
         k.setTag(R.id.rd_key_shape, bg);
-        int m = Math.round(2 * density);
-        k.setBackground(new InsetDrawable(bg, m, 0, m, 0));
+        int m = Math.round(1.5f * density);
+        k.setBackground(new InsetDrawable(bg, m, m, m, m));
 
         float weight = 1f;
         switch (name) {
@@ -128,12 +125,14 @@ public final class GameKeyboard {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         a.getLorieView().sendKeyEvent(0, keyCode, true);
-                        shape(v).setColor(0xFF555555);
+                        shape(v).set(OsrsStyle.STONE_PRESSED, true);
+                        ((TextView) v).setTextColor(OsrsStyle.YELLOW);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         a.getLorieView().sendKeyEvent(0, keyCode, false);
-                        shape(v).setColor(0xFF2A2A2A);
+                        shape(v).set(OsrsStyle.STONE, false);
+                        ((TextView) v).setTextColor(OsrsStyle.ORANGE);
                         return true;
                 }
                 return true;
@@ -142,12 +141,12 @@ public final class GameKeyboard {
         return k;
     }
 
-    private static GradientDrawable shape(View k) {
-        return (GradientDrawable) k.getTag(R.id.rd_key_shape);
+    private static OsrsStyle.Bevel shape(View k) {
+        return (OsrsStyle.Bevel) k.getTag(R.id.rd_key_shape);
     }
 
     static void paintLatched(View k, boolean on) {
-        shape(k).setColor(on ? 0xFFFFB300 : 0xFF2A2A2A);
-        ((TextView) k).setTextColor(on ? 0xFF000000 : 0xFFFFFFFF);
+        shape(k).set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, on);
+        ((TextView) k).setTextColor(on ? OsrsStyle.YELLOW : OsrsStyle.ORANGE);
     }
 }

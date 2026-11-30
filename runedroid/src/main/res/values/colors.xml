@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="rd_launcher_bg">#1B5E20</color>
+    <!-- Old School style: dark stone panels, black edges, yellow/orange text. -->
+    <color name="rd_launcher_bg">#3E3529</color>
+    <color name="rd_stone">#3E3529</color>
+    <color name="rd_stone_dark">#2B241C</color>
+    <color name="rd_edge">#0E0C0A</color>
+    <color name="rd_bevel_hi">#6B604F</color>
+    <color name="rd_bevel_lo">#1E1A15</color>
+    <color name="rd_yellow">#FFFF00</color>
+    <color name="rd_orange">#FF981F</color>
+    <color name="rd_text">#FFE9B5</color>
+    <color name="rd_text_dim">#B5A27A</color>
+    <color name="rd_text_disabled">#6E6250</color>
+    <color name="rd_active">#7A2A1A</color>
+    <color name="rd_loading_red">#8C1111</color>
+    <color name="rd_ink">#1A1208</color>
 </resources>
