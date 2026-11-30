@@ -50,4 +50,14 @@ export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCA
 [ -f /root/.runelite/credentials.properties ] && echo "== Using saved Jagex Account login"
 
 echo "== Launching RuneLite"
-exec java -jar /opt/runelite/RuneLite.jar
+java -jar /opt/runelite/RuneLite.jar
+code=$?
+
+# The launcher starts the actual game as a separate Java process and then exits.
+# We're the process the X server watches, so stay alive until the game itself closes.
+sleep 2
+if pgrep -f net.runelite.client.RuneLite >/dev/null; then
+  echo "== Launcher handed off to the game client"
+  while pgrep -f net.runelite.client.RuneLite >/dev/null; do sleep 1; done
+fi
+echo "== RuneLite closed (launcher exit code $code)"

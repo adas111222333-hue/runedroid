@@ -71,6 +71,7 @@ public class GameService extends Service {
         OutputStream log = null;
         try {
             RootfsInstaller.prepareRuntimeDirs(p);
+            installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
             cleanStaleXLocks(p);
 
@@ -187,6 +188,20 @@ public class GameService extends Service {
     private static void bind(List<String> c, String spec) {
         c.add("-b");
         c.add(spec);
+    }
+
+    /** Refreshes the environment's start script from the copy bundled in the APK. */
+    private void installStartScript(Paths p) throws IOException {
+        File out = p.startScript();
+        //noinspection ResultOfMethodCallIgnored
+        out.getParentFile().mkdirs();
+        try (InputStream in = getAssets().open("start-runelite.sh");
+             OutputStream o = new FileOutputStream(out)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        }
+        try { Os.chmod(out.getAbsolutePath(), 0755); } catch (Exception ignored) {}
     }
 
     private static void cleanStaleXLocks(Paths p) {

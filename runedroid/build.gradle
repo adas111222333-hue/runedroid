@@ -67,6 +67,16 @@ tasks.matching { it.name.startsWith('merge') && it.name.endsWith('JniLibFolders'
     }
 }
 
+// start-runelite.sh ships inside the APK too and is copied into the environment on every
+// launch, so changes to it only need an app update, not a new environment download.
+def rdAssets = layout.buildDirectory.dir('generated/rdassets').get().asFile
+def copyStartScript = tasks.register('copyStartScript', Copy) {
+    from '../rootfs/start-runelite.sh'
+    into rdAssets
+}
+android.sourceSets.main.assets.srcDirs += rdAssets
+preBuild.dependsOn copyStartScript
+
 dependencies {
     implementation project(':lorie')
     implementation 'androidx.appcompat:appcompat:1.7.1'
