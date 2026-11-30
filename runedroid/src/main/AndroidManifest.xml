@@ -31,6 +31,26 @@
             </intent-filter>
         </activity>
 
+        <!-- Jagex login happens in the browser; its "jagex:" link and the shared "localhost"
+             page come back here. -->
+        <activity
+            android:name=".JagexLoginActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:label="@string/rd_jagex_login_share_target"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="jagex" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
