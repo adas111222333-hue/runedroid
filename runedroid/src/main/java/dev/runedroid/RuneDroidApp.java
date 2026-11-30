@@ -29,6 +29,11 @@ public class RuneDroidApp extends LorieApp {
             try {
                 java.io.StringWriter sw = new java.io.StringWriter();
                 e.printStackTrace(new java.io.PrintWriter(sw));
+                String trace = sw.toString();
+                if (trace.length() > 20_000) // StackOverflowError traces are huge; keep head and tail
+                    trace = trace.substring(0, 10_000) + "\n   ... (cut) ...\n" + trace.substring(trace.length() - 8_000);
+                sw = new java.io.StringWriter();
+                sw.write(trace);
                 java.io.File f = new java.io.File(new Paths(this).logs, "crash.txt");
                 RootfsInstaller.writeText(f, "RuneDroid " + BuildConfig.VERSION_NAME + " " + BuildConfig.GIT_SHA
                         + "\n" + new java.util.Date() + " on thread " + thread.getName() + "\n\n" + sw);
