@@ -75,11 +75,26 @@ public class LauncherActivity extends AppCompatActivity {
     }
 
     private static long lastUpdateCheck;
+    private boolean playAnyway;
+    private static boolean askedEnvRequired;
+
+    /** Asks once per launch of the app when this APK needs a newer environment than installed. */
+    private void promptIfEnvRequired() {
+        if (askedEnvRequired || RootfsInstaller.running || GameService.running || !paths.envTooOld()) return;
+        askedEnvRequired = true;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rd_env_required_title)
+                .setMessage(R.string.rd_env_required)
+                .setPositiveButton(R.string.rd_update, (d, w) -> startInstall())
+                .setNegativeButton(R.string.rd_later, null)
+                .show();
+    }
 
     @Override
     protected void onResume() {
         super.onResume();
         ui.post(ticker);
+        promptIfEnvRequired();
         checkForUpdates(false);
     }
 
@@ -128,6 +143,16 @@ public class LauncherActivity extends AppCompatActivity {
         } else {
             text.setText(R.string.rd_update_env_available);
             button.setOnClickListener(v -> confirmInstall());
+            android.content.SharedPreferences sp = new Settings(this).raw();
+            if (sp.getLong("rd_env_prompted", 0) < r.envTime && !GameService.running && !RootfsInstaller.running) {
+                sp.edit().putLong("rd_env_prompted", r.envTime).apply();
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.rd_update_env)
+                        .setMessage(R.string.rd_update_env_prompt)
+                        .setPositiveButton(R.string.rd_update, (d, w) -> startInstall())
+                        .setNegativeButton(R.string.rd_later, null)
+                        .show();
+            }
         }
     }
 
@@ -140,6 +165,15 @@ public class LauncherActivity extends AppCompatActivity {
     private void onPlay() {
         if (!paths.rootfsInstalled()) {
             confirmInstall();
+            return;
+        }
+        if (paths.envTooOld() && !GameService.running && !playAnyway) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rd_env_required_title)
+                    .setMessage(R.string.rd_env_required)
+                    .setPositiveButton(R.string.rd_update, (d, w) -> startInstall())
+                    .setNegativeButton(R.string.rd_play_anyway, (d, w) -> { playAnyway = true; onPlay(); })
+                    .show();
             return;
         }
         if (!GameService.running)

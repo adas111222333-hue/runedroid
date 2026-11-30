@@ -35,6 +35,7 @@ final class UpdateChecker {
     static final class Result {
         String apkUrl;          // non-null = newer APK available
         boolean envNewer;       // newer Linux environment than the installed one
+        long envTime;           // upload time of that environment (to remember "Later")
     }
 
     private UpdateChecker() {}
@@ -61,8 +62,10 @@ final class UpdateChecker {
                     r.apkUrl = apk.getString("browser_download_url");
             }
             JSONObject env = asset(release(repo, "rootfs-latest"), ".tar.xz");
-            if (env != null && p.rootfsInstalled())
-                r.envNewer = parseTime(env.getString("updated_at")) > p.installedMarker().lastModified();
+            if (env != null && p.rootfsInstalled()) {
+                r.envTime = parseTime(env.getString("updated_at"));
+                r.envNewer = r.envTime > p.installedMarker().lastModified();
+            }
             return r;
         } catch (Exception e) {
             Log.w(TAG, "update check failed", e);

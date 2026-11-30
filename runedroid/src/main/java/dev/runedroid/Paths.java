@@ -37,6 +37,21 @@ public final class Paths {
     public File credentials() { return new File(runeliteHome(), "credentials.properties"); }
     public File sessionLog() { return new File(logs, "session.log"); }
 
+    /** "built=" from the environment's /etc/runedroid-release, e.g. 2026-11-30T04:47Z ("" if unknown). */
+    public String envBuilt() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(new File(rootfs, "etc/runedroid-release")))) {
+            String line;
+            while ((line = r.readLine()) != null)
+                if (line.startsWith("built=")) return line.substring(6).trim();
+        } catch (java.io.IOException ignored) {}
+        return "";
+    }
+
+    /** True if the installed environment is older than this APK needs. */
+    public boolean envTooOld() {
+        return rootfsInstalled() && envBuilt().compareTo(BuildConfig.MIN_ENV_BUILT) < 0;
+    }
+
     public boolean rootfsInstalled() {
         return installedMarker().exists() && startScript().exists();
     }

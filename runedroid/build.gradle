@@ -23,6 +23,9 @@ android {
         versionName "0.1.0"
         buildConfigField "String", "DEFAULT_ROOTFS_URL", "\"${rootfsUrl}\""
         buildConfigField "long", "BUILD_TIME", "${System.currentTimeMillis()}L"
+        // Oldest Linux environment this APK works with ("built=" in /etc/runedroid-release).
+        // Bump this when app changes depend on something new in the environment.
+        buildConfigField "String", "MIN_ENV_BUILT", "\"2026-11-30T04:00Z\""
         buildConfigField "String", "GIT_SHA", "\"${System.getenv('GITHUB_SHA') ?: ''}\""
         ndk { abiFilters 'arm64-v8a' }
     }
