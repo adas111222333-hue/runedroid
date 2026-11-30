@@ -132,12 +132,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             modeBtn = button(modeLabel(), size);
             modeBtn.setOnClickListener(v -> toggleMode());
             modeBtn.setOnLongClickListener(v -> { showMenu(); return true; });
-            add(modeBtn, "mode", 0.03f, 0.05f);
+            add(modeBtn, "mode", 0.03f, 0.38f);
 
             if (s.showKeyboardButton()) {
                 kbdBtn = button("⌨", size); // ⌨
                 kbdBtn.setOnClickListener(v -> { if (!editing) toggleKeyboard(); });
-                add(kbdBtn, "kbd", 0.03f, 0.22f);
+                add(kbdBtn, "kbd", 0.03f, 0.50f);
             }
 
             if (s.showRightButton()) {
@@ -148,7 +148,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     setRightArmed(!TouchInputHandler.rdNextTapRight);
                 });
                 TouchInputHandler.rdOnNextTapRightUsed = () -> setRightArmed(false);
-                add(rightBtn, "right", 0.03f, 0.39f);
+                add(rightBtn, "right", 0.03f, 0.62f);
             }
 
             if (s.showShift()) {
@@ -157,7 +157,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 shiftBtn.setOnClickListener(v -> {
                     if (!editing) toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
                 });
-                add(shiftBtn, "shift", 0.03f, 0.56f);
+                add(shiftBtn, "shift", 0.03f, 0.74f);
             }
 
             if (s.showKeybar()) {
@@ -168,12 +168,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             if (s.showCameraButton()) {
                 camBtn = button("🎥", size); // 🎥
                 setupCamera(camBtn);
-                add(camBtn, "cam", 0.03f, 0.80f);
+                add(camBtn, "cam", 0.03f, 0.88f);
             }
 
             if (s.showArrows()) {
                 dpad = buildDpad(size);
-                add(dpad, "dpad", 0.16f, 0.45f);
+                add(dpad, "dpad", 0.14f, 0.92f);
             }
 
             refreshLatchedViews();
@@ -387,6 +387,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.addView(kb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h[0], Gravity.BOTTOM));
             builtinKeyboardShown = true;
             setBottomInset(h[0]); // the game shrinks to sit above the keyboard
+            root.post(this::placeAll);
         }
 
         void hideBuiltinKeyboard() {
@@ -395,6 +396,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             builtinKeyboardShown = false;
             if (s.keyboardLocked()) s.setKeyboardLocked(false); // hiding it means you don't want it pinned
             setBottomInset(0);
+            root.post(this::placeAll);
         }
 
         /** Android keyboard: shrink the game to end exactly where the keyboard starts. */
@@ -580,6 +582,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
+            if (builtinKeyboardView() != null) {
+                Toast.makeText(a, R.string.rd_move_close_kb, Toast.LENGTH_LONG).show();
+                return;
+            }
             editing = true;
             doneChip = new TextView(a);
             doneChip.setText(R.string.rd_move_done);
@@ -646,11 +652,57 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             p.edit().putFloat("rd_pos_" + id + "_x", fx).putFloat("rd_pos_" + id + "_y", fy).apply();
         }
 
+        /** Buttons that line up in a row above the built-in keyboard while it's open. */
+        final String[] DOCK_ORDER = {"mode", "kbd", "right", "shift", "cam"};
+
+        View builtinKeyboardView() {
+            return root.findViewWithTag("rd_builtin_kb");
+        }
+
         void placeAll() {
+            View kb = builtinKeyboardView();
+            if (kb != null) {
+                // Keyboard open: buttons in a row right above it (left), arrow pad above it (right),
+                // so nothing hides behind the keyboard. Saved positions come back when it closes.
+                int kbH = kb.getLayoutParams().height;
+                int m = dp(8);
+                float x = m;
+                for (String id : DOCK_ORDER) {
+                    View v = childWithId(id);
+                    if (v == null) continue;
+                    int w = v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width;
+                    int h = v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height;
+                    v.setX(x);
+                    v.setY(Math.max(0, root.getHeight() - kbH - h - m));
+                    x += w + m;
+                }
+                View pad = childWithId("dpad");
+                if (pad != null) {
+                    int w = pad.getWidth() > 0 ? pad.getWidth() : pad.getLayoutParams().width;
+                    int h = pad.getHeight() > 0 ? pad.getHeight() : pad.getLayoutParams().height;
+                    pad.setX(Math.max(0, root.getWidth() - w - m));
+                    pad.setY(Math.max(0, root.getHeight() - kbH - h - m));
+                }
+                View bar = childWithId("keybar");
+                if (bar != null) placeSaved(bar);
+                return;
+            }
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
+                if (v.getTag(R.id.rd_overlay_id) == null) continue;
+                placeSaved(v);
+            }
+        }
+
+        View childWithId(String id) {
+            for (int i = 0; i < root.getChildCount(); i++)
+                if (id.equals(root.getChildAt(i).getTag(R.id.rd_overlay_id))) return root.getChildAt(i);
+            return null;
+        }
+
+        void placeSaved(View v) {
+            {
                 Object id = v.getTag(R.id.rd_overlay_id);
-                if (id == null) continue;
                 float[] def = (float[]) v.getTag(R.id.rd_overlay_default);
                 float fx = p.getFloat("rd_pos_" + id + "_x", def[0]);
                 float fy = p.getFloat("rd_pos_" + id + "_y", def[1]);

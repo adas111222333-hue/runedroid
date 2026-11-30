@@ -144,7 +144,11 @@ public class LorieApp extends Application {
                 IBinder activeService = activity != null && activity.service != null ? activity.service.asBinder() : null;
                 IBinder pendingConnection = pendingConnections.get(tag);
                 boolean sameConnection = binder.equals(activeService) || binder.equals(pendingConnection);
+                MainActivity.rdLog("ACTION_START activity=" + (activity != null) + " same=" + sameConnection
+                        + " activeAlive=" + (activeService != null && activeService.isBinderAlive())
+                        + " pendingAlive=" + (pendingConnection != null && pendingConnection.isBinderAlive()));
                 if (!sameConnection && ((activeService != null && activeService.isBinderAlive()) || (pendingConnection != null && pendingConnection.isBinderAlive()))) {
+                    MainActivity.rdLog("ACTION_START rejected: another connection is still alive");
                     try {
                         ICmdEntryInterface.Stub.asInterface(binder).reportFatalError("Termux:X11 already has an active X server connection.");
                     } catch (RemoteException ignored) {}

@@ -19,7 +19,26 @@ public class RuneDroidApp extends LorieApp {
         installCrashRecorder();
         super.onCreate();
         applyDefaults();
+        installConnectionLog();
         registerActivityLifecycleCallbacks(new ControlOverlay());
+    }
+
+    /** Termux:X11's connection events (connect / disconnect / stalls) go to logs/conn.log for Share log. */
+    private void installConnectionLog() {
+        java.io.File f = new java.io.File(new Paths(this).logs, "conn.log");
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US);
+        com.termux.x11.MainActivity.rdLog = msg -> {
+            synchronized (RuneDroidApp.class) {
+                try {
+                    //noinspection ResultOfMethodCallIgnored
+                    f.getParentFile().mkdirs();
+                    boolean append = f.length() < 200_000;
+                    try (java.io.FileWriter w = new java.io.FileWriter(f, append)) {
+                        w.write(fmt.format(new java.util.Date()) + " " + msg + "\n");
+                    }
+                } catch (java.io.IOException ignored) {}
+            }
+        };
     }
 
     /** Saves the stack trace of an app crash to logs/crash.txt so "Share log" can include it. */

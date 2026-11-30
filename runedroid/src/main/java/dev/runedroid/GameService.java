@@ -78,6 +78,8 @@ public class GameService extends Service {
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
+            //noinspection ResultOfMethodCallIgnored
+            new File(p.logs, "conn.log").delete(); // connection log starts fresh with each game session
             cleanStaleXLocks(p);
             if (s.sound()) {
                 audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"));

@@ -56,4 +56,5 @@
     <string name="rd_env_required">This version of RuneDroid needs a newer Linux environment than the one installed. Update it now? (~200 MB, your RuneLite settings and login are kept)</string>
     <string name="rd_play_anyway">Play anyway</string>
     <string name="rd_update_env_prompt">A new Linux environment is available (graphics drivers, Java, tools). Update now? Your RuneLite settings and login are kept.</string>
+    <string name="rd_move_close_kb">Close the game keyboard first. While it\'s open the buttons sit in a row above it.</string>
 </resources>

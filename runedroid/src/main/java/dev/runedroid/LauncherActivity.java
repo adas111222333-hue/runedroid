@@ -253,6 +253,7 @@ public class LauncherActivity extends AppCompatActivity {
         String log = tail(paths.sessionLog(), 2_000_000);
         String crash = tail(new File(paths.logs, "crash.txt"), 50_000);
         String logcat = appLogcat();
+        String conn = tail(new File(paths.logs, "conn.log"), 60_000);
         if (log.isEmpty() && gpu.isEmpty()) {
             new AlertDialog.Builder(this).setMessage(R.string.rd_no_log).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -264,7 +265,8 @@ public class LauncherActivity extends AppCompatActivity {
                     + (crash.isEmpty() ? "" : "===== last app crash (" + new java.util.Date(new File(paths.logs, "crash.txt").lastModified())
                             + ") =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log
-                    + "\n\n===== Android log (this app only) =====\n" + logcat);
+                    + "\n\n===== game window connection log =====\n" + (conn.isEmpty() ? "(empty)\n" : conn)
+                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat));
         } catch (java.io.IOException e) {
             new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -281,18 +283,13 @@ public class LauncherActivity extends AppCompatActivity {
     /** This app's own lines from Android's system log (apps may read their own without permission). */
     private static String appLogcat() {
         try {
-            Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "3000")
+            Process p = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "1500")
                     .redirectErrorStream(true).start();
             StringBuilder sb = new StringBuilder();
             try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
                 String line;
-                while ((line = r.readLine()) != null) {
-                    // Skip noisy framework lines; keep Termux:X11, RuneDroid, errors and crashes.
-                    if (line.contains("MainActivity") || line.contains("LorieApp") || line.contains("Lorie")
-                            || line.contains("RuneDroid") || line.contains("CmdEntryPoint") || line.contains(" E/")
-                            || line.contains(" W/") || line.contains("AndroidRuntime"))
-                        sb.append(line).append('\n');
-                }
+                while ((line = r.readLine()) != null)
+                    sb.append(line).append('\n');
             }
             p.waitFor();
             String out = sb.toString();

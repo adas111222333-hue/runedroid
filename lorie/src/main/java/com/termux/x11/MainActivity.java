@@ -299,6 +299,7 @@ public class MainActivity extends AppCompatActivity {
     @SuppressLint({"AppCompatMethod", "ObsoleteSdkInt", "ClickableViewAccessibility", "WrongConstant", "UnspecifiedRegisterReceiverFlag"})
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        rdLog("onCreate act=" + System.identityHashCode(this) + " restored=" + (savedInstanceState != null));
 
         app = (LorieApp) getApplication();
 
@@ -420,6 +421,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        rdLog("onDestroy act=" + System.identityHashCode(this));
         handler.removeCallbacks(screenIdleTimeoutCheck);
         handler.removeCallbacks(serverWatchdog);
         if (mInputHandler != null)
@@ -711,6 +713,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void connectToService(IBinder ibinder) {
+        rdLog("connectToService alive=" + (ibinder != null && ibinder.isBinderAlive()) + " act=" + System.identityHashCode(this));
         service = ICmdEntryInterface.Stub.asInterface(ibinder);
         try {
             if (service != null && service.asBinder().isBinderAlive()) {
@@ -730,6 +733,7 @@ public class MainActivity extends AppCompatActivity {
     void windowChanged(Surface surface) {
         // The call waits for the server to take the surface, which a stalled one never does.
         surfacePending = serverStalled();
+        rdLog("windowChanged surface=" + (surface != null) + " service=" + (service != null) + " pending=" + surfacePending);
         if (service == null || surfacePending)
             return;
 
@@ -752,6 +756,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void disconnectService() {
+        rdLog("disconnectService");
         service = null;
 
         Log.v("Lorie", "Disconnected");
@@ -766,12 +771,14 @@ public class MainActivity extends AppCompatActivity {
 
         if (service == null) {
             boolean sent = getLorieView().requestConnection();
+            rdLog("tryConnect: no service, knock sent=" + sent);
             scheduleConnect();
             return true;
         }
 
         try {
             ParcelFileDescriptor fd = service.getXConnection();
+            rdLog("tryConnect: getXConnection fd=" + (fd != null) + " binderAlive=" + service.asBinder().isBinderAlive());
             if (fd != null) {
                 Log.v("MainActivity", "Extracting X connection socket.");
                 getLorieView().connect(fd.detachFd());
@@ -784,6 +791,7 @@ public class MainActivity extends AppCompatActivity {
                 scheduleConnect();
         } catch (Exception e) {
             Log.e("MainActivity", "Something went wrong while we were establishing connection", e);
+            rdLog("tryConnect: exception " + e);
             service = null;
 
             scheduleConnect();
@@ -875,6 +883,10 @@ public class MainActivity extends AppCompatActivity {
         lastServerWatchdogRun = now;
 
         boolean stalled = serverStalled();
+        if (stalled != rdLastStalled) {
+            rdLastStalled = stalled;
+            rdLog("server " + (stalled ? "STALLED (no heartbeat)" : "responding again") + " surfacePending=" + surfacePending);
+        }
         if (surfacePending && !stalled)
             getLorieView().sendSurface();
         positionNoServerSignal();
@@ -993,6 +1005,14 @@ public class MainActivity extends AppCompatActivity {
     private int ekbarContentInset = 0;
     private int imeHeight = 0;
 
+    /** RuneDroid: connection diagnostics sink (the host app writes these to a log file). */
+    public static volatile java.util.function.Consumer<String> rdLog = null;
+    static void rdLog(String msg) {
+        java.util.function.Consumer<String> l = rdLog;
+        if (l != null) try { l.accept(msg); } catch (Throwable ignored) {}
+    }
+    private boolean rdLastStalled;
+
     /** RuneDroid: called when the soft keyboard appears, hides or changes height. */
     public static volatile Runnable rdOnImeChanged = null;
     /** RuneDroid: if set, "toggle soft keyboard" (Back button, menus) runs this instead. */
@@ -1071,6 +1091,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        rdLog("onConfigurationChanged " + newConfig.screenWidthDp + "x" + newConfig.screenHeightDp + "dp multiWindow=" + isInMultiWindowMode());
         super.onConfigurationChanged(newConfig);
         if (redirected)
             return;
@@ -1322,6 +1343,8 @@ public class MainActivity extends AppCompatActivity {
     void clientConnectedStateChanged() {
         runOnUiThread(()-> {
             boolean connected = getLorieView().connected();
+            rdLog("clientConnectedStateChanged connected=" + connected + " service=" + (service != null)
+                    + " pip=" + isInPictureInPictureMode + " multiWindow=" + isInMultiWindowMode());
             lastServerHeartbeat = SystemClock.uptimeMillis();
             if (!connected)
                 setCapturingEnabled(false);

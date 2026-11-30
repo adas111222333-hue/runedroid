@@ -30,7 +30,7 @@ public final class GameKeyboard {
             {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
             {"a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter"},
             {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"},
-            {"Esc", "Ctrl", "Space", "Lock", "Hide"},
+            {"Esc", "Ctrl", "Space", "Left", "Up", "Down", "Right", "Lock", "Hide"},
     };
 
     private GameKeyboard() {}
@@ -73,7 +73,7 @@ public final class GameKeyboard {
 
         float weight = 1f;
         switch (name) {
-            case "Space": weight = 4f; break;
+            case "Space": weight = 3f; break;
             case "Enter": case "Backspace": case "Shift": case "Ctrl": case "Esc": weight = 1.5f; break;
             case "Lock": case "Hide": weight = 1.2f; break;
         }
