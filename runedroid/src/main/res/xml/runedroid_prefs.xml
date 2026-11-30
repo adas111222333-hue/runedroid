@@ -89,8 +89,17 @@
         <SwitchPreferenceCompat
             app:key="rd_show_camera"
             app:title="Camera button 🎥"
-            app:summary="Hold = middle mouse button. Drag your thumb off it to rotate the camera."
+            app:summary="Rotate the camera from a button. Pick how it works below."
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_camera_style"
+            app:title="Camera button style"
+            app:summary="%s"
+            app:defaultValue="mouse"
+            app:entries="@array/rd_camera_style_entries"
+            app:entryValues="@array/rd_camera_style_values"
+            app:dependency="rd_show_camera"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_show_scroll"

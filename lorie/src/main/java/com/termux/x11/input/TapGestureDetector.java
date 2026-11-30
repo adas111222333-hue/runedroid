@@ -84,7 +84,7 @@ public class TapGestureDetector {
         @Override
         public void handleMessage(Message message) {
             TapGestureDetector detector = mDetector.get();
-            if (detector != null) {
+            if (detector != null && detector.mInitialPoint != null) {
                 detector.mTapCancelled = true;
                 detector.mListener.onLongPress(detector.mPointerCount, detector.mInitialPoint.x, detector.mInitialPoint.y);
                 detector.mInitialPoint = null;
@@ -208,6 +208,9 @@ public class TapGestureDetector {
         mPointerCount = 0;
         mInitialPositions.clear();
         mTapCancelled = false;
+        // RuneDroid: a gesture that ended without ACTION_UP (cancelled, or swallowed after a
+        // right click) left its point behind, and the next tap/long-press used that old spot.
+        mInitialPoint = null;
     }
 
     /** Cancels any pending long-touch notifications from the message-queue. */

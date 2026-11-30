@@ -15,6 +15,7 @@ public final class Settings {
     public static final String BUTTON_SIZE = "rd_button_size";
     public static final String BUTTON_OPACITY = "rd_button_opacity";
     public static final String CAMERA_SPEED = "rd_camera_speed";
+    public static final String CAMERA_STYLE = "rd_camera_style";
     public static final String LONGPRESS_RIGHT = "rd_longpress_right";
     public static final String LONGPRESS_MS = "rd_longpress_ms";
     public static final String SHOW_RIGHT_BUTTON = "rd_show_right_button";
@@ -71,6 +72,8 @@ public final class Settings {
     public int buttonSize() { return p.getInt(BUTTON_SIZE, 48); }
     public int buttonOpacity() { return p.getInt(BUTTON_OPACITY, 55); }
     public int cameraSpeed() { return p.getInt(CAMERA_SPEED, 100); }
+    /** Camera button as a joystick that holds the arrow keys (instead of the middle mouse button). */
+    public boolean cameraStick() { return "stick".equals(p.getString(CAMERA_STYLE, "mouse")); }
     /** 0 off, 1 tap mode only, 2 both modes. */
     public int longPressRightMode() {
         switch (p.getString(LONGPRESS_RIGHT, "tap")) {

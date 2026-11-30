@@ -62,6 +62,15 @@
         <item>250</item>
     </string-array>
 
+    <string-array name="rd_camera_style_entries">
+        <item>Hold = middle mouse: drag off it (or another finger) to rotate</item>
+        <item>Joystick: push it to rotate (holds the arrow keys, the mouse stays put)</item>
+    </string-array>
+    <string-array name="rd_camera_style_values">
+        <item>mouse</item>
+        <item>stick</item>
+    </string-array>
+
     <string-array name="rd_ui_scale_entries">
         <item>1x</item>
         <item>1.25x</item>
