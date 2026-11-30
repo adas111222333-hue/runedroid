@@ -69,7 +69,65 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:" + requireContext().getPackageName())));
             });
+            Preference checkNow = findPreference("rd_check_now");
+            if (checkNow != null) {
+                String sha = BuildConfig.GIT_SHA.length() >= 7 ? " (" + BuildConfig.GIT_SHA.substring(0, 7) + ")" : "";
+                checkNow.setSummary(getString(R.string.rd_version_summary, BuildConfig.VERSION_NAME + sha,
+                        java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(BuildConfig.BUILD_TIME))));
+            }
+            click("rd_check_now", this::checkForUpdatesNow);
             click("rd_advanced_display", () -> startActivity(new Intent(requireContext(), LoriePreferences.class)));
+        }
+
+        private void checkForUpdatesNow() {
+            android.content.Context ctx = requireContext();
+            Settings s = new Settings(ctx);
+            if (UpdateChecker.repo(s) == null) {
+                toast(R.string.rd_update_no_repo);
+                return;
+            }
+            Toast.makeText(ctx, R.string.rd_update_checking, Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                UpdateChecker.Result r = UpdateChecker.check(s, new Paths(ctx));
+                if (getActivity() == null) return;
+                requireActivity().runOnUiThread(() -> showResult(r));
+            }, "runedroid-update-check").start();
+        }
+
+        private void showResult(UpdateChecker.Result r) {
+            if (getActivity() == null) return;
+            androidx.appcompat.app.AlertDialog.Builder b = new androidx.appcompat.app.AlertDialog.Builder(requireContext());
+            if (r == null) {
+                b.setMessage(R.string.rd_update_failed).setPositiveButton(android.R.string.ok, null);
+            } else if (r.apkUrl != null) {
+                b.setMessage(r.envNewer ? R.string.rd_update_both : R.string.rd_update_app_available)
+                        .setPositiveButton(R.string.rd_update, (d, w) -> downloadAndInstall(r.apkUrl))
+                        .setNegativeButton(R.string.rd_later, null);
+            } else if (r.envNewer) {
+                b.setMessage(R.string.rd_update_env_available)
+                        .setPositiveButton(R.string.rd_update, (d, w) -> startActivity(
+                                new Intent(requireContext(), LauncherActivity.class)
+                                        .putExtra(LauncherActivity.EXTRA_INSTALL_ENV, true)
+                                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)))
+                        .setNegativeButton(R.string.rd_later, null);
+            } else {
+                b.setMessage(R.string.rd_up_to_date).setPositiveButton(android.R.string.ok, null);
+            }
+            b.show();
+        }
+
+        private void downloadAndInstall(String url) {
+            android.app.Activity act = requireActivity();
+            Toast.makeText(act, R.string.rd_update_downloading, Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                try {
+                    java.io.File apk = UpdateChecker.downloadApk(act, url);
+                    act.runOnUiThread(() -> UpdateChecker.install(act, apk));
+                } catch (Exception e) {
+                    act.runOnUiThread(() -> Toast.makeText(act, getString(R.string.rd_install_failed, e.getMessage()),
+                            Toast.LENGTH_LONG).show());
+                }
+            }, "runedroid-apk-download").start();
         }
 
         private void click(String key, Runnable r) {

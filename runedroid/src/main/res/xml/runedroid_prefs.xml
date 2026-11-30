@@ -278,9 +278,13 @@
             app:title="Vibrate on button press"
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_check_now"
+            app:title="Check for updates now"
+            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_update_check"
-            app:title="Check for updates"
+            app:title="Check for updates automatically"
             app:summary="Shows a banner on the launcher when GitHub has a newer app or environment"
             app:defaultValue="true"
             app:iconSpaceReserved="false" />

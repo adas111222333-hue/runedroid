@@ -45,4 +45,11 @@
     <string name="rd_update_env_available">A new Linux environment is available (your settings and login are kept).</string>
     <string name="rd_update_downloading">Downloading update…</string>
     <string name="rd_battery_already">Battery optimization is already off for RuneDroid.</string>
+    <string name="rd_version_summary">You have %1$s, built %2$s</string>
+    <string name="rd_update_checking">Checking for updates…</string>
+    <string name="rd_update_failed">Couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="rd_update_no_repo">This build doesn\'t know its GitHub repo, so it can\'t check.</string>
+    <string name="rd_update_both">A new RuneDroid version is available. There\'s also a new Linux environment; update the app first, then use Update environment on the launcher.</string>
+    <string name="rd_up_to_date">You\'re up to date.</string>
+    <string name="rd_later">Later</string>
 </resources>

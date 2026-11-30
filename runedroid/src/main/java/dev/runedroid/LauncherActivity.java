@@ -21,6 +21,8 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 
 public class LauncherActivity extends AppCompatActivity {
+    /** Open the launcher straight into "update environment" (from Settings → Check for updates). */
+    public static final String EXTRA_INSTALL_ENV = "dev.runedroid.INSTALL_ENV";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Paths paths;
     private TextView status, log, tips;
@@ -55,7 +57,21 @@ public class LauncherActivity extends AppCompatActivity {
         stop.setOnClickListener(v -> startService(new Intent(this, GameService.class).setAction(GameService.ACTION_STOP)));
         install.setOnClickListener(v -> confirmInstall());
         settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        handleIntent(getIntent());
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleIntent(intent);
+    }
+
+    private void handleIntent(Intent intent) {
+        if (intent != null && intent.getBooleanExtra(EXTRA_INSTALL_ENV, false)) {
+            intent.removeExtra(EXTRA_INSTALL_ENV);
+            ui.post(this::confirmInstall);
+        }
     }
 
     private static long lastUpdateCheck;
