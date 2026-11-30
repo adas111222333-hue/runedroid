@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rd_app_name">RuneDroid</string>
+    <!-- Overrides Termux:X11's name in its own screens/notification -->
+    <string name="lorie_app_name">RuneDroid</string>
+    <string name="rd_settings">Settings</string>
+    <string name="rd_play">Play</string>
+    <string name="rd_return">Back to game</string>
+    <string name="rd_install_and_play">Install &amp; play</string>
+    <string name="rd_stop">Stop</string>
+    <string name="rd_install">Install</string>
+    <string name="rd_update">Update</string>
+    <string name="rd_install_env">Install environment</string>
+    <string name="rd_update_env">Update environment</string>
+    <string name="rd_install_message">Downloads the Linux environment (Java, GPU drivers, RuneLite launcher, ~200 MB) from:\n\n%1$s\n\nYour RuneLite settings and login are kept when updating.</string>
+    <string name="rd_install_done">Environment installed. Hit Play!</string>
+    <string name="rd_install_failed">Install failed: %1$s</string>
+    <string name="rd_stop_first">Stop the game first.</string>
+    <string name="rd_install_first">Install the environment first.</string>
+    <string name="rd_status_running">RuneLite is running.</string>
+    <string name="rd_status_ready">Ready.</string>
+    <string name="rd_status_not_installed">Environment not installed yet.</string>
+    <string name="rd_running">RuneLite is running – tap to return</string>
+    <string name="rd_channel_name">Game session</string>
+    <string name="rd_mode_cursor">Mouse cursor mode</string>
+    <string name="rd_mode_tap">Tap to click mode</string>
+    <string name="rd_credentials_imported">Login imported.</string>
+    <string name="rd_credentials_removed">Saved login removed.</string>
+    <string name="rd_credentials_none">No saved login.</string>
+    <string name="rd_credentials_failed">Import failed: %1$s</string>
+    <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Two-finger tap = right click, two-finger drag = scroll.</string>
+</resources>

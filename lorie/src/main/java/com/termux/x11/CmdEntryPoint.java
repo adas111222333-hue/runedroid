@@ -198,6 +198,15 @@ public class CmdEntryPoint extends ICmdEntryInterface.Stub {
     private static void initEntryPoint() {
         ctx = createContext();
 
+        // RuneDroid: the host app ships libXlorie.so extracted into its nativeLibraryDir
+        // (legacy jniLibs packaging, needed so proot can be executed from there), so it
+        // can not be dlopen()ed straight out of the apk. Let the launcher point at it.
+        String override = System.getenv("TERMUX_X11_LIBXLORIE");
+        if (override != null && new java.io.File(override).exists()) {
+            System.load(override);
+            return;
+        }
+
         String path = "lib/" + (android.os.Process.is64Bit() ? Build.SUPPORTED_64_BIT_ABIS[0] : Build.SUPPORTED_32_BIT_ABIS[0]) + "/libXlorie.so";
         ClassLoader loader = CmdEntryPoint.class.getClassLoader();
         URL res = loader != null ? loader.getResource(path) : null;

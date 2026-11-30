@@ -1,0 +1,161 @@
+package dev.runedroid;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.termux.x11.MainActivity;
+
+import java.io.File;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
+
+public class LauncherActivity extends AppCompatActivity {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Paths paths;
+    private TextView status, log, tips;
+    private ProgressBar progress;
+    private Button play, stop, install, settings;
+    private ScrollView logScroll;
+
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() {
+            refresh();
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_launcher);
+        paths = new Paths(this);
+
+        status = findViewById(R.id.status);
+        progress = findViewById(R.id.progress);
+        play = findViewById(R.id.play);
+        stop = findViewById(R.id.stop);
+        install = findViewById(R.id.install);
+        settings = findViewById(R.id.settings);
+        log = findViewById(R.id.log);
+        logScroll = findViewById(R.id.log_scroll);
+        tips = findViewById(R.id.tips);
+
+        play.setOnClickListener(v -> onPlay());
+        stop.setOnClickListener(v -> startService(new Intent(this, GameService.class).setAction(GameService.ACTION_STOP)));
+        install.setOnClickListener(v -> confirmInstall());
+        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ui.post(ticker);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        ui.removeCallbacks(ticker);
+    }
+
+    private void onPlay() {
+        if (!paths.rootfsInstalled()) {
+            confirmInstall();
+            return;
+        }
+        if (!GameService.running)
+            startForegroundService(new Intent(this, GameService.class).setAction(GameService.ACTION_START));
+        startActivity(new Intent(this, MainActivity.class));
+    }
+
+    private void confirmInstall() {
+        if (RootfsInstaller.running) return;
+        if (GameService.running) {
+            new AlertDialog.Builder(this).setMessage(R.string.rd_stop_first).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        boolean update = paths.rootfsInstalled();
+        new AlertDialog.Builder(this)
+                .setTitle(update ? R.string.rd_update_env : R.string.rd_install_env)
+                .setMessage(getString(R.string.rd_install_message, new Settings(this).rootfsUrl()))
+                .setPositiveButton(update ? R.string.rd_update : R.string.rd_install, (d, w) -> startInstall())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void startInstall() {
+        String url = new Settings(this).rootfsUrl();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        progress.setVisibility(View.VISIBLE);
+        progress.setIndeterminate(true);
+        new Thread(() -> {
+            String result;
+            try {
+                RootfsInstaller.install(paths, url, (stage, done, total) -> ui.post(() -> {
+                    status.setText(total > 1 ? stage + " " + (done >> 20) + " / " + (total >> 20) + " MB" : stage);
+                    progress.setIndeterminate(total <= 1);
+                    if (total > 1) progress.setProgress((int) (done * 1000 / total));
+                }));
+                result = getString(R.string.rd_install_done);
+            } catch (Exception e) {
+                result = getString(R.string.rd_install_failed, e.getMessage());
+            }
+            String msg = result;
+            ui.post(() -> {
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                progress.setVisibility(View.GONE);
+                refresh();
+                new AlertDialog.Builder(this).setMessage(msg).setPositiveButton(android.R.string.ok, null).show();
+            });
+        }, "runedroid-install").start();
+    }
+
+    private void refresh() {
+        boolean installing = RootfsInstaller.running;
+        boolean installed = paths.rootfsInstalled();
+        boolean running = GameService.running;
+
+        if (!installing) {
+            if (running) status.setText(R.string.rd_status_running);
+            else if (installed) status.setText(R.string.rd_status_ready);
+            else status.setText(R.string.rd_status_not_installed);
+        }
+        play.setEnabled(!installing);
+        play.setText(running ? R.string.rd_return : (installed ? R.string.rd_play : R.string.rd_install_and_play));
+        stop.setVisibility(running ? View.VISIBLE : View.GONE);
+        install.setEnabled(!installing && !running);
+        install.setText(installed ? R.string.rd_update_env : R.string.rd_install_env);
+        tips.setVisibility(installed ? View.VISIBLE : View.GONE);
+
+        String tail = tail(paths.sessionLog(), 6000);
+        if (!tail.contentEquals(log.getText())) {
+            log.setText(tail);
+            logScroll.post(() -> logScroll.fullScroll(View.FOCUS_DOWN));
+        }
+    }
+
+    private static String tail(File f, int max) {
+        if (!f.exists()) return "";
+        try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
+            long len = r.length();
+            long start = Math.max(0, len - max);
+            byte[] b = new byte[(int) (len - start)];
+            r.seek(start);
+            r.readFully(b);
+            return new String(b, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}

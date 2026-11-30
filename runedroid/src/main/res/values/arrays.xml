@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="rd_touch_mode_entries">
+        <item>Mouse cursor (drag like a trackpad, tap to click)</item>
+        <item>Tap to click (click right where you tap)</item>
+    </string-array>
+    <string-array name="rd_touch_mode_values">
+        <item>1</item>
+        <item>2</item>
+    </string-array>
+
+    <string-array name="rd_corner_entries">
+        <item>Top left</item>
+        <item>Top right</item>
+        <item>Bottom left</item>
+        <item>Bottom right</item>
+    </string-array>
+    <string-array name="rd_corner_values">
+        <item>top_left</item>
+        <item>top_right</item>
+        <item>bottom_left</item>
+        <item>bottom_right</item>
+    </string-array>
+
+    <string-array name="rd_renderer_entries">
+        <item>GPU – Turnip + Zink (fast)</item>
+        <item>CPU – llvmpipe (slow, for troubleshooting)</item>
+    </string-array>
+    <string-array name="rd_renderer_values">
+        <item>gpu</item>
+        <item>software</item>
+    </string-array>
+
+    <string-array name="rd_present_entries">
+        <item>Compatible (safe default)</item>
+        <item>Direct (faster, try it)</item>
+    </string-array>
+    <string-array name="rd_present_values">
+        <item>compat</item>
+        <item>direct</item>
+    </string-array>
+
+    <string-array name="rd_render_scale_entries">
+        <item>Native (sharpest, heaviest)</item>
+        <item>75%</item>
+        <item>50% (recommended)</item>
+        <item>40% (fastest)</item>
+    </string-array>
+    <string-array name="rd_render_scale_values">
+        <item>100</item>
+        <item>133</item>
+        <item>200</item>
+        <item>250</item>
+    </string-array>
+
+    <string-array name="rd_ui_scale_entries">
+        <item>1x</item>
+        <item>1.25x</item>
+        <item>1.5x</item>
+        <item>2x</item>
+    </string-array>
+    <string-array name="rd_ui_scale_values">
+        <item>1</item>
+        <item>1.25</item>
+        <item>1.5</item>
+        <item>2</item>
+    </string-array>
+
+    <string-array name="rd_heap_entries">
+        <item>512 MB</item>
+        <item>768 MB</item>
+        <item>1 GB</item>
+        <item>1.5 GB</item>
+        <item>2 GB</item>
+    </string-array>
+    <string-array name="rd_heap_values">
+        <item>512m</item>
+        <item>768m</item>
+        <item>1024m</item>
+        <item>1536m</item>
+        <item>2048m</item>
+    </string-array>
+
+    <string-array name="rd_orientation_entries">
+        <item>Landscape</item>
+        <item>Auto</item>
+        <item>Portrait</item>
+    </string-array>
+    <string-array name="rd_orientation_values">
+        <item>landscape</item>
+        <item>auto</item>
+        <item>portrait</item>
+    </string-array>
+</resources>

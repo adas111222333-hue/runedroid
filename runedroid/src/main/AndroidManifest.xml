@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:name=".RuneDroidApp"
+        android:icon="@mipmap/rd_launcher"
+        android:roundIcon="@mipmap/rd_launcher"
+        android:label="@string/rd_app_name"
+        android:theme="@style/RuneDroidTheme"
+        android:extractNativeLibs="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        tools:replace="android:name">
+
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/rd_settings"
+            android:parentActivityName=".LauncherActivity" />
+
+        <service
+            android:name=".GameService"
+            android:exported="false" />
+
+        <!-- The game window comes from Termux:X11; it should not show up as its own launcher icon. -->
+        <activity android:name="com.termux.x11.MainActivity" tools:node="merge">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+        <activity android:name="com.termux.x11.LoriePreferences" tools:node="merge">
+            <intent-filter tools:node="removeAll" />
+        </activity>
+    </application>
+</manifest>

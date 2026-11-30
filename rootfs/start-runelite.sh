@@ -1,0 +1,53 @@
+#!/bin/bash
+# Started by RuneDroid inside proot. Settings arrive as RD_* env vars from the app.
+set -u
+export DISPLAY=${DISPLAY:-:0}
+cd /root
+
+echo "== start-runelite.sh ($(cat /etc/runedroid-release 2>/dev/null | tr '\n' ' '))"
+
+# The X server starts us right after it opens its socket; give it a moment anyway.
+for _ in $(seq 1 50); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
+
+use_gpu=0
+if [ "${RD_RENDERER:-gpu}" = gpu ]; then
+  if [ ! -e /dev/kgsl-3d0 ]; then
+    echo "!! /dev/kgsl-3d0 not found – this device has no Adreno KGSL GPU node, using CPU rendering"
+  elif [ ! -d /opt/mesa ]; then
+    echo "!! /opt/mesa missing – update the environment, using CPU rendering"
+  else
+    use_gpu=1
+  fi
+fi
+
+if [ $use_gpu = 1 ]; then
+  icd=$(ls /opt/mesa/share/vulkan/icd.d/freedreno_icd.*.json 2>/dev/null | head -1)
+  egl=$(ls /opt/mesa/share/glvnd/egl_vendor.d/*mesa*.json 2>/dev/null | head -1)
+  export LD_LIBRARY_PATH=/opt/mesa/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  export LIBGL_DRIVERS_PATH=/opt/mesa/lib/dri
+  export VK_ICD_FILENAMES=$icd VK_DRIVER_FILES=$icd
+  [ -n "$egl" ] && export __EGL_VENDOR_LIBRARY_FILENAMES=$egl
+  export __GLX_VENDOR_LIBRARY_NAME=mesa
+  export MESA_LOADER_DRIVER_OVERRIDE=zink GALLIUM_DRIVER=zink
+  export TU_DEBUG=${TU_DEBUG:-noconform}   # expose everything the Adreno can do
+  export MESA_NO_ERROR=1
+  export vblank_mode=0                     # RuneLite's own FPS target does the limiting
+  if [ "${RD_PRESENT:-compat}" = compat ]; then
+    export MESA_VK_WSI_DEBUG=sw            # copy frames via X11 instead of DRI3 buffers
+  fi
+else
+  export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+fi
+
+# Quick look at what OpenGL we actually got – this is the line to check when it's slow.
+if command -v glxinfo >/dev/null; then
+  timeout 15 glxinfo -B 2>&1 | grep -E "OpenGL renderer|OpenGL core profile version|OpenGL version|Error" | sed 's/^/   /'
+fi
+
+# Applies to the launcher JVM and the client JVM it may start.
+export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"
+
+[ -f /root/.runelite/credentials.properties ] && echo "== Using saved Jagex Account login"
+
+echo "== Launching RuneLite"
+exec java -jar /opt/runelite/RuneLite.jar

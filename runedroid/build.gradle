@@ -1,0 +1,76 @@
+apply plugin: 'com.android.application'
+apply from: '../lorie/version.gradle'
+
+// Where the app downloads the Linux environment from on first launch.
+// CI fills this in from the GitHub repo it builds in; locally pass -PrunedroidRootfsUrl=...
+def rootfsUrl = project.findProperty('runedroidRootfsUrl') ?: (System.getenv('GITHUB_REPOSITORY')
+        ? "https://github.com/${System.getenv('GITHUB_REPOSITORY')}/releases/download/rootfs-latest/rootfs-arm64.tar.xz"
+        : "")
+
+android {
+    namespace 'dev.runedroid'
+    compileSdkVersion 34
+    ndkVersion termuxX11NdkVersion
+
+    defaultConfig {
+        applicationId "dev.runedroid"
+        minSdkVersion 26
+        // 28 on purpose: no foreground-service-type rules, and the same target the
+        // Termux:X11 sharedUid build is tested with. This is a sideloaded app.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdkVersion 28
+        versionCode 1
+        versionName "0.1.0"
+        buildConfigField "String", "DEFAULT_ROOTFS_URL", "\"${rootfsUrl}\""
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    signingConfigs {
+        runedroid {
+            storeFile file('runedroid-debug.jks')
+            storePassword 'runedroid'
+            keyAlias 'runedroid'
+            keyPassword 'runedroid'
+        }
+    }
+
+    buildTypes.configureEach {
+        signingConfig signingConfigs.runedroid
+        minifyEnabled false
+    }
+
+    compileOptions.sourceCompatibility JavaVersion.VERSION_17
+    compileOptions.targetCompatibility JavaVersion.VERSION_17
+
+    // proot has to be *executed* from nativeLibraryDir (the only executable place an app
+    // has), so native libs must be extracted at install time.
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
+
+    buildFeatures.buildConfig true
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output -> output.outputFileName.set("runedroid-${variant.buildType}.apk") }
+    }
+}
+
+// Fail early with a useful message instead of shipping an APK that can't start proot.
+tasks.matching { it.name.startsWith('merge') && it.name.endsWith('JniLibFolders') }.configureEach {
+    doFirst {
+        ['libproot.so', 'libproot-loader.so', 'libtalloc.so'].each {
+            if (!file("src/main/jniLibs/arm64-v8a/$it").exists())
+                throw new GradleException("Missing src/main/jniLibs/arm64-v8a/$it - run scripts/fetch-proot.sh first")
+        }
+    }
+}
+
+dependencies {
+    implementation project(':lorie')
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'org.apache.commons:commons-compress:1.26.2'
+    implementation 'org.tukaani:xz:1.9'
+}

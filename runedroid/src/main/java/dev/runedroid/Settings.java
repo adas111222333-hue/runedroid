@@ -1,0 +1,65 @@
+package dev.runedroid;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.preference.PreferenceManager;
+
+/** Preference keys and typed getters. Keys without the rd_ prefix belong to Termux:X11. */
+public final class Settings {
+    public static final String TOUCH_MODE = "touchMode";          // Termux:X11: "1" trackpad, "2" simulated touchscreen
+    public static final String SHOW_TOGGLE = "rd_show_toggle";
+    public static final String TOGGLE_CORNER = "rd_toggle_corner";
+    public static final String RENDERER = "rd_renderer";
+    public static final String PRESENT = "rd_present";
+    public static final String RENDER_SCALE = "rd_render_scale";
+    public static final String UI_SCALE = "rd_ui_scale";
+    public static final String HEAP = "rd_heap";
+    public static final String ROOTFS_URL = "rd_rootfs_url";
+    public static final String EXTRA_JVM = "rd_extra_jvm";
+    public static final String EXTRA_ENV = "rd_extra_env";
+    public static final String LEGACY_DRAWING = "rd_legacy_drawing";
+    public static final String DEBUG_LOG = "rd_debug_log";
+
+    public static final String MODE_CURSOR = "1";
+    public static final String MODE_TAP = "2";
+
+    private final SharedPreferences p;
+
+    public Settings(Context ctx) {
+        p = PreferenceManager.getDefaultSharedPreferences(ctx);
+    }
+
+    public SharedPreferences raw() { return p; }
+
+    public String touchMode() { return p.getString(TOUCH_MODE, MODE_CURSOR); }
+    public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
+    public boolean showToggle() { return p.getBoolean(SHOW_TOGGLE, true); }
+    public String toggleCorner() { return p.getString(TOGGLE_CORNER, "top_left"); }
+    public String renderer() { return p.getString(RENDERER, "gpu"); }
+    public String present() { return p.getString(PRESENT, "compat"); }
+    public String uiScale() { return p.getString(UI_SCALE, "1"); }
+    public String heap() { return p.getString(HEAP, "1024m"); }
+    public String extraJvm() { return p.getString(EXTRA_JVM, "").trim(); }
+    public String extraEnv() { return p.getString(EXTRA_ENV, ""); }
+    public boolean legacyDrawing() { return p.getBoolean(LEGACY_DRAWING, false); }
+    public boolean debugLog() { return p.getBoolean(DEBUG_LOG, false); }
+
+    public String rootfsUrl() {
+        String url = p.getString(ROOTFS_URL, "").trim();
+        return url.isEmpty() ? BuildConfig.DEFAULT_ROOTFS_URL : url;
+    }
+
+    /**
+     * Render scale is our own friendlier setting on top of Termux:X11's resolution options.
+     * "100" = native screen resolution, "200" = half, etc. (Termux:X11 divides by scale/100).
+     */
+    public static void applyRenderScale(SharedPreferences p, String value) {
+        int scale;
+        try { scale = Integer.parseInt(value); } catch (NumberFormatException e) { scale = 200; }
+        p.edit()
+                .putString("displayResolutionMode", scale == 100 ? "native" : "scaled")
+                .putInt("displayScale", scale)
+                .apply();
+    }
+}

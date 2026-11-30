@@ -1,0 +1,98 @@
+name: RuneDroid
+
+on:
+  push:
+    branches: [runedroid, main, master]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      build_rootfs:
+        description: 'Also rebuild the Linux environment (Mesa + Java + RuneLite launcher)'
+        type: boolean
+        default: false
+      mesa_version:
+        description: 'Mesa version for the environment ("latest" or e.g. 26.0.1)'
+        default: 'latest'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch Termux:X11 submodules
+        run: git submodule update --init --recursive --jobs 8 --depth 1
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '.gitmodules') }}
+          restore-keys: ${{ runner.os }}-gradle-
+
+      - name: Install NDK
+        run: |
+          ndk=$(grep -oE '"[0-9.]+"' lorie/version.gradle | tail -1 | tr -d '"')
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+
+      - name: Fetch proot
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq patchelf binutils
+          scripts/fetch-proot.sh
+
+      - name: Build
+        run: ./gradlew --no-daemon :runedroid:assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runedroid-apk
+          path: runedroid/build/outputs/apk/release/runedroid-release.apk
+
+      - name: Publish "apk-latest" release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: RuneDroid APK (latest build)
+          prerelease: true
+          make_latest: false
+          body: Built from ${{ github.sha }}
+          files: runedroid/build/outputs/apk/release/runedroid-release.apk
+
+  rootfs:
+    name: Build Linux environment
+    # Runs when asked for, or when the environment files change.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.build_rootfs) ||
+      (github.event_name == 'push' && contains(toJSON(github.event.commits), 'rootfs/'))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build rootfs
+        env:
+          MESA_VERSION: ${{ inputs.mesa_version || 'latest' }}
+        run: rootfs/build-rootfs.sh rootfs-arm64.tar.xz
+
+      - name: Publish "rootfs-latest" release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rootfs-latest
+          name: RuneDroid Linux environment
+          prerelease: true
+          make_latest: false
+          body: Debian arm64 + OpenJDK 21 + Mesa Turnip/Zink + RuneLite launcher. Built from ${{ github.sha }}
+          files: rootfs-arm64.tar.xz

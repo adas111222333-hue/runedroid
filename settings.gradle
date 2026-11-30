@@ -1,4 +1,7 @@
-include ':shell-loader:stub'
-include ':shell-loader'
+// RuneDroid: only the X server library (lorie) and its compile-time stubs are used from
+// Termux:X11. The stub module is mapped under a flat name so Gradle doesn't also pull in
+// shell-loader (the Termux companion loader, which expects the upstream app module).
+include ':x11-stub'
+project(':x11-stub').projectDir = file('shell-loader/stub')
 include ':lorie'
-include ':lorie-app'
+include ':runedroid'

@@ -1,0 +1,322 @@
+package dev.runedroid;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.net.wifi.WifiManager;
+import android.os.Build;
+import android.os.IBinder;
+import android.system.Os;
+import android.system.OsConstants;
+import android.util.Log;
+
+import com.termux.x11.MainActivity;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Runs the whole stack while you play:
+ *   app_process → Termux:X11 X server (CmdEntryPoint) → proot → Debian → start-runelite.sh → RuneLite
+ * The X server starts proot itself (its "--" xstartup argument), so when RuneLite exits the
+ * server exits too and we tear everything down.
+ */
+public class GameService extends Service {
+    public static final String ACTION_START = "dev.runedroid.START";
+    public static final String ACTION_STOP = "dev.runedroid.STOP";
+    private static final String TAG = "RuneDroid";
+    private static final String NICE_NAME = "runedroid-x11";
+    private static final String CHANNEL = "runedroid_game";
+    private static final int NOTIFICATION_ID = 4711;
+
+    public static volatile boolean running;
+    private static volatile Process server;
+
+    private WifiManager.WifiLock wifiLock;
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_STOP.equals(action)) {
+            new Thread(GameService::killEverything, "runedroid-stop").start();
+            return START_NOT_STICKY;
+        }
+        if (!running) {
+            running = true;
+            startForeground(NOTIFICATION_ID, buildNotification());
+            acquireWifiLock();
+            new Thread(this::runSession, "runedroid-session").start();
+        }
+        return START_NOT_STICKY;
+    }
+
+    private void runSession() {
+        Paths p = new Paths(this);
+        Settings s = new Settings(this);
+        OutputStream log = null;
+        try {
+            RootfsInstaller.prepareRuntimeDirs(p);
+            log = new FileOutputStream(p.sessionLog(), false);
+            cleanStaleXLocks(p);
+
+            List<String> cmd = serverCommand(p, s);
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.redirectErrorStream(true);
+            pb.directory(p.files);
+            Map<String, String> env = pb.environment();
+            env.remove("LD_LIBRARY_PATH");
+            env.remove("LD_PRELOAD");
+            env.put("CLASSPATH", p.apk);
+            env.put("TMPDIR", p.tmp.getAbsolutePath());
+            env.put("XKB_CONFIG_ROOT", new File(p.rootfs, "usr/share/X11/xkb").getAbsolutePath());
+            env.put("TERMUX_X11_LIBXLORIE", p.xlorie().getAbsolutePath());
+            // Only the proot child gets these (the X server re-exports XSTARTUP_* for it).
+            env.put("XSTARTUP_LD_LIBRARY_PATH", p.nativeLib.getAbsolutePath());
+            env.put("PROOT_LOADER", p.prootLoader().getAbsolutePath());
+            env.put("PROOT_TMP_DIR", p.prootTmp.getAbsolutePath());
+            if (s.debugLog()) {
+                env.put("TERMUX_X11_DEBUG", "1");
+                env.put("PROOT_VERBOSE", "1");
+            }
+
+            write(log, "== RuneDroid " + BuildConfig.VERSION_NAME + " on " + Build.MANUFACTURER + " " + Build.MODEL
+                    + " (Android " + Build.VERSION.RELEASE + ")\n");
+            write(log, "== renderer=" + s.renderer() + " present=" + s.present() + " heap=" + s.heap()
+                    + " uiScale=" + s.uiScale() + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
+
+            Process proc = pb.start();
+            server = proc;
+            pump(proc.getInputStream(), log);
+            int code = proc.waitFor();
+            write(log, "\n== Session ended (exit code " + code + ")\n");
+        } catch (Exception e) {
+            Log.e(TAG, "session failed", e);
+            if (log != null) write(log, "\n== Failed to start: " + e + "\n");
+        } finally {
+            server = null;
+            killEverything();
+            if (log != null) try { log.close(); } catch (IOException ignored) {}
+            running = false;
+            // Close the game window if it's still open.
+            sendBroadcast(new Intent(MainActivity.ACTION_STOP).setPackage(getPackageName()));
+            releaseWifiLock();
+            stopForeground(true);
+            stopSelf();
+        }
+    }
+
+    private List<String> serverCommand(Paths p, Settings s) {
+        List<String> c = new ArrayList<>();
+        c.add("/system/bin/app_process");
+        c.add("-Xnoimage-dex2oat");
+        c.add("/");
+        c.add("--nice-name=" + NICE_NAME);
+        c.add("com.termux.x11.CmdEntryPoint");
+        c.add(":0");
+        if (s.legacyDrawing())
+            c.add("-legacy-drawing");
+        c.add("--");
+        c.addAll(prootCommand(p, s));
+        return c;
+    }
+
+    private List<String> prootCommand(Paths p, Settings s) {
+        String root = p.rootfs.getAbsolutePath();
+        List<String> c = new ArrayList<>();
+        c.add(p.proot().getAbsolutePath());
+        c.add("--kill-on-exit");
+        c.add("--link2symlink");
+        c.add("--sysvipc");          // Java/X11 use SysV shared memory, Android has none
+        c.add("-L");
+        c.add("-0");
+        c.add("-r"); c.add(root);
+        c.add("-w"); c.add("/root");
+        bind(c, "/dev");
+        bind(c, "/proc");
+        bind(c, "/sys");
+        bind(c, "/dev/urandom:/dev/random");
+        bind(c, "/proc/self/fd:/dev/fd");
+        bind(c, root + "/tmp:/dev/shm");
+        // Android hides some /proc files from apps; Java and friends want them, so fake them.
+        for (String f : new String[]{"stat", "loadavg", "uptime", "version", "vmstat"}) {
+            File fake = new File(p.rootfs, "opt/runedroid/proc/" + f);
+            if (!new File("/proc/" + f).canRead() && fake.exists())
+                bind(c, fake.getAbsolutePath() + ":/proc/" + f);
+        }
+
+        c.add("/usr/bin/env");
+        c.add("-i");
+        c.add("HOME=/root");
+        c.add("USER=root");
+        c.add("LANG=C.UTF-8");
+        c.add("TERM=xterm-256color");
+        c.add("TMPDIR=/tmp");
+        c.add("DISPLAY=:0");
+        c.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
+        c.add("RD_RENDERER=" + s.renderer());
+        c.add("RD_PRESENT=" + s.present());
+        c.add("RD_UI_SCALE=" + s.uiScale());
+        c.add("RD_HEAP=" + s.heap());
+        c.add("RD_EXTRA_JVM=" + s.extraJvm());
+        c.add("RD_DEBUG=" + (s.debugLog() ? "1" : "0"));
+        for (String line : s.extraEnv().split("\n")) {
+            line = line.trim();
+            if (!line.isEmpty() && !line.startsWith("#") && line.indexOf('=') > 0)
+                c.add(line);
+        }
+        c.add("/bin/bash");
+        c.add("/opt/runedroid/start-runelite.sh");
+        return c;
+    }
+
+    private static void bind(List<String> c, String spec) {
+        c.add("-b");
+        c.add(spec);
+    }
+
+    private static void cleanStaleXLocks(Paths p) {
+        //noinspection ResultOfMethodCallIgnored
+        new File(p.tmp, ".X0-lock").delete();
+        //noinspection ResultOfMethodCallIgnored
+        new File(p.tmp, ".X11-unix/X0").delete();
+    }
+
+    private static void pump(InputStream in, OutputStream log) throws IOException {
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            synchronized (log) {
+                log.write(buf, 0, n);
+                log.flush();
+            }
+        }
+    }
+
+    private static void write(OutputStream log, String s) {
+        try {
+            synchronized (log) {
+                log.write(s.getBytes(StandardCharsets.UTF_8));
+                log.flush();
+            }
+        } catch (IOException ignored) {}
+    }
+
+    /** Kills the X server and everything it started (proot, java, …). */
+    static void killEverything() {
+        List<Integer> roots = new ArrayList<>();
+        Map<Integer, List<Integer>> children = new HashMap<>();
+        File[] procs = new File("/proc").listFiles();
+        if (procs == null) return;
+        int self = Os.getpid();
+        for (File f : procs) {
+            int pid;
+            try { pid = Integer.parseInt(f.getName()); } catch (NumberFormatException e) { continue; }
+            if (pid == self) continue;
+            int ppid = readPpid(pid);
+            if (ppid > 0) children.computeIfAbsent(ppid, k -> new ArrayList<>()).add(pid);
+            if (NICE_NAME.equals(readCmdline(pid)))
+                roots.add(pid);
+        }
+
+        List<Integer> all = new ArrayList<>();
+        ArrayDeque<Integer> queue = new ArrayDeque<>(roots);
+        while (!queue.isEmpty()) {
+            int pid = queue.poll();
+            all.add(pid);
+            List<Integer> kids = children.get(pid);
+            if (kids != null) queue.addAll(kids);
+        }
+        signal(all, OsConstants.SIGTERM);
+        try { Thread.sleep(800); } catch (InterruptedException ignored) {}
+        signal(all, OsConstants.SIGKILL);
+
+        Process proc = server;
+        if (proc != null) proc.destroy();
+    }
+
+    private static void signal(List<Integer> pids, int sig) {
+        for (int pid : pids) {
+            try { Os.kill(pid, sig); } catch (Exception ignored) {}
+        }
+    }
+
+    private static int readPpid(int pid) {
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/" + pid + "/stat"))) {
+            String line = r.readLine();
+            if (line == null) return -1;
+            // Format: pid (comm) state ppid ... ; comm may contain spaces/parens.
+            String rest = line.substring(line.lastIndexOf(')') + 2);
+            return Integer.parseInt(rest.split(" ")[1]);
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private static String readCmdline(int pid) {
+        try (FileReader r = new FileReader("/proc/" + pid + "/cmdline")) {
+            char[] buf = new char[64];
+            int n = r.read(buf);
+            if (n <= 0) return "";
+            String s = new String(buf, 0, n);
+            int nul = s.indexOf('\0');
+            return nul >= 0 ? s.substring(0, nul) : s;
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private Notification buildNotification() {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.rd_channel_name),
+                NotificationManager.IMPORTANCE_LOW));
+
+        int f = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent open = PendingIntent.getActivity(this, 0,
+                new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), f);
+        PendingIntent stop = PendingIntent.getService(this, 1,
+                new Intent(this, GameService.class).setAction(ACTION_STOP), f);
+
+        return new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.rd_notification)
+                .setContentTitle(getString(R.string.rd_app_name))
+                .setContentText(getString(R.string.rd_running))
+                .setContentIntent(open)
+                .setOngoing(true)
+                .addAction(new Notification.Action.Builder(null, getString(R.string.rd_stop), stop).build())
+                .build();
+    }
+
+    private void acquireWifiLock() {
+        try {
+            WifiManager wm = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            int mode = Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifiLock = wm.createWifiLock(mode, "runedroid");
+            wifiLock.acquire();
+        } catch (Exception e) {
+            Log.w(TAG, "no wifi lock", e);
+        }
+    }
+
+    private void releaseWifiLock() {
+        if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+        wifiLock = null;
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) { return null; }
+}

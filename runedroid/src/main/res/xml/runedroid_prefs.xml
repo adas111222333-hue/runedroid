@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="Controls" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="touchMode"
+            app:title="Control mode"
+            app:defaultValue="1"
+            app:entries="@array/rd_touch_mode_entries"
+            app:entryValues="@array/rd_touch_mode_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_toggle"
+            app:title="In-game mode button"
+            app:summary="Floating 🖱/👆 button to switch control mode while playing. Long-press it for settings."
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_toggle_corner"
+            app:title="Mode button position"
+            app:defaultValue="top_left"
+            app:dependency="rd_show_toggle"
+            app:entries="@array/rd_corner_entries"
+            app:entryValues="@array/rd_corner_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Performance" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="rd_renderer"
+            app:title="Graphics driver"
+            app:defaultValue="gpu"
+            app:entries="@array/rd_renderer_entries"
+            app:entryValues="@array/rd_renderer_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_present"
+            app:title="Frame presentation"
+            app:defaultValue="compat"
+            app:entries="@array/rd_present_entries"
+            app:entryValues="@array/rd_present_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_render_scale"
+            app:title="Render resolution"
+            app:defaultValue="200"
+            app:entries="@array/rd_render_scale_entries"
+            app:entryValues="@array/rd_render_scale_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_ui_scale"
+            app:title="RuneLite UI scale"
+            app:defaultValue="1"
+            app:entries="@array/rd_ui_scale_entries"
+            app:entryValues="@array/rd_ui_scale_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_heap"
+            app:title="Java memory"
+            app:defaultValue="1024m"
+            app:entries="@array/rd_heap_entries"
+            app:entryValues="@array/rd_heap_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Display" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="fullscreen"
+            app:title="Fullscreen"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="forceOrientation"
+            app:title="Orientation"
+            app:defaultValue="landscape"
+            app:entries="@array/rd_orientation_entries"
+            app:entryValues="@array/rd_orientation_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Account" app:iconSpaceReserved="false">
+        <Preference
+            app:key="rd_import_credentials"
+            app:title="Import credentials.properties"
+            app:summary="For Jagex Accounts: make this file with RuneLite on your PC (see README), then import it here."
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_remove_credentials"
+            app:title="Remove saved login"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Environment" app:iconSpaceReserved="false">
+        <EditTextPreference
+            app:key="rd_rootfs_url"
+            app:title="Environment download URL"
+            app:defaultValue=""
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Advanced" app:iconSpaceReserved="false">
+        <EditTextPreference
+            app:key="rd_extra_jvm"
+            app:title="Extra Java options"
+            app:defaultValue=""
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="rd_extra_env"
+            app:title="Extra environment variables"
+            app:summary="One KEY=VALUE per line (e.g. Mesa / Turnip debug flags)"
+            app:defaultValue=""
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_legacy_drawing"
+            app:title="Legacy drawing"
+            app:summary="Turn on only if the screen stays black or flickers"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_debug_log"
+            app:title="Verbose log"
+            app:summary="More output in the launcher log (slower)"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_advanced_display"
+            app:title="Display &amp; input (advanced)"
+            app:summary="All Termux:X11 options: gestures, keyboard bar, pointer capture, …"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>
