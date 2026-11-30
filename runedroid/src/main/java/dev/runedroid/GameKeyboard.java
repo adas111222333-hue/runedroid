@@ -32,17 +32,18 @@ public final class GameKeyboard {
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
     static boolean fnMode;
 
-    private static final String[] NUMBER_ROW = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Backspace"};
-    private static final String[] FN_ROW = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Backspace"};
+    private static final String[] NUMBER_ROW = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="};
+    private static final String[] FN_ROW = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"};
     private static final String[][] ROWS = {
             NUMBER_ROW,
-            {"Tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
-            {"a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "Enter"},
-            // Arrows like a laptop: ↑ sits right above ↓. Both rows add up to the same width
-            // (14.1 key widths) and keys have no margins (the gaps are drawn), so they line up exactly.
+            // Phone-style letters: every letter key is the same width and the rows step right
+            // (q, then a half a key in, then z a whole key in). All four rows are 11 keys wide and
+            // keys have no margins (the gaps are drawn), so ↑ sits exactly above ↓.
             // Esc / Ctrl / hiding the keyboard are on the on-screen buttons already.
-            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "Up", "_"},
-            {"Fn", "Space", "Left", "Down", "Right"},
+            {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "Backspace"},
+            {"half", "a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter"},
+            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", "Up", "."},
+            {"Fn", "Tab", "/", "'", "Space", "Left", "Down", "Right"},
     };
 
     private GameKeyboard() {}
@@ -88,14 +89,14 @@ public final class GameKeyboard {
 
         float weight = 1f;
         switch (name) {
-            // Row 4: Shift 1.5 + 10 keys + ↑ 1.3 + gap 1.3 = 14.1. Row 5: Fn 1.5 + Space 8.7 + 3 × 1.3 = 14.1
-            case "Space": weight = 8.7f; break;
-            case "Up": case "Down": case "Left": case "Right": case "_": weight = 1.3f; break;
-            case "Enter": case "Backspace": case "Shift": case "Tab": case "Fn": weight = 1.5f; break;
+            // Letter rows add up to 11: half-key gap 0.5 + 9 + Enter 1.5; Fn+Tab+/+' 4 + Space 4 + 3 arrows.
+            case "Space": weight = 4f; break;
+            case "half": weight = 0.5f; break;
+            case "Enter": weight = 1.5f; break;
         }
         k.setLayoutParams(new LinearLayout.LayoutParams(0, keyH, weight));
 
-        if (name.equals("_")) { // empty gap next to ↑
+        if (name.equals("half")) { // the half-key step in front of "a"
             k.setBackground(null);
             return k;
         }
