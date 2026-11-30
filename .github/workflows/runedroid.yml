@@ -17,6 +17,12 @@ on:
 permissions:
   contents: write
 
+# A newer push makes an older, still-running build pointless (and it could finish last and
+# overwrite apk-latest with the older APK), so cancel it.
+concurrency:
+  group: runedroid-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   apk:
     name: Build APK
