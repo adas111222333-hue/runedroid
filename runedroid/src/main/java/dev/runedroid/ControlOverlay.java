@@ -85,6 +85,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         TextView doneChip;
         boolean editing;
         boolean cameraHeld;
+        boolean builtinWasActive;
 
         Overlay(MainActivity a) {
             this.a = a;
@@ -179,7 +180,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             // Keyboards. Termux:X11's own "Reseed" overestimates the keyboard height, so we reserve
             // the space ourselves using Android's exact keyboard inset.
-            if (s.builtinKeyboard()) {
+            builtinWasActive = builtinActive();
+            if (builtinWasActive) {
                 MainActivity.rdKeyboardToggleOverride = this::toggleKeyboard; // Back toggles ours
                 MainActivity.rdOnImeChanged = null;
                 if (builtinKeyboardShown || s.keyboardLocked()) showBuiltinKeyboard();
@@ -223,6 +225,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     // resolution (Termux:X11 just scales the picture down).
                     boolean pip = a.isInPictureInPictureMode();
                     if (!pip) s.applyRenderScaleFor(r - l, b - t);
+                    // Went into / out of split screen or a floating window: switch keyboards.
+                    if (!pip && builtinActive() != builtinWasActive) {
+                        root.post(this::attach);
+                        return;
+                    }
                     for (int i = 0; i < root.getChildCount(); i++)
                         root.getChildAt(i).setVisibility(pip ? View.INVISIBLE : View.VISIBLE);
                     TouchInputHandler.rdCameraFactor = cameraFactor();
@@ -347,8 +354,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         // ------------------------------------------------------------------ keyboards
 
+        /**
+         * The built-in keyboard only makes sense with room to spare: in split screen, floating
+         * windows or very short windows the Android keyboard (which overlaps instead of taking
+         * the game's space) is used even if the built-in one is selected.
+         */
+        boolean builtinActive() {
+            return s.builtinKeyboard() && !a.isInMultiWindowMode()
+                    && a.getResources().getConfiguration().screenHeightDp >= 480;
+        }
+
         void toggleKeyboard() {
-            if (!s.builtinKeyboard()) {
+            if (!builtinActive()) {
                 a.rdToggleSystemKeyboard();
                 return;
             }
