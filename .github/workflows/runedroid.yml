@@ -96,7 +96,7 @@ jobs:
           elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
                || ! git cat-file -e "$BEFORE" 2>/dev/null; then
             echo "Can't tell what changed, building to be safe"; build=true
-          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -q '^rootfs/'; then
+          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep '^rootfs/' | grep -qv '^rootfs/start-runelite.sh$'; then
             echo "rootfs/ changed"; build=true
           else
             echo "Environment is up to date, skipping"

@@ -60,6 +60,15 @@ public class SettingsActivity extends AppCompatActivity {
                 ControlOverlay.resetPositions(getPreferenceManager().getSharedPreferences());
                 toast(R.string.rd_positions_reset);
             });
+            click("rd_battery", () -> {
+                android.os.PowerManager pm = requireContext().getSystemService(android.os.PowerManager.class);
+                if (pm.isIgnoringBatteryOptimizations(requireContext().getPackageName())) {
+                    toast(R.string.rd_battery_already);
+                    return;
+                }
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + requireContext().getPackageName())));
+            });
             click("rd_advanced_display", () -> startActivity(new Intent(requireContext(), LoriePreferences.class)));
         }
 

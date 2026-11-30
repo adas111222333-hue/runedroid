@@ -40,4 +40,9 @@
     <string name="rd_positions_reset">Button positions reset.</string>
     <string name="rd_share_log">Share log</string>
     <string name="rd_no_log">No log yet. Start the game first.</string>
+    <string name="rd_alerts_channel">RuneLite alerts</string>
+    <string name="rd_update_app_available">A new RuneDroid version is available.</string>
+    <string name="rd_update_env_available">A new Linux environment is available (your settings and login are kept).</string>
+    <string name="rd_update_downloading">Downloading update…</string>
+    <string name="rd_battery_already">Battery optimization is already off for RuneDroid.</string>
 </resources>

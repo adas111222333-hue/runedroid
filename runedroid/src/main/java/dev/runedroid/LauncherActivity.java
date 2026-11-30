@@ -58,10 +58,61 @@ public class LauncherActivity extends AppCompatActivity {
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
     }
 
+    private static long lastUpdateCheck;
+
     @Override
     protected void onResume() {
         super.onResume();
         ui.post(ticker);
+        checkForUpdates(false);
+    }
+
+    /** Asks GitHub whether apk-latest / rootfs-latest are newer than what's installed (max every 10 min). */
+    private void checkForUpdates(boolean force) {
+        Settings s = new Settings(this);
+        if (!s.updateCheck() || (!force && System.currentTimeMillis() - lastUpdateCheck < 10 * 60_000L))
+            return;
+        lastUpdateCheck = System.currentTimeMillis();
+        new Thread(() -> {
+            UpdateChecker.Result r = UpdateChecker.check(s, paths);
+            ui.post(() -> showUpdate(r));
+        }, "runedroid-update-check").start();
+    }
+
+    private void showUpdate(UpdateChecker.Result r) {
+        View banner = findViewById(R.id.update_banner);
+        TextView text = findViewById(R.id.update_text);
+        Button button = findViewById(R.id.update_button);
+        if (r == null || (r.apkUrl == null && !r.envNewer)) {
+            banner.setVisibility(View.GONE);
+            return;
+        }
+        banner.setVisibility(View.VISIBLE);
+        if (r.apkUrl != null) {
+            text.setText(R.string.rd_update_app_available);
+            button.setOnClickListener(v -> {
+                button.setEnabled(false);
+                text.setText(R.string.rd_update_downloading);
+                new Thread(() -> {
+                    try {
+                        File apk = UpdateChecker.downloadApk(this, r.apkUrl);
+                        ui.post(() -> {
+                            button.setEnabled(true);
+                            text.setText(R.string.rd_update_app_available);
+                            UpdateChecker.install(this, apk);
+                        });
+                    } catch (Exception e) {
+                        ui.post(() -> {
+                            button.setEnabled(true);
+                            text.setText(getString(R.string.rd_install_failed, e.getMessage()));
+                        });
+                    }
+                }, "runedroid-apk-download").start();
+            });
+        } else {
+            text.setText(R.string.rd_update_env_available);
+            button.setOnClickListener(v -> confirmInstall());
+        }
     }
 
     @Override

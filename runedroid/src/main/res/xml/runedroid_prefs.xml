@@ -209,6 +209,32 @@
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="Notifications &amp; background" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="rd_notify"
+            app:title="RuneLite alerts as Android notifications"
+            app:summary="Idle, low HP, inventory full… In RuneLite turn on: RuneLite settings → Notification settings → Send notifications when focused"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_notify_playing"
+            app:title="Also notify while the game is on screen"
+            app:dependency="rd_notify"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_background"
+            app:title="Keep running with the screen off"
+            app:summary="For AFK skilling. Uses more battery while the screen is off."
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_battery"
+            app:title="Turn off battery optimization"
+            app:summary="Stops Android from killing the game in the background (recommended for AFK)"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="Sound" app:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             app:key="rd_sound"
@@ -231,6 +257,26 @@
             app:entries="@array/rd_orientation_entries"
             app:entryValues="@array/rd_orientation_values"
             app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Extras" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="rd_screenshots"
+            app:title="Save RuneLite screenshots to gallery"
+            app:summary="Pictures/RuneDroid (Android 10+)"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_haptics"
+            app:title="Vibrate on button press"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_update_check"
+            app:title="Check for updates"
+            app:summary="Shows a banner on the launcher when GitHub has a newer app or environment"
+            app:defaultValue="true"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

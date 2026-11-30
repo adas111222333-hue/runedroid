@@ -76,7 +76,11 @@ if [ $use_gpu = 1 ] && command -v glxinfo >/dev/null; then
     # shellcheck disable=SC2086
     r=$(probe_combo $vars)
     echo "   $name: ${r:-no context}"
-    if echo "$r" | grep -qi zink; then zink_combo=$name; break; fi
+    if echo "$r" | grep -qi zink; then
+      zink_combo=$name
+      [ "$name" = "$last" ] && zink_first_try=1
+      break
+    fi
   done
   if [ -n "$zink_combo" ]; then
     echo "== Using Zink setup: $zink_combo"
@@ -117,9 +121,15 @@ gpu_check() {
   fi
   echo "== end GPU check"
 }
-gpu_check > /tmp/runedroid-gpu-check.txt 2>&1
-# The probe already printed to the session log; show only the rest of the check here.
-sed -n '/== GPU check/,$p' /tmp/runedroid-gpu-check.txt
+# The full check (vulkaninfo + 2x glxinfo) costs a few seconds, so it only runs when something
+# is off: first launch on a device, the remembered setup failed, or verbose log is on.
+if [ "${RD_DEBUG:-0}" = 1 ] || [ "$use_gpu" != 1 ] || [ -z "$zink_combo" ] || [ "${zink_first_try:-0}" != 1 ]; then
+  gpu_check > /tmp/runedroid-gpu-check.txt 2>&1
+  sed -n '/== GPU check/,$p' /tmp/runedroid-gpu-check.txt
+else
+  { cat /tmp/runedroid-zink-probe.txt; echo "== GPU check skipped (remembered setup works; turn on Verbose log for the full check)"; } \
+    > /tmp/runedroid-gpu-check.txt
+fi
 
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.
@@ -167,6 +177,49 @@ fi
 # RuneLite's GPU plugin can fail with "unable to find a fb config" and the canvas can stay
 # at its old size after the window is maximized.
 export _JAVA_AWT_WM_NONREPARENTING=1
+
+# ---------------------------------------------------------------- notifications
+# RuneLite's notifier runs notify-send on Linux. This one drops each notification into
+# /tmp/rd-notify, which the app watches and turns into Android notifications.
+cat > /usr/local/bin/notify-send <<'NOTIFY'
+#!/bin/bash
+case "$1" in --version|-v) echo "notify-send 0.8.3 (RuneDroid bridge)"; exit 0 ;; esac
+pos=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -u|-t|-a|-i|-c|-h|-A|-r|--urgency|--expire-time|--app-name|--icon|--category|--hint|--action|--replace-id) shift 2 ;;
+    -*) shift ;;
+    *) pos+=("$1"); shift ;;
+  esac
+done
+[ ${#pos[@]} -eq 0 ] && exit 0
+dir=/tmp/rd-notify
+mkdir -p "$dir"
+f="$dir/n-$(date +%s%N)"
+if [ ${#pos[@]} -eq 1 ]; then title="RuneLite"; body="${pos[0]}"; else title="${pos[0]}"; body="${pos[*]:1}"; fi
+printf '%s\n%s' "$title" "$body" > "$f.tmp" && mv "$f.tmp" "$f.txt"
+NOTIFY
+chmod 755 /usr/local/bin/notify-send
+
+# ---------------------------------------------------------------- Java memory
+# The RuneLite launcher starts the game with its own -Xmx768m, which beats JAVA_TOOL_OPTIONS.
+# Its "JVM arguments" setting (~/.runelite/settings.json, same as the --configure window) is
+# added after that, so put the heap size there. Compact JSON as the launcher writes it.
+rl_settings=/root/.runelite/settings.json
+heap_arg="-Xmx${RD_HEAP:-1024m}"
+mkdir -p /root/.runelite
+if [ ! -s "$rl_settings" ]; then
+  printf '{"jvmArguments":["%s"]}\n' "$heap_arg" > "$rl_settings"
+else
+  # One line makes the edits below safe whether the launcher wrote compact or pretty JSON.
+  tr -d '\n\r' < "$rl_settings" > "$rl_settings.tmp" && mv "$rl_settings.tmp" "$rl_settings"
+fi
+if grep -q '"jvmArguments"' "$rl_settings"; then
+  # Replace any -Xmx we (or anyone) put there, keep other JVM arguments.
+  sed -i -E 's/"-Xmx[0-9]+[mMgG]"[[:space:]]*(,)?//g; s/"jvmArguments"[[:space:]]*:[[:space:]]*\[[[:space:]]*,?/"jvmArguments":["'"$heap_arg"'",/; s/,[[:space:]]*\]/]/' "$rl_settings"
+else
+  sed -i -E 's/^[[:space:]]*\{/{"jvmArguments":["'"$heap_arg"'"],/' "$rl_settings"
+fi
 
 # Applies to the launcher JVM and the client JVM it may start.
 export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"

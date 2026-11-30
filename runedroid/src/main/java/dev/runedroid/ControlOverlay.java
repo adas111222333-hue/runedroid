@@ -51,16 +51,22 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     /** Built-in keyboard currently open (survives the overlay being rebuilt). */
     static boolean builtinKeyboardShown;
 
+    /** True while the game window is on screen (used to skip notifications you'd see anyway). */
+    static volatile boolean gameVisible;
+
     @Override
     public void onActivityResumed(Activity activity) {
-        if (activity instanceof MainActivity)
+        if (activity instanceof MainActivity) {
+            gameVisible = true;
             new Overlay((MainActivity) activity).attach();
+        }
     }
 
     @Override
     public void onActivityPaused(Activity activity) {
         // Never leave Shift/Ctrl stuck down in the game while we're not looking.
         if (activity instanceof MainActivity) {
+            gameVisible = false;
             for (int code : latched)
                 ((MainActivity) activity).getLorieView().sendKeyEvent(0, code, false);
             latched.clear();
@@ -93,7 +99,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 ((ViewGroup) old.getParent()).removeView(old);
 
             // A plain FrameLayout isn't clickable, so touches that miss our buttons fall through to the game.
-            root = new FrameLayout(a);
+            root = new FrameLayout(a) {
+                @Override
+                public boolean dispatchTouchEvent(MotionEvent e) {
+                    int act = e.getActionMasked();
+                    if (s.haptics() && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN)) {
+                        int i = e.getActionIndex();
+                        if (hitsControl(e.getX(i), e.getY(i)))
+                            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    }
+                    return super.dispatchTouchEvent(e);
+                }
+            };
             root.setTag(TAG);
             a.addContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -310,6 +327,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 return true;
             });
             pad.addView(b);
+        }
+
+        /** True if (x, y) in overlay coordinates is on one of our buttons/bars/keyboard. */
+        boolean hitsControl(float x, float y) {
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (x >= v.getX() && x < v.getX() + v.getWidth() && y >= v.getY() && y < v.getY() + v.getHeight())
+                    return v.getTag(R.id.rd_overlay_id) != null || "rd_builtin_kb".equals(v.getTag());
+            }
+            return false;
         }
 
         // ------------------------------------------------------------------ keyboards

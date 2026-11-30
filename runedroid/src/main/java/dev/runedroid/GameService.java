@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.system.Os;
 import android.system.OsConstants;
 import android.util.Log;
@@ -48,6 +49,7 @@ public class GameService extends Service {
     private static volatile Process server;
 
     private WifiManager.WifiLock wifiLock;
+    private PowerManager.WakeLock wakeLock;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -70,6 +72,8 @@ public class GameService extends Service {
         Settings s = new Settings(this);
         OutputStream log = null;
         AudioBridge audio = null;
+        NotificationBridge notify = null;
+        ScreenshotSync shots = null;
         try {
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
@@ -79,6 +83,13 @@ public class GameService extends Service {
                 audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"));
                 audio.start();
             }
+            notify = new NotificationBridge(this, new File(p.tmp, "rd-notify"));
+            notify.start();
+            if (s.screenshotsToGallery()) {
+                shots = new ScreenshotSync(this, new File(p.runeliteHome(), "screenshots"));
+                shots.start();
+            }
+            if (s.keepRunning()) acquireWakeLock();
 
             List<String> cmd = serverCommand(p, s);
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -117,6 +128,9 @@ public class GameService extends Service {
             server = null;
             killEverything();
             if (audio != null) audio.stop();
+            if (notify != null) notify.stop();
+            if (shots != null) shots.stop();
+            releaseWakeLock();
             if (log != null) try { log.close(); } catch (IOException ignored) {}
             running = false;
             // Close the game window if it's still open.
@@ -332,6 +346,22 @@ public class GameService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "no wifi lock", e);
         }
+    }
+
+    /** Keeps the CPU awake with the screen off, so AFK skilling keeps going. */
+    private void acquireWakeLock() {
+        try {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "runedroid:game");
+            wakeLock.acquire();
+        } catch (Exception e) {
+            Log.w(TAG, "no wake lock", e);
+        }
+    }
+
+    private void releaseWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        wakeLock = null;
     }
 
     private void releaseWifiLock() {
