@@ -103,6 +103,10 @@ public final class Settings {
     public static final String KB_FLOAT_OPACITY = "rd_kb_float_opacity";
     public static final String[] KB_STYLES = {"full", "split", "one", "float"};
     public static final String KB_THEME = "rd_kb_theme";
+    public static final String KB_PREVIEW = "rd_kb_preview";
+    public static final String HIDE_WITH_PERIPHERALS = "rd_hide_with_peripherals";
+    public boolean kbPreview() { return p.getBoolean(KB_PREVIEW, true); }
+    public boolean hideWithPeripherals() { return p.getBoolean(HIDE_WITH_PERIPHERALS, true); }
     /** "brown", "dark", or "auto" (follows the phone's dark mode). */
     public String kbTheme() { return p.getString(KB_THEME, "brown"); }
     public void setKbTheme(String v) { p.edit().putString(KB_THEME, v).apply(); }

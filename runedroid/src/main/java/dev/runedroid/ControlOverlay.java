@@ -64,6 +64,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         if (activity instanceof MainActivity) {
             gameVisible = true;
             Overlay o = new Overlay((MainActivity) activity);
+            current = o;
+            watchDevices(activity);
             o.attach();
             if (editRequested) {
                 editRequested = false;
@@ -81,6 +83,40 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 ((MainActivity) activity).getLorieView().sendKeyEvent(0, code, false);
             latched.clear();
         }
+    }
+
+    /** The overlay on screen now (for the plugged-in mouse/keyboard watcher). */
+    private static Overlay current;
+    private static boolean watchingDevices;
+
+    /** A mouse or keyboard plugged in / unplugged: show or hide the on-screen buttons. */
+    private static void watchDevices(Activity a) {
+        if (watchingDevices) return;
+        watchingDevices = true;
+        android.hardware.input.InputManager im = a.getApplicationContext().getSystemService(android.hardware.input.InputManager.class);
+        if (im == null) return;
+        im.registerInputDeviceListener(new android.hardware.input.InputManager.InputDeviceListener() {
+            @Override public void onInputDeviceAdded(int id) { changed(); }
+            @Override public void onInputDeviceRemoved(int id) { changed(); }
+            @Override public void onInputDeviceChanged(int id) { changed(); }
+            void changed() {
+                Overlay o = current;
+                if (o != null && o.root != null) o.root.post(o::applyVisibility);
+            }
+        }, null);
+    }
+
+    /** A real (not on-screen) mouse or alphabetic keyboard is connected. */
+    static boolean peripheralConnected() {
+        for (int id : android.view.InputDevice.getDeviceIds()) {
+            android.view.InputDevice d = android.view.InputDevice.getDevice(id);
+            if (d == null || d.isVirtual()) continue;
+            if (android.os.Build.VERSION.SDK_INT >= 29 && !d.isExternal()) continue;
+            boolean mouse = (d.getSources() & android.view.InputDevice.SOURCE_MOUSE) == android.view.InputDevice.SOURCE_MOUSE;
+            boolean keyboard = d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+            if (mouse || keyboard) return true;
+        }
+        return false;
     }
 
     private static final class Overlay {
@@ -226,17 +262,33 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         root.post(this::attach);
                         return;
                     }
-                    for (int i = 0; i < root.getChildCount(); i++)
-                        root.getChildAt(i).setVisibility(pip ? View.INVISIBLE : View.VISIBLE);
+                    applyVisibility();
                     TouchInputHandler.rdCameraFactor = cameraFactor();
                 }
             });
             root.post(() -> {
+                applyVisibility();
                 placeAll();
                 // Settings or the running UI scale may have changed while we were away.
                 if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
                 TouchInputHandler.rdCameraFactor = cameraFactor();
             });
+        }
+
+        /**
+         * Picture-in-picture is view-only: everything hidden. With a real mouse or keyboard
+         * plugged in (and the setting on), the on-screen buttons step aside; 🖱 stays for its menu.
+         */
+        void applyVisibility() {
+            if (root == null) return;
+            boolean pip = a.isInPictureInPictureMode();
+            boolean hide = !editing && s.hideWithPeripherals() && peripheralConnected();
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                Object id = v.getTag(R.id.rd_overlay_id);
+                boolean gone = pip || (hide && id != null && !"mode".equals(id));
+                v.setVisibility(gone ? (pip ? View.INVISIBLE : View.GONE) : View.VISIBLE);
+            }
         }
 
         /**
@@ -566,6 +618,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 @Override public void onLockChanged(boolean locked) {}
                 @Override public void hide() { hideBuiltinKeyboard(); }
                 @Override public void refresh() { showBuiltinKeyboard(); }
+                @Override public void moveButtons() { if (!editing) startEditing(); }
             }, root.getWidth(), root.getHeight(), h);
             kb.setTag("rd_builtin_kb");
             root.addView(kb); // carries its own layout params (docked band, or floating spot)
@@ -772,6 +825,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
             editing = true; // the built-in keyboard stays open: buttons are placed above it
+            applyVisibility(); // hidden buttons (mouse plugged in) come back while moving
             doneChip = new TextView(a);
             doneChip.setText(R.string.rd_move_done);
             OsrsStyle.text(doneChip, OsrsStyle.YELLOW);

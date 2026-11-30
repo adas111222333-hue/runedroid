@@ -147,6 +147,12 @@
             app:entryValues="@array/rd_kb_theme_values"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_kb_preview"
+            app:title="Key preview"
+            app:summary="Shows a big copy of the key above your finger while you press it"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_kb_side"
             app:title="One-handed side"
@@ -180,6 +186,12 @@
             app:title="Keep game keyboard open"
             app:summary="Built-in keyboard only: it opens with the game and comes back after you hide it. In split screen / floating windows the Android keyboard is used instead."
             app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_hide_with_peripherals"
+            app:title="Hide buttons when a mouse or keyboard is plugged in"
+            app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. 🖱 stays, for its menu."
+            app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_show_keyboard_button"

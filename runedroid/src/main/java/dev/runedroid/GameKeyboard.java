@@ -26,12 +26,19 @@ public final class GameKeyboard {
         void hide();
         /** Fn was tapped: rebuild the keyboard (fnMode has changed). */
         void refresh();
+        /** Start moving the on-screen buttons (from the Fn menu). */
+        void moveButtons();
     }
 
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
     static boolean fnMode;
     /** Resize / move mode (from holding Fn): the handle bar is only shown then. */
     static boolean adjusting;
+    /** Keyboard Shift, phone-style: 0 off, 1 = just the next key, 2 = caps lock (double-tap). */
+    static int shiftMode;
+    private static long lastShiftTap;
+    private static boolean previewOn;
+    private static android.widget.PopupWindow preview;
 
     // Keys are "name" or "name:width" (in key widths; plain keys are 1). "gap" is empty space.
     // Every row of a layout adds up to the same width, so keys line up (↑ exactly above ↓).
@@ -105,6 +112,8 @@ public final class GameKeyboard {
         String orient = portrait ? "port" : "land";
         String style = s.kbStyle();
         applyTheme(a, s);
+        previewOn = s.kbPreview();
+        hidePreview();
         float scale = clamp(s.kbScale(orient), MIN_SCALE, MAX_SCALE);
         int keyH = Math.round(baseKey(portrait) * scale * d);
         // Bar on top: the full handle bar while adjusting; a slim grip on the floating keyboard
@@ -281,6 +290,7 @@ public final class GameKeyboard {
             menu.add(1, 100 + i, i, styleName(styles[i])).setChecked(styles[i].equals(s.kbStyle()));
         menu.setGroupCheckable(1, true, true);
         menu.add(2, 1, 10, "Resize / move keyboard");
+        menu.add(2, 5, 11, "Move on-screen buttons");
         if ("one".equals(s.kbStyle())) menu.add(2, 2, 11, s.kbLeft() ? "Move to the right side" : "Move to the left side");
         boolean darkNow = MOD_FACE == 0xFF27231F;
         menu.add(2, 4, 12, darkNow ? "Brown keys" : "Dark keys");
@@ -296,6 +306,8 @@ public final class GameKeyboard {
             } else if (id == 2) {
                 s.setKbLeft(!s.kbLeft());
                 host.refresh();
+            } else if (id == 5) {
+                host.moveButtons();
             } else if (id == 4) {
                 s.setKbTheme(darkNow ? "brown" : "dark");
                 host.refresh();
@@ -439,6 +451,7 @@ public final class GameKeyboard {
 
     /** A modifier was latched or let go (from here or an on-screen button): update the keyboard. */
     public static void sync(View kb, int keyCode, boolean down) {
+        if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT && !down) shiftMode = 0;
         if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT) relabel(kb, down);
         paintSticky(kb, keyCode, down);
     }
@@ -466,6 +479,7 @@ public final class GameKeyboard {
     }
 
     private static String legend(String name, boolean shift) {
+        if ("shift".equalsIgnoreCase(name)) return shiftMode == 2 ? "⇪" : "⇧"; // ⇪ = caps lock
         String label = Keys.label(name);
         if (label.length() != 1) return label;
         char c = label.charAt(0);
@@ -532,6 +546,10 @@ public final class GameKeyboard {
             k.setTag(keyCode); // so the ⇧ on-screen button can light this key up too
             paintLatched(k, host.isLatched(keyCode));
             k.setOnClickListener(v -> {
+                if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT) {
+                    tapShift(host, v);
+                    return;
+                }
                 host.toggleLatch(keyCode);
                 paintLatched(k, host.isLatched(keyCode));
             });
@@ -542,18 +560,81 @@ public final class GameKeyboard {
                         a.getLorieView().sendKeyEvent(0, keyCode, true);
                         shape(v).setPressed(true);
                         liftLegend((TextView) v, true, density);
+                        showPreview((TextView) v);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         a.getLorieView().sendKeyEvent(0, keyCode, false);
                         shape(v).setPressed(false);
                         liftLegend((TextView) v, false, density);
+                        hidePreview();
+                        // One-shot Shift lets go after one key, like a phone keyboard.
+                        if (shiftMode == 1 && host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT)) {
+                            shiftMode = 0;
+                            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+                        }
                         return true;
                 }
                 return true;
             });
         }
         return k;
+    }
+
+    /**
+     * Keyboard Shift works like a phone's: tap = the next key only, double-tap = caps lock (⇪),
+     * tap again to turn it off. (The on-screen ⇧ button still just holds Shift, for dropping.)
+     */
+    private static void tapShift(Host host, View key) {
+        long now = android.os.SystemClock.uptimeMillis();
+        boolean latched = host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
+        if (latched && shiftMode == 1 && now - lastShiftTap < 400) {
+            shiftMode = 2; // double-tap: stay on
+            relabel(box(key), true);
+        } else if (latched) {
+            shiftMode = 0;
+            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+        } else {
+            shiftMode = 1;
+            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+        }
+        lastShiftTap = now;
+    }
+
+    /** A big copy of the key above your finger, so you can see what you're pressing. */
+    private static void showPreview(TextView k) {
+        CharSequence t = k.getText();
+        if (!previewOn || t.length() != 1 || "▲▼◀▶⌫⇧⇪".contains(t)) return;
+        hidePreview();
+        float d = k.getResources().getDisplayMetrics().density;
+        int w = Math.round(Math.max(k.getWidth() * 1.3f, 44 * d)), h = Math.round(k.getHeight() * 1.5f);
+        TextView big = new TextView(k.getContext());
+        big.setText(t);
+        big.setGravity(Gravity.CENTER);
+        big.setIncludeFontPadding(false);
+        big.setTypeface(k.getTypeface());
+        big.setTextColor(LEGEND);
+        big.setShadowLayer(0.01f, 2 * d, 2 * d, 0xFF1A0C05);
+        big.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.5f);
+        big.setPadding(0, 0, 0, Math.round(3 * d));
+        big.setBackground(new OsrsStyle.Keycap(d, ALPHA_FACE, ALPHA_SIDE));
+        preview = new android.widget.PopupWindow(big, w, h, false);
+        preview.setTouchable(false);
+        preview.setAnimationStyle(0);
+        int[] at = new int[2];
+        k.getLocationInWindow(at);
+        try {
+            preview.showAtLocation(k, Gravity.NO_GRAVITY, at[0] + (k.getWidth() - w) / 2, at[1] - h - Math.round(4 * d));
+        } catch (Exception e) {
+            preview = null;
+        }
+    }
+
+    private static void hidePreview() {
+        if (preview != null) {
+            try { preview.dismiss(); } catch (Exception ignored) {}
+            preview = null;
+        }
     }
 
     /**
