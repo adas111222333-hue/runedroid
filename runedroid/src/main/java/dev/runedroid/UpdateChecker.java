@@ -34,6 +34,7 @@ final class UpdateChecker {
 
     static final class Result {
         String apkUrl;          // non-null = newer APK available
+        String apkVersion;      // e.g. "0.1.58" (from the release notes), or null
         boolean envNewer;       // newer Linux environment than the installed one
         long envTime;           // upload time of that environment (to remember "Later")
     }
@@ -58,8 +59,11 @@ final class UpdateChecker {
                 // The release notes say "Built from <commit>". Same commit as this build = up to date.
                 String notes = apkRelease.optString("body", "");
                 boolean sameBuild = !BuildConfig.GIT_SHA.isEmpty() && notes.contains(BuildConfig.GIT_SHA);
-                if (!sameBuild && parseTime(apk.getString("updated_at")) > BuildConfig.BUILD_TIME)
+                if (!sameBuild && parseTime(apk.getString("updated_at")) > BuildConfig.BUILD_TIME) {
                     r.apkUrl = apk.getString("browser_download_url");
+                    Matcher v = Pattern.compile("Version (\\S+?)\\.?\\s").matcher(notes + " ");
+                    if (v.find()) r.apkVersion = v.group(1);
+                }
             }
             JSONObject env = asset(release(repo, "rootfs-latest"), ".tar.xz");
             if (env != null && p.rootfsInstalled()) {

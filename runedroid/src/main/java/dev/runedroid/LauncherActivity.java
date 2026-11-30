@@ -59,6 +59,7 @@ public class LauncherActivity extends AppCompatActivity {
         settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         handleIntent(getIntent());
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
+        findViewById(R.id.check_updates).setOnClickListener(v -> checkForUpdates(true));
     }
 
     @Override
@@ -101,12 +102,25 @@ public class LauncherActivity extends AppCompatActivity {
     /** Asks GitHub whether apk-latest / rootfs-latest are newer than what's installed (max every 10 min). */
     private void checkForUpdates(boolean force) {
         Settings s = new Settings(this);
-        if (!s.updateCheck() || (!force && System.currentTimeMillis() - lastUpdateCheck < 10 * 60_000L))
+        if (!force && (!s.updateCheck() || System.currentTimeMillis() - lastUpdateCheck < 10 * 60_000L))
             return;
         lastUpdateCheck = System.currentTimeMillis();
+        Button btn = findViewById(R.id.check_updates);
+        if (force) {
+            btn.setEnabled(false);
+            btn.setText(R.string.rd_update_checking);
+        }
         new Thread(() -> {
             UpdateChecker.Result r = UpdateChecker.check(s, paths);
-            ui.post(() -> showUpdate(r));
+            ui.post(() -> {
+                btn.setEnabled(true);
+                btn.setText(R.string.rd_check_updates);
+                showUpdate(r);
+                if (force && r == null)
+                    android.widget.Toast.makeText(this, UpdateChecker.repo(s) == null ? R.string.rd_update_no_repo : R.string.rd_update_failed, android.widget.Toast.LENGTH_LONG).show();
+                else if (force && r.apkUrl == null && !r.envNewer)
+                    android.widget.Toast.makeText(this, getString(R.string.rd_up_to_date) + " (v" + BuildConfig.VERSION_NAME + ")", android.widget.Toast.LENGTH_SHORT).show();
+            });
         }, "runedroid-update-check").start();
     }
 
@@ -120,7 +134,10 @@ public class LauncherActivity extends AppCompatActivity {
         }
         banner.setVisibility(View.VISIBLE);
         if (r.apkUrl != null) {
-            text.setText(R.string.rd_update_app_available);
+            String avail = r.apkVersion != null
+                    ? getString(R.string.rd_update_app_available_v, r.apkVersion, BuildConfig.VERSION_NAME)
+                    : getString(R.string.rd_update_app_available);
+            text.setText(avail);
             button.setOnClickListener(v -> {
                 button.setEnabled(false);
                 text.setText(R.string.rd_update_downloading);
@@ -129,7 +146,7 @@ public class LauncherActivity extends AppCompatActivity {
                         File apk = UpdateChecker.downloadApk(this, r.apkUrl);
                         ui.post(() -> {
                             button.setEnabled(true);
-                            text.setText(R.string.rd_update_app_available);
+                            text.setText(avail);
                             UpdateChecker.install(this, apk);
                         });
                     } catch (Exception e) {
@@ -228,6 +245,11 @@ public class LauncherActivity extends AppCompatActivity {
         boolean installing = RootfsInstaller.running;
         boolean installed = paths.rootfsInstalled();
         boolean running = GameService.running;
+
+        String env = installed ? paths.envBuilt() : "";
+        if (env.length() >= 10) env = env.substring(0, 10);
+        else if (env.isEmpty()) env = getString(installed ? R.string.rd_unknown : R.string.rd_env_none);
+        ((TextView) findViewById(R.id.version)).setText(getString(R.string.rd_version_line, BuildConfig.VERSION_NAME, env));
 
         if (!installing) {
             if (running) status.setText(R.string.rd_status_running);

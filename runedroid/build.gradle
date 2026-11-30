@@ -19,8 +19,10 @@ android {
         // Termux:X11 sharedUid build is tested with. This is a sideloaded app.
         //noinspection ExpiredTargetSdkVersion
         targetSdkVersion 28
-        versionCode 1
-        versionName "0.1.0"
+        // CI build number = version: build #57 → 0.1.57 (local builds are 0.1.0).
+        def run = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+        versionCode Math.max(1, run)
+        versionName "0.1.${run}"
         buildConfigField "String", "DEFAULT_ROOTFS_URL", "\"${rootfsUrl}\""
         buildConfigField "long", "BUILD_TIME", "${System.currentTimeMillis()}L"
         // Oldest Linux environment this APK works with ("built=" in /etc/runedroid-release).

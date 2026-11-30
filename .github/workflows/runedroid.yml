@@ -71,10 +71,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
-          name: RuneDroid APK (latest build)
+          name: RuneDroid v0.1.${{ github.run_number }}
           prerelease: true
           make_latest: false
-          body: Built from ${{ github.sha }}
+          body: Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
           files: runedroid/build/outputs/apk/release/runedroid-release.apk
 
   rootfs:

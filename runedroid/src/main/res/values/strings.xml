@@ -57,4 +57,9 @@
     <string name="rd_play_anyway">Play anyway</string>
     <string name="rd_update_env_prompt">A new Linux environment is available (graphics drivers, Java, tools). Update now? Your RuneLite settings and login are kept.</string>
     <string name="rd_move_start_game">Start the game first — the buttons are moved right on the game screen.</string>
+    <string name="rd_check_updates">Check for updates</string>
+    <string name="rd_version_line">App v%1$s · Environment %2$s</string>
+    <string name="rd_env_none">not installed</string>
+    <string name="rd_update_app_available_v">RuneDroid v%1$s is available (you have v%2$s).</string>
+    <string name="rd_unknown">unknown</string>
 </resources>

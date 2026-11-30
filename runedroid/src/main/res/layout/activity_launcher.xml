@@ -13,6 +13,13 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/version"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:alpha="0.7"
+        android:textSize="13sp" />
+
+    <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -103,6 +110,12 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1" />
     </LinearLayout>
+
+    <Button
+        android:id="@+id/check_updates"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/rd_check_updates" />
 
     <TextView
         android:id="@+id/tips"
