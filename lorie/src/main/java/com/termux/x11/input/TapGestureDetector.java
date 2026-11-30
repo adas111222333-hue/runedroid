@@ -19,6 +19,9 @@ import java.lang.ref.WeakReference;
  * Android gesture-detectors only detect taps/long-presses made with one finger.
  */
 public class TapGestureDetector {
+    /** RuneDroid: host app can change the long-press delay (ms); 0 = system default. */
+    public static volatile int longPressTimeoutOverride = 0;
+
     /** The listener for receiving notifications of tap gestures. */
     public interface OnTapListener {
         /**
@@ -107,7 +110,7 @@ public class TapGestureDetector {
                 trackDownEvent(event);
 
                 // Cause a long-press notification to be triggered after the timeout.
-                mHandler.sendEmptyMessageDelayed(0, ViewConfiguration.getLongPressTimeout());
+                mHandler.sendEmptyMessageDelayed(0, longPressTimeoutOverride > 0 ? longPressTimeoutOverride : ViewConfiguration.getLongPressTimeout());
                 mPointerCount = 1;
                 break;
 

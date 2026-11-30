@@ -9,6 +9,17 @@
         <item>2</item>
     </string-array>
 
+    <string-array name="rd_longpress_entries">
+        <item>Off</item>
+        <item>In tap-to-click mode (recommended)</item>
+        <item>In both modes (replaces long-press drag in cursor mode)</item>
+    </string-array>
+    <string-array name="rd_longpress_values">
+        <item>off</item>
+        <item>tap</item>
+        <item>both</item>
+    </string-array>
+
     <string-array name="rd_corner_entries">
         <item>Top left</item>
         <item>Top right</item>

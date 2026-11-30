@@ -21,12 +21,16 @@ import android.widget.Toast;
 import com.termux.x11.LorieView;
 import com.termux.x11.MainActivity;
 import com.termux.x11.input.InputStub;
+import com.termux.x11.input.TapGestureDetector;
+import com.termux.x11.input.TouchInputHandler;
 
 /**
  * On-screen buttons drawn over the game window (Termux:X11's MainActivity):
  *
  *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = menu
  *   ⌨     keyboard        tap = show/hide the soft keyboard
+ *   R     right click     tap to arm: the next tap on the game is a right click
+ *   (long-press on the game itself can also right-click, see settings)
  *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera,
  *                         or keep holding it and move another finger anywhere on screen
  *   ◀▲▼▶  arrow keys      hold = arrow key (camera rotation in OSRS), toggle from the menu
@@ -48,7 +52,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         final SharedPreferences p;
         final float density;
         FrameLayout root;
-        TextView modeBtn, kbdBtn, camBtn;
+        TextView modeBtn, kbdBtn, camBtn, rightBtn;
         FrameLayout dpad;
         TextView doneChip;
         boolean editing;
@@ -71,6 +75,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.setTag(TAG);
             a.addContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+            // Right-click behaviour lives in Termux:X11's touch handler; hand it our settings.
+            TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
+            TapGestureDetector.longPressTimeoutOverride = s.longPressMs();
+            TouchInputHandler.rdNextTapRight = false;
+            TouchInputHandler.rdOnNextTapRightUsed = null;
+
             int size = dp(s.buttonSize());
 
             modeBtn = button(modeLabel(), size);
@@ -84,6 +94,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(kbdBtn, "kbd", 0.03f, 0.22f);
             }
 
+            if (s.showRightButton()) {
+                rightBtn = button("R", size);
+                rightBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                rightBtn.setOnClickListener(v -> {
+                    if (editing) return;
+                    setRightArmed(!TouchInputHandler.rdNextTapRight);
+                });
+                TouchInputHandler.rdOnNextTapRightUsed = () -> setRightArmed(false);
+                add(rightBtn, "right", 0.03f, 0.39f);
+            }
+
             if (s.showCameraButton()) {
                 camBtn = button("🎥", size); // 🎥
                 setupCamera(camBtn);
@@ -92,7 +113,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             if (s.showArrows()) {
                 dpad = buildDpad(size);
-                add(dpad, "dpad", 0.03f, 0.40f);
+                add(dpad, "dpad", 0.16f, 0.45f);
             }
 
             // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
@@ -226,6 +247,16 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 return true;
             });
             pad.addView(b);
+        }
+
+        /** R button: armed = the next tap on the game is a right click (one-shot). */
+        void setRightArmed(boolean armed) {
+            TouchInputHandler.rdNextTapRight = armed;
+            if (rightBtn == null) return;
+            GradientDrawable bg = (GradientDrawable) rightBtn.getBackground();
+            bg.setColor(armed ? 0xEEFFB300 : 0xCC202020);
+            rightBtn.setTextColor(armed ? 0xFF000000 : 0xFFFFFFFF);
+            rightBtn.setAlpha(armed ? 1f : s.buttonOpacity() / 100f);
         }
 
         // ------------------------------------------------------------------ mode + menu

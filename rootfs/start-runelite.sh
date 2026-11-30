@@ -39,10 +39,19 @@ else
   export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 fi
 
-# Quick look at what OpenGL we actually got – this is the line to check when it's slow.
-if command -v glxinfo >/dev/null; then
-  timeout 15 glxinfo -B 2>&1 | grep -E "OpenGL renderer|OpenGL core profile version|OpenGL version|Error" | sed 's/^/   /'
+# Quick look at what the GPU stack actually gives us – the first thing to check when the
+# GPU plugin won't turn on or it's slow.
+echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat})"
+ls -l /dev/kgsl-3d0 2>&1 | sed 's/^/   /'
+if [ $use_gpu = 1 ] && command -v vulkaninfo >/dev/null; then
+  timeout 15 vulkaninfo --summary 2>&1 \
+    | grep -iE "deviceName|driverName|driverInfo|apiVersion|error|ERROR|fail" | head -12 | sed 's/^/   vk: /'
 fi
+if command -v glxinfo >/dev/null; then
+  timeout 15 glxinfo -B 2>&1 \
+    | grep -iE "OpenGL renderer|core profile version|OpenGL version|error|fail|MESA" | head -12 | sed 's/^/   gl: /'
+fi
+echo "== end GPU check"
 
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.

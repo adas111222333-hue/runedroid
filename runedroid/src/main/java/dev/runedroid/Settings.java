@@ -14,6 +14,9 @@ public final class Settings {
     public static final String BUTTON_SIZE = "rd_button_size";
     public static final String BUTTON_OPACITY = "rd_button_opacity";
     public static final String CAMERA_SPEED = "rd_camera_speed";
+    public static final String LONGPRESS_RIGHT = "rd_longpress_right";
+    public static final String LONGPRESS_MS = "rd_longpress_ms";
+    public static final String SHOW_RIGHT_BUTTON = "rd_show_right_button";
     public static final String RENDERER = "rd_renderer";
     public static final String PRESENT = "rd_present";
     public static final String RENDER_SCALE = "rd_render_scale";
@@ -44,6 +47,16 @@ public final class Settings {
     public int buttonSize() { return p.getInt(BUTTON_SIZE, 48); }
     public int buttonOpacity() { return p.getInt(BUTTON_OPACITY, 55); }
     public int cameraSpeed() { return p.getInt(CAMERA_SPEED, 100); }
+    /** 0 off, 1 tap mode only, 2 both modes. */
+    public int longPressRightMode() {
+        switch (p.getString(LONGPRESS_RIGHT, "tap")) {
+            case "off": return 0;
+            case "both": return 2;
+            default: return 1;
+        }
+    }
+    public int longPressMs() { return p.getInt(LONGPRESS_MS, 450); }
+    public boolean showRightButton() { return p.getBoolean(SHOW_RIGHT_BUTTON, true); }
     public String renderer() { return p.getString(RENDERER, "gpu"); }
     public String present() { return p.getString(PRESENT, "compat"); }
     public String uiScale() { return p.getString(UI_SCALE, "1"); }

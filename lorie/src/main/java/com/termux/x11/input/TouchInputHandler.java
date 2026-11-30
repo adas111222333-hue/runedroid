@@ -57,6 +57,16 @@ import java.util.function.BiConsumer;
  * are passed to the InputStrategyInterface implementation set by the DesktopView.
  */
 public class TouchInputHandler {
+    // ---- RuneDroid hooks (set by the host app) ----
+    /** Long-press = right click: 0 off, 1 only in touchscreen (tap) mode, 2 in every mode. */
+    public static volatile int rdLongPressRightMode = 0;
+    /** One-shot: the next one-finger tap is sent as a right click. */
+    public static volatile boolean rdNextTapRight = false;
+    /** Called (on the UI thread) after rdNextTapRight was used up, so the host can update its button. */
+    public static volatile Runnable rdOnNextTapRightUsed = null;
+    /** Set after a long-press right click until the finger lifts, so the rest of that touch does nothing. */
+    private boolean mRdSwallowUntilUp;
+
     private static final float EPSILON = 0.001f;
 
     /** Must match Renderer::panToCursor()'s edge fraction in renderer.cpp. */
@@ -350,6 +360,16 @@ public class TouchInputHandler {
             return mHMListener.onTouch(view, event);
 
         if (event.getToolType(event.getActionIndex()) == MotionEvent.TOOL_TYPE_FINGER) {
+            // RuneDroid: after a long-press right click, ignore the rest of the touch (no drag, no tap).
+            if (mRdSwallowUntilUp) {
+                int a = event.getActionMasked();
+                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL)
+                    mRdSwallowUntilUp = false;
+                if (a != MotionEvent.ACTION_DOWN)
+                    return true;
+                mRdSwallowUntilUp = false;
+            }
+
             // Dex touchpad (in non-captured mode) sends events as finger, but it should be considered as a mouse.
             if (isDexEvent(event) && mDexListener.onTouch(view, event))
                 return true;
@@ -836,6 +856,20 @@ public class TouchInputHandler {
             if (button == InputStub.BUTTON_UNDEFINED)
                 return;
 
+            if (button == InputStub.BUTTON_LEFT && rdNextTapRight) {
+                rdNextTapRight = false;
+                button = InputStub.BUTTON_RIGHT;
+                Runnable r = rdOnNextTapRightUsed;
+                if (r != null) mActivity.runOnUiThread(r);
+                if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)) {
+                    if (screenPointLiesOutsideImageBoundary(x, y))
+                        return;
+                    moveCursorToScreenPoint(x, y);
+                }
+                mInputStrategy.onTap(button); // no tap-to-move delay for a right click
+                return;
+            }
+
             if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)) {
                 if (screenPointLiesOutsideImageBoundary(x, y))
                     return;
@@ -879,6 +913,21 @@ public class TouchInputHandler {
         public void onLongPress(int pointerCount, float x, float y) {
             int button = mouseButtonFromPointerCount(pointerCount);
             if (button == InputStub.BUTTON_UNDEFINED) {
+                return;
+            }
+
+            // RuneDroid: one-finger long-press opens the right-click menu, like the OSRS mobile app.
+            boolean trackpad = mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy;
+            int rdMode = rdLongPressRightMode;
+            if (pointerCount == 1 && (rdMode == 2 || (rdMode == 1 && !trackpad))) {
+                if (!trackpad) {
+                    if (screenPointLiesOutsideImageBoundary(x, y))
+                        return;
+                    moveCursorToScreenPoint(x, y);
+                }
+                mInputStrategy.onTap(InputStub.BUTTON_RIGHT);
+                mActivity.getLorieView().performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                mRdSwallowUntilUp = true;
                 return;
             }
 
