@@ -44,6 +44,15 @@ if command -v glxinfo >/dev/null; then
   timeout 15 glxinfo -B 2>&1 | grep -E "OpenGL renderer|OpenGL core profile version|OpenGL version|Error" | sed 's/^/   /'
 fi
 
+# Keep RuneLite maximized (and following screen rotation). Without a window manager X just
+# opens it at its default size in the top-left corner.
+if command -v matchbox-window-manager >/dev/null; then
+  matchbox-window-manager -use_titlebar no >/dev/null 2>&1 &
+  echo "== Window manager: matchbox"
+else
+  echo "!! No window manager in this environment (Update environment to get one) - window won't auto-maximize"
+fi
+
 # Applies to the launcher JVM and the client JVM it may start.
 export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"
 

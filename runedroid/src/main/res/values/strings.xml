@@ -28,5 +28,14 @@
     <string name="rd_credentials_removed">Saved login removed.</string>
     <string name="rd_credentials_none">No saved login.</string>
     <string name="rd_credentials_failed">Import failed: %1$s</string>
-    <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Two-finger tap = right click, two-finger drag = scroll.</string>
+    <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Long-press the 🖱 button for the menu (launcher, keyboard, arrow keys, move buttons). Two-finger tap = right click.</string>
+    <string name="rd_menu_launcher">Back to launcher</string>
+    <string name="rd_menu_keyboard">Keyboard</string>
+    <string name="rd_menu_show_arrows">Show arrow keys</string>
+    <string name="rd_menu_hide_arrows">Hide arrow keys</string>
+    <string name="rd_menu_move">Move buttons</string>
+    <string name="rd_menu_stop">Stop game</string>
+    <string name="rd_move_done">Done</string>
+    <string name="rd_move_hint">Drag the buttons where you want them, then tap Done.</string>
+    <string name="rd_positions_reset">Button positions reset.</string>
 </resources>

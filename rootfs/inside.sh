@@ -24,6 +24,10 @@ BUILD=(
 
 apt-get update
 apt-get install -y --no-install-recommends "${RUNTIME[@]}" "${BUILD[@]}"
+# Tiny window manager that keeps the RuneLite window maximized. Optional: the start script
+# copes without it, so a missing package must not break the whole build.
+apt-get install -y --no-install-recommends matchbox-window-manager \
+  || echo "!! matchbox-window-manager not available, windows won't auto-maximize"
 
 # ---------------------------------------------------------------- Mesa (Turnip + Zink)
 pip3 install --break-system-packages 'meson>=1.4'

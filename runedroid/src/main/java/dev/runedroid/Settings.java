@@ -8,8 +8,12 @@ import androidx.preference.PreferenceManager;
 /** Preference keys and typed getters. Keys without the rd_ prefix belong to Termux:X11. */
 public final class Settings {
     public static final String TOUCH_MODE = "touchMode";          // Termux:X11: "1" trackpad, "2" simulated touchscreen
-    public static final String SHOW_TOGGLE = "rd_show_toggle";
-    public static final String TOGGLE_CORNER = "rd_toggle_corner";
+    public static final String SHOW_ARROWS = "rd_show_arrows";
+    public static final String SHOW_CAMERA = "rd_show_camera";
+    public static final String SHOW_KEYBOARD = "rd_show_keyboard_button";
+    public static final String BUTTON_SIZE = "rd_button_size";
+    public static final String BUTTON_OPACITY = "rd_button_opacity";
+    public static final String CAMERA_SPEED = "rd_camera_speed";
     public static final String RENDERER = "rd_renderer";
     public static final String PRESENT = "rd_present";
     public static final String RENDER_SCALE = "rd_render_scale";
@@ -34,8 +38,12 @@ public final class Settings {
 
     public String touchMode() { return p.getString(TOUCH_MODE, MODE_CURSOR); }
     public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
-    public boolean showToggle() { return p.getBoolean(SHOW_TOGGLE, true); }
-    public String toggleCorner() { return p.getString(TOGGLE_CORNER, "top_left"); }
+    public boolean showArrows() { return p.getBoolean(SHOW_ARROWS, false); }
+    public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }
+    public boolean showKeyboardButton() { return p.getBoolean(SHOW_KEYBOARD, true); }
+    public int buttonSize() { return p.getInt(BUTTON_SIZE, 48); }
+    public int buttonOpacity() { return p.getInt(BUTTON_OPACITY, 55); }
+    public int cameraSpeed() { return p.getInt(CAMERA_SPEED, 100); }
     public String renderer() { return p.getString(RENDERER, "gpu"); }
     public String present() { return p.getString(PRESENT, "compat"); }
     public String uiScale() { return p.getString(UI_SCALE, "1"); }

@@ -1,102 +1,340 @@
 package dev.runedroid;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.termux.x11.LorieView;
 import com.termux.x11.MainActivity;
+import com.termux.x11.input.InputStub;
 
 /**
- * Puts a small floating button on top of the game window (Termux:X11's MainActivity)
- * that flips between the two control modes:
- *   mouse cursor  - finger works like a laptop trackpad, a cursor moves around, tap = click
- *   tap to click  - the cursor jumps to wherever you tap and clicks there
- * Long-press opens RuneDroid settings.
+ * On-screen buttons drawn over the game window (Termux:X11's MainActivity):
+ *
+ *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = menu
+ *   ⌨     keyboard        tap = show/hide the soft keyboard
+ *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera
+ *   ◀▲▼▶  arrow keys      hold = arrow key (camera rotation in OSRS), toggle from the menu
+ *
+ * "Move buttons" in the menu lets you drag them anywhere; positions are saved as screen fractions.
  */
 public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
-    private static final String TAG = "runedroid_control_toggle";
+    private static final String TAG = "runedroid_overlay";
 
     @Override
     public void onActivityResumed(Activity activity) {
-        if (!(activity instanceof MainActivity))
-            return;
-
-        Settings settings = new Settings(activity);
-        View root = activity.getWindow().getDecorView();
-        TextView button = root.findViewWithTag(TAG);
-
-        if (!settings.showToggle()) {
-            if (button != null)
-                ((ViewGroup) button.getParent()).removeView(button);
-            return;
-        }
-
-        if (button == null) {
-            button = create(activity, settings);
-            activity.addContentView(button, layoutFor(activity, settings.toggleCorner()));
-        } else {
-            button.setLayoutParams(layoutFor(activity, settings.toggleCorner()));
-        }
-        updateLabel(button, settings.touchMode());
+        if (activity instanceof MainActivity)
+            new Overlay((MainActivity) activity).attach();
     }
 
-    private TextView create(Activity activity, Settings settings) {
-        TextView b = new TextView(activity);
-        b.setTag(TAG);
-        b.setGravity(Gravity.CENTER);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        b.setAlpha(0.55f);
+    private static final class Overlay {
+        final MainActivity a;
+        final Settings s;
+        final SharedPreferences p;
+        final float density;
+        FrameLayout root;
+        TextView modeBtn, kbdBtn, camBtn;
+        FrameLayout dpad;
+        TextView doneChip;
+        boolean editing;
 
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xCC202020);
-        bg.setStroke(dp(activity, 1), 0x88FFFFFF);
-        b.setBackground(bg);
+        Overlay(MainActivity a) {
+            this.a = a;
+            this.s = new Settings(a);
+            this.p = s.raw();
+            this.density = a.getResources().getDisplayMetrics().density;
+        }
 
-        b.setOnClickListener(v -> {
-            String next = Settings.MODE_CURSOR.equals(settings.touchMode()) ? Settings.MODE_TAP : Settings.MODE_CURSOR;
-            settings.setTouchMode(next);   // Termux:X11 listens for this key and reloads input on the fly
-            updateLabel(b, next);
-            Toast.makeText(activity, Settings.MODE_CURSOR.equals(next) ? R.string.rd_mode_cursor : R.string.rd_mode_tap,
+        void attach() {
+            View old = a.getWindow().getDecorView().findViewWithTag(TAG);
+            if (old != null)
+                ((ViewGroup) old.getParent()).removeView(old);
+
+            // A plain FrameLayout isn't clickable, so touches that miss our buttons fall through to the game.
+            root = new FrameLayout(a);
+            root.setTag(TAG);
+            a.addContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            int size = dp(s.buttonSize());
+
+            modeBtn = button(modeLabel(), size);
+            modeBtn.setOnClickListener(v -> toggleMode());
+            modeBtn.setOnLongClickListener(v -> { showMenu(); return true; });
+            add(modeBtn, "mode", 0.03f, 0.05f);
+
+            if (s.showKeyboardButton()) {
+                kbdBtn = button("⌨", size); // ⌨
+                kbdBtn.setOnClickListener(v -> a.toggleKeyboardVisibility());
+                add(kbdBtn, "kbd", 0.03f, 0.22f);
+            }
+
+            if (s.showCameraButton()) {
+                camBtn = button("🎥", size); // 🎥
+                setupCamera(camBtn);
+                add(camBtn, "cam", 0.03f, 0.80f);
+            }
+
+            if (s.showArrows()) {
+                dpad = buildDpad(size);
+                add(dpad, "dpad", 0.03f, 0.40f);
+            }
+
+            root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r - l != or - ol || b - t != ob - ot) placeAll();
+            });
+            root.post(this::placeAll);
+        }
+
+        // ------------------------------------------------------------------ buttons
+
+        TextView button(String label, int size) {
+            TextView b = new TextView(a);
+            b.setText(label);
+            b.setGravity(Gravity.CENTER);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.42f);
+            b.setTextColor(0xFFFFFFFF);
+            b.setAlpha(s.buttonOpacity() / 100f);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(0xCC202020);
+            bg.setStroke(dp(1), 0x88FFFFFF);
+            b.setBackground(bg);
+            b.setLayoutParams(new FrameLayout.LayoutParams(size, size));
+            return b;
+        }
+
+        void add(View v, String id, float defX, float defY) {
+            v.setTag(R.id.rd_overlay_id, id);
+            v.setTag(R.id.rd_overlay_default, new float[]{defX, defY});
+            root.addView(v);
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        void setupCamera(TextView b) {
+            final float[] last = new float[2];
+            b.setOnTouchListener((v, e) -> {
+                if (editing) return false;
+                LorieView lv = a.getLorieView();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        last[0] = e.getRawX();
+                        last[1] = e.getRawY();
+                        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+                        v.setPressed(true);
+                        v.setAlpha(1f);
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        // Finger pixels → X screen pixels (render resolution can be below native), times user speed.
+                        float k = cameraFactor();
+                        float dx = (e.getRawX() - last[0]) * k, dy = (e.getRawY() - last[1]) * k;
+                        last[0] = e.getRawX();
+                        last[1] = e.getRawY();
+                        if (dx != 0 || dy != 0)
+                            lv.sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+                        v.setPressed(false);
+                        v.setAlpha(s.buttonOpacity() / 100f);
+                        return true;
+                }
+                return false;
+            });
+        }
+
+        float cameraFactor() {
+            int displayScale = p.getInt("displayScale", 100);
+            boolean scaled = "scaled".equals(p.getString("displayResolutionMode", "native"));
+            return (scaled ? 100f / displayScale : 1f) * s.cameraSpeed() / 100f;
+        }
+
+        FrameLayout buildDpad(int size) {
+            int key = Math.round(size * 0.85f);
+            FrameLayout pad = new FrameLayout(a);
+            pad.setLayoutParams(new FrameLayout.LayoutParams(key * 3, key * 3));
+            arrow(pad, "▲", KeyEvent.KEYCODE_DPAD_UP, key, 1, 0);    // ▲
+            arrow(pad, "◀", KeyEvent.KEYCODE_DPAD_LEFT, key, 0, 1);  // ◀
+            arrow(pad, "▶", KeyEvent.KEYCODE_DPAD_RIGHT, key, 2, 1); // ▶
+            arrow(pad, "▼", KeyEvent.KEYCODE_DPAD_DOWN, key, 1, 2);  // ▼
+            return pad;
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        void arrow(FrameLayout pad, String label, int keyCode, int key, int col, int row) {
+            TextView b = button(label, key);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(key, key);
+            lp.leftMargin = col * key;
+            lp.topMargin = row * key;
+            b.setLayoutParams(lp);
+            b.setOnTouchListener((v, e) -> {
+                if (editing) return false; // let the drag reach the pad
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        a.getLorieView().sendKeyEvent(0, keyCode, true);
+                        v.setAlpha(1f);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        a.getLorieView().sendKeyEvent(0, keyCode, false);
+                        v.setAlpha(s.buttonOpacity() / 100f);
+                        return true;
+                }
+                return true;
+            });
+            pad.addView(b);
+        }
+
+        // ------------------------------------------------------------------ mode + menu
+
+        String modeLabel() {
+            return Settings.MODE_CURSOR.equals(s.touchMode()) ? "🖱" : "👆"; // 🖱 / 👆
+        }
+
+        void toggleMode() {
+            if (editing) return;
+            String next = Settings.MODE_CURSOR.equals(s.touchMode()) ? Settings.MODE_TAP : Settings.MODE_CURSOR;
+            s.setTouchMode(next); // Termux:X11 reloads input when this pref changes
+            modeBtn.setText(modeLabel());
+            Toast.makeText(a, Settings.MODE_CURSOR.equals(next) ? R.string.rd_mode_cursor : R.string.rd_mode_tap,
                     Toast.LENGTH_SHORT).show();
-        });
-        b.setOnLongClickListener(v -> {
-            activity.startActivity(new Intent(activity, SettingsActivity.class));
-            return true;
-        });
-        return b;
-    }
-
-    private static void updateLabel(TextView b, String mode) {
-        b.setText(Settings.MODE_CURSOR.equals(mode) ? "🖱" : "👆"); // 🖱 / 👆
-        b.setContentDescription(Settings.MODE_CURSOR.equals(mode) ? "Mouse cursor mode" : "Tap to click mode");
-    }
-
-    private static FrameLayout.LayoutParams layoutFor(Activity a, String corner) {
-        int size = dp(a, 44);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
-        int m = dp(a, 12);
-        lp.setMargins(m, m, m, m);
-        switch (corner) {
-            case "top_right": lp.gravity = Gravity.TOP | Gravity.END; break;
-            case "bottom_left": lp.gravity = Gravity.BOTTOM | Gravity.START; break;
-            case "bottom_right": lp.gravity = Gravity.BOTTOM | Gravity.END; break;
-            default: lp.gravity = Gravity.TOP | Gravity.START; break;
         }
-        return lp;
+
+        void showMenu() {
+            if (editing) return;
+            PopupMenu m = new PopupMenu(a, modeBtn);
+            m.getMenu().add(0, 1, 0, R.string.rd_menu_launcher);
+            m.getMenu().add(0, 2, 1, R.string.rd_menu_keyboard);
+            m.getMenu().add(0, 3, 2, s.showArrows() ? R.string.rd_menu_hide_arrows : R.string.rd_menu_show_arrows);
+            m.getMenu().add(0, 4, 3, R.string.rd_menu_move);
+            m.getMenu().add(0, 5, 4, R.string.rd_settings);
+            m.getMenu().add(0, 6, 5, R.string.rd_menu_stop);
+            m.setOnMenuItemClickListener(item -> {
+                switch (item.getItemId()) {
+                    case 1:
+                        a.startActivity(new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        break;
+                    case 2:
+                        a.toggleKeyboardVisibility();
+                        break;
+                    case 3:
+                        p.edit().putBoolean(Settings.SHOW_ARROWS, !s.showArrows()).apply();
+                        attach();
+                        break;
+                    case 4:
+                        startEditing();
+                        break;
+                    case 5:
+                        a.startActivity(new Intent(a, SettingsActivity.class));
+                        break;
+                    case 6:
+                        a.startService(new Intent(a, GameService.class).setAction(GameService.ACTION_STOP));
+                        break;
+                }
+                return true;
+            });
+            m.show();
+        }
+
+        // ------------------------------------------------------------------ moving buttons
+
+        @SuppressLint("ClickableViewAccessibility")
+        void startEditing() {
+            editing = true;
+            doneChip = new TextView(a);
+            doneChip.setText(R.string.rd_move_done);
+            doneChip.setTextColor(0xFF000000);
+            doneChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            doneChip.setPadding(dp(18), dp(8), dp(18), dp(8));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(20));
+            bg.setColor(0xFFFFB300);
+            doneChip.setBackground(bg);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            lp.topMargin = dp(16);
+            doneChip.setOnClickListener(v -> stopEditing());
+            root.addView(doneChip, lp);
+            Toast.makeText(a, R.string.rd_move_hint, Toast.LENGTH_LONG).show();
+
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                if (v.getTag(R.id.rd_overlay_id) == null) continue;
+                v.setAlpha(1f);
+                final float[] off = new float[2];
+                v.setOnTouchListener((view, e) -> {
+                    switch (e.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            off[0] = view.getX() - e.getRawX();
+                            off[1] = view.getY() - e.getRawY();
+                            return true;
+                        case MotionEvent.ACTION_MOVE:
+                            view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - view.getWidth()));
+                            view.setY(clamp(e.getRawY() + off[1], 0, root.getHeight() - view.getHeight()));
+                            return true;
+                        case MotionEvent.ACTION_UP:
+                            savePosition(view);
+                            return true;
+                    }
+                    return true;
+                });
+                // The arrow keys sit inside the pad; while editing they pass touches up to it.
+            }
+        }
+
+        void stopEditing() {
+            editing = false;
+            root.removeView(doneChip);
+            attach(); // rebuild with normal touch handling
+        }
+
+        void savePosition(View v) {
+            String id = (String) v.getTag(R.id.rd_overlay_id);
+            float fx = root.getWidth() > v.getWidth() ? v.getX() / (root.getWidth() - v.getWidth()) : 0;
+            float fy = root.getHeight() > v.getHeight() ? v.getY() / (root.getHeight() - v.getHeight()) : 0;
+            p.edit().putFloat("rd_pos_" + id + "_x", fx).putFloat("rd_pos_" + id + "_y", fy).apply();
+        }
+
+        void placeAll() {
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                Object id = v.getTag(R.id.rd_overlay_id);
+                if (id == null) continue;
+                float[] def = (float[]) v.getTag(R.id.rd_overlay_default);
+                float fx = p.getFloat("rd_pos_" + id + "_x", def[0]);
+                float fy = p.getFloat("rd_pos_" + id + "_y", def[1]);
+                int w = v.getLayoutParams().width, h = v.getLayoutParams().height;
+                v.setX(clamp(fx * (root.getWidth() - w), 0, Math.max(0, root.getWidth() - w)));
+                v.setY(clamp(fy * (root.getHeight() - h), 0, Math.max(0, root.getHeight() - h)));
+            }
+        }
+
+        static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }
+
+        int dp(float v) { return Math.round(v * density); }
     }
 
-    private static int dp(Activity a, int v) {
-        return Math.round(v * a.getResources().getDisplayMetrics().density);
+    /** Called from settings: forget saved button positions. */
+    public static void resetPositions(SharedPreferences p) {
+        SharedPreferences.Editor e = p.edit();
+        for (String k : p.getAll().keySet())
+            if (k.startsWith("rd_pos_")) e.remove(k);
+        e.apply();
     }
 
     @Override public void onActivityCreated(Activity a, Bundle b) {}

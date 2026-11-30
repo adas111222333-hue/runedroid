@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="rd_overlay_id" type="id" />
+    <item name="rd_overlay_default" type="id" />
+</resources>

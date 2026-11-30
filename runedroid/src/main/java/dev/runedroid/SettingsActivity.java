@@ -60,6 +60,10 @@ public class SettingsActivity extends AppCompatActivity {
                 File f = new Paths(requireContext()).credentials();
                 toast(f.delete() ? R.string.rd_credentials_removed : R.string.rd_credentials_none);
             });
+            click("rd_reset_positions", () -> {
+                ControlOverlay.resetPositions(getPreferenceManager().getSharedPreferences());
+                toast(R.string.rd_positions_reset);
+            });
             click("rd_advanced_display", () -> startActivity(new Intent(requireContext(), LoriePreferences.class)));
         }
 

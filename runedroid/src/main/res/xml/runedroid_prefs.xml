@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory app:title="Controls" app:iconSpaceReserved="false">
         <ListPreference
@@ -11,19 +12,54 @@
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
-            app:key="rd_show_toggle"
-            app:title="In-game mode button"
-            app:summary="Floating 🖱/👆 button to switch control mode while playing. Long-press it for settings."
+            app:key="rd_show_camera"
+            app:title="Camera button 🎥"
+            app:summary="Hold = middle mouse button. Drag your thumb off it to rotate the camera."
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_toggle_corner"
-            app:title="Mode button position"
-            app:defaultValue="top_left"
-            app:dependency="rd_show_toggle"
-            app:entries="@array/rd_corner_entries"
-            app:entryValues="@array/rd_corner_values"
-            app:useSimpleSummaryProvider="true"
+        <SeekBarPreference
+            app:key="rd_camera_speed"
+            app:title="Camera drag speed (%)"
+            app:defaultValue="100"
+            app:min="25"
+            android:max="300"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:dependency="rd_show_camera"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_arrows"
+            app:title="Arrow keys ◀▲▼▶"
+            app:summary="Hold to rotate the camera with arrow keys. Also toggled from the 🖱 long-press menu."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_keyboard_button"
+            app:title="Keyboard button ⌨"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="rd_button_size"
+            app:title="Button size (dp)"
+            app:defaultValue="48"
+            app:min="32"
+            android:max="96"
+            app:seekBarIncrement="4"
+            app:showSeekBarValue="true"
+            app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="rd_button_opacity"
+            app:title="Button opacity (%)"
+            app:defaultValue="55"
+            app:min="15"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_reset_positions"
+            app:title="Reset button positions"
+            app:summary="To move buttons: long-press 🖱 in game → Move buttons"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
