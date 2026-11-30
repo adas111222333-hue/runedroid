@@ -63,10 +63,26 @@ public final class GameKeyboard {
     private GameKeyboard() {}
 
     // Keycap colours: warm brown letters, dark chocolate modifiers, gold legends.
-    private static final int ALPHA_FACE = 0xFF8E5E45, ALPHA_SIDE = 0xFF5B3828;
-    private static final int MOD_FACE = 0xFF4A2C22, MOD_SIDE = 0xFF2A1812;
+    // Set per build from the keyboard colour setting (brown, or dark charcoal).
+    private static int ALPHA_FACE, ALPHA_SIDE, MOD_FACE, MOD_SIDE, CASE, CASE_LIP, GRIP;
     private static final int ON_FACE = 0xFFD9A23A, ON_SIDE = 0xFF86601E; // latched Shift / Fn
     private static final int LEGEND = 0xFFFFD54A, LEGEND_ON = 0xFF2A1408;
+
+    private static void applyTheme(MainActivity a, Settings s) {
+        String t = s.kbTheme();
+        boolean dark = "dark".equals(t) || ("auto".equals(t)
+                && (a.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        if (dark) {
+            ALPHA_FACE = 0xFF3B3631; ALPHA_SIDE = 0xFF1D1A17;
+            MOD_FACE = 0xFF27231F; MOD_SIDE = 0xFF121010;
+            CASE = 0xFF0F0D0C; CASE_LIP = 0xFF2E2A26; GRIP = 0xFF8A7A5C;
+        } else {
+            ALPHA_FACE = 0xFF8E5E45; ALPHA_SIDE = 0xFF5B3828;
+            MOD_FACE = 0xFF4A2C22; MOD_SIDE = 0xFF2A1812;
+            CASE = 0xFF24160F; CASE_LIP = 0xFF5A3A2A; GRIP = 0xFFB08A50;
+        }
+    }
 
     /** What Shift turns each key into, so the keycaps show what you'll actually type. */
     private static final String SHIFT_FROM = "1234567890-=,./'";
@@ -88,6 +104,7 @@ public final class GameKeyboard {
         boolean portrait = rootH > rootW;
         String orient = portrait ? "port" : "land";
         String style = s.kbStyle();
+        applyTheme(a, s);
         float scale = clamp(s.kbScale(orient), MIN_SCALE, MAX_SCALE);
         int keyH = Math.round(baseKey(portrait) * scale * d);
         // Bar on top: the full handle bar while adjusting; a slim grip on the floating keyboard
@@ -219,7 +236,7 @@ public final class GameKeyboard {
         grip.setGravity(Gravity.CENTER);
         grip.setSingleLine(true);
         grip.setText(floating ? "• • •  drag here to move  • • •" : "drag ⤡ to resize");
-        OsrsStyle.text(grip, 0xFFB08A50);
+        OsrsStyle.text(grip, GRIP);
         grip.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.44f);
         if (floating) grip.setOnTouchListener(mover(c));
         bar.addView(grip, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
@@ -247,7 +264,7 @@ public final class GameKeyboard {
         g.setGravity(Gravity.CENTER);
         g.setText("• • • • •");
         g.setIncludeFontPadding(false);
-        g.setTextColor(0xFFB08A50);
+        g.setTextColor(GRIP);
         g.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.6f);
         g.setOnTouchListener(mover(c));
         return g;
@@ -265,7 +282,9 @@ public final class GameKeyboard {
         menu.setGroupCheckable(1, true, true);
         menu.add(2, 1, 10, "Resize / move keyboard");
         if ("one".equals(s.kbStyle())) menu.add(2, 2, 11, s.kbLeft() ? "Move to the right side" : "Move to the left side");
-        menu.add(2, 3, 12, "All keyboard settings…");
+        boolean darkNow = MOD_FACE == 0xFF27231F;
+        menu.add(2, 4, 12, darkNow ? "Brown keys" : "Dark keys");
+        menu.add(2, 3, 13, "All keyboard settings…");
         m.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id >= 100) {
@@ -276,6 +295,9 @@ public final class GameKeyboard {
                 host.refresh();
             } else if (id == 2) {
                 s.setKbLeft(!s.kbLeft());
+                host.refresh();
+            } else if (id == 4) {
+                s.setKbTheme(darkNow ? "brown" : "dark");
                 host.refresh();
             } else if (id == 3) {
                 a.startActivity(new android.content.Intent(a, SettingsActivity.class)
@@ -591,9 +613,9 @@ public final class GameKeyboard {
         @Override
         public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
-            p.setColor(0xFF24160F);
+            p.setColor(CASE);
             c.drawRect(b, p);
-            p.setColor(0xFF5A3A2A);
+            p.setColor(CASE_LIP);
             c.drawRect(b.left, b.top, b.right, b.top + 2 * d, p);
             p.setColor(0xFF0E0805);
             c.drawRect(b.left, b.top + 2 * d, b.right, b.top + 3 * d, p);

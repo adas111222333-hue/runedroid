@@ -25,6 +25,16 @@
         <item>one</item>
         <item>float</item>
     </string-array>
+    <string-array name="rd_kb_theme_entries">
+        <item>Brown</item>
+        <item>Dark</item>
+        <item>Follow the phone’s dark mode</item>
+    </string-array>
+    <string-array name="rd_kb_theme_values">
+        <item>brown</item>
+        <item>dark</item>
+        <item>auto</item>
+    </string-array>
     <string-array name="rd_kb_side_entries">
         <item>Left</item>
         <item>Right</item>

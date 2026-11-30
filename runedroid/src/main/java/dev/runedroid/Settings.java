@@ -102,6 +102,10 @@ public final class Settings {
     public static final String KB_SIDE = "rd_kb_side";
     public static final String KB_FLOAT_OPACITY = "rd_kb_float_opacity";
     public static final String[] KB_STYLES = {"full", "split", "one", "float"};
+    public static final String KB_THEME = "rd_kb_theme";
+    /** "brown", "dark", or "auto" (follows the phone's dark mode). */
+    public String kbTheme() { return p.getString(KB_THEME, "brown"); }
+    public void setKbTheme(String v) { p.edit().putString(KB_THEME, v).apply(); }
     public String kbStyle() { return p.getString(KB_STYLE, "full"); }
     public void setKbStyle(String v) { p.edit().putString(KB_STYLE, v).apply(); }
     public boolean kbLeft() { return "left".equals(p.getString(KB_SIDE, "right")); }

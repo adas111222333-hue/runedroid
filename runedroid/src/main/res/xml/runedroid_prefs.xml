@@ -140,6 +140,14 @@
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <ListPreference
+            app:key="rd_kb_theme"
+            app:title="Game keyboard colours"
+            app:defaultValue="brown"
+            app:entries="@array/rd_kb_theme_entries"
+            app:entryValues="@array/rd_kb_theme_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
             app:key="rd_kb_side"
             app:title="One-handed side"
             app:defaultValue="right"
