@@ -39,6 +39,11 @@ public class SettingsActivity extends AppCompatActivity {
     public static class Fragment extends PreferenceFragmentCompat {
         private final ActivityResultLauncher<String[]> pickCredentials =
                 registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::importCredentials);
+        private final ActivityResultLauncher<String> createBackup =
+                registerForActivityResult(new ActivityResultContracts.CreateDocument("application/zip"), this::writeBackup);
+        private final ActivityResultLauncher<String[]> pickBackup =
+                registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::confirmRestore);
+        private static final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
@@ -65,6 +70,25 @@ public class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(requireContext(), com.termux.x11.MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
                 requireActivity().finish();
+            });
+            click("rd_backup", () -> {
+                if (!new Paths(requireContext()).runeliteHome().isDirectory()) {
+                    toast(R.string.rd_install_first);
+                    return;
+                }
+                createBackup.launch("runelite-settings-"
+                        + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".zip");
+            });
+            click("rd_restore", () -> {
+                if (GameService.running) {
+                    toast(R.string.rd_stop_first);
+                    return;
+                }
+                if (!new Paths(requireContext()).rootfsInstalled()) {
+                    toast(R.string.rd_install_first);
+                    return;
+                }
+                pickBackup.launch(new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
             });
             click("rd_reinstall_env", () -> startActivity(new Intent(requireContext(), LauncherActivity.class)
                     .putExtra(LauncherActivity.EXTRA_INSTALL_ENV, true)
@@ -172,6 +196,68 @@ public class SettingsActivity extends AppCompatActivity {
             Preference p = findPreference(key);
             if (p != null)
                 p.setOnPreferenceClickListener(x -> { r.run(); return true; });
+        }
+
+        /** Zips ~/.runelite into the file the user picked (off the main thread). */
+        private void writeBackup(Uri uri) {
+            if (uri == null) return;
+            android.content.Context ctx = requireContext().getApplicationContext();
+            File home = new Paths(ctx).runeliteHome();
+            Toast.makeText(ctx, R.string.rd_backup_working, Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                String msg;
+                boolean ok = false;
+                try (OutputStream o = ctx.getContentResolver().openOutputStream(uri)) {
+                    if (o == null) throw new java.io.IOException("can't write to that file");
+                    RuneLiteBackup.Result r = RuneLiteBackup.write(home, o);
+                    msg = ctx.getString(R.string.rd_backup_done, r.files,
+                            android.text.format.Formatter.formatShortFileSize(ctx, r.bytes));
+                    ok = true;
+                } catch (Exception e) {
+                    msg = ctx.getString(R.string.rd_backup_failed, e.getMessage());
+                }
+                if (!ok) {
+                    // Don't leave a broken zip behind.
+                    try { android.provider.DocumentsContract.deleteDocument(ctx.getContentResolver(), uri); } catch (Exception ignored) {}
+                }
+                String m = msg;
+                ui.post(() -> Toast.makeText(ctx, m, Toast.LENGTH_LONG).show());
+            }, "runedroid-backup").start();
+        }
+
+        private void confirmRestore(Uri uri) {
+            if (uri == null || getActivity() == null) return;
+            new androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle(R.string.rd_restore_title)
+                    .setMessage(R.string.rd_restore_confirm)
+                    .setPositiveButton(R.string.rd_restore, (d, w) -> restoreBackup(uri))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        }
+
+        /** Unpacks a backup (or a PC's .runelite zip) into ~/.runelite (off the main thread). */
+        private void restoreBackup(Uri uri) {
+            android.content.Context ctx = requireContext().getApplicationContext();
+            if (GameService.running) {
+                Toast.makeText(ctx, R.string.rd_stop_first, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            File home = new Paths(ctx).runeliteHome();
+            Toast.makeText(ctx, R.string.rd_restore_working, Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                String msg;
+                try (InputStream in = ctx.getContentResolver().openInputStream(uri)) {
+                    if (in == null) throw new java.io.IOException("can't open that file");
+                    //noinspection ResultOfMethodCallIgnored
+                    home.mkdirs();
+                    RuneLiteBackup.Result r = RuneLiteBackup.restore(home, in);
+                    msg = ctx.getString(R.string.rd_restore_done, r.files);
+                } catch (Exception e) {
+                    msg = ctx.getString(R.string.rd_restore_failed, e.getMessage());
+                }
+                String m = msg;
+                ui.post(() -> Toast.makeText(ctx, m, Toast.LENGTH_LONG).show());
+            }, "runedroid-restore").start();
         }
 
         private void importCredentials(Uri uri) {

@@ -160,12 +160,12 @@
         <Preference
             app:key="rd_move_buttons"
             app:title="Move buttons"
-            app:summary="Drag any button, the arrow pad or the key bar anywhere on the game screen, then tap Done. Also: long-press 🖱 in game → Move buttons"
+            app:summary="Drag any button, the arrow pad or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also: long-press 🖱 in game → Move buttons"
             app:iconSpaceReserved="false" />
         <Preference
             app:key="rd_reset_positions"
             app:title="Reset button positions"
-            app:summary="Back to the bottom-left column"
+            app:summary="Both layouts back to the bottom-left column"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
@@ -224,7 +224,7 @@
         <SwitchPreferenceCompat
             app:key="rd_notify"
             app:title="RuneLite alerts as Android notifications"
-            app:summary="Idle, low HP, inventory full… In RuneLite turn on: RuneLite settings → Notification settings → Send notifications when focused"
+            app:summary="Idle, low HP, inventory full… while you’re away from the game. To also get them while you’re looking at it: RuneLite settings → Notification settings → Send notifications when focused"
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
@@ -237,6 +237,12 @@
             app:key="rd_background"
             app:title="Keep running with the screen off"
             app:summary="For AFK skilling. Uses more battery while the screen is off."
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_battery_saver"
+            app:title="Battery saver while the game is off screen"
+            app:summary="When you leave the game or the screen turns off, RuneLite is told it’s in the background, like an unfocused window on a PC. Turn on RuneLite’s FPS Control plugin → Limit FPS Unfocused and set the Unfocused FPS target low (5–10): it then barely draws while you’re away, and goes back to full speed when you return."
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <Preference
@@ -298,6 +304,19 @@
             app:title="Check for updates automatically"
             app:summary="Shows a banner on the launcher when GitHub has a newer app or environment"
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="RuneLite settings" app:iconSpaceReserved="false">
+        <Preference
+            app:key="rd_backup"
+            app:title="Back up RuneLite settings"
+            app:summary="Saves your RuneLite profiles, plugin settings and plugin data to a zip, wherever you pick (Downloads, Drive…). Not included: your login, screenshots, caches."
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_restore"
+            app:title="Restore RuneLite settings"
+            app:summary="From a RuneDroid backup, or from a zip of your PC’s .runelite folder (its profiles2 folder is enough) to bring your desktop setup over. Stop the game first."
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

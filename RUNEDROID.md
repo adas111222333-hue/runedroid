@@ -105,10 +105,19 @@ bar with an **Update** button; your RuneLite settings and login are kept.
 - **⌨**: Android keyboard, or the built-in game keyboard (Settings → Keyboard) with arrows, Tab,
   punctuation and **Fn** for F1–F12. In split screen / floating windows the Android keyboard is used.
 - **Long-press 🖱** for the menu: back to launcher, keyboard, arrows, **Move buttons**, settings, stop.
-  Buttons can also be moved from Settings → Move buttons.
+  Buttons can also be moved from Settings → Move buttons. Portrait and landscape each keep their
+  own layout.
 - **Links** in RuneLite (wiki lookups, plugin pages, the RuneLite account login for settings sync)
   open in your Android browser.
 - RuneLite alerts become Android notifications; RuneLite screenshots go to Pictures/RuneDroid.
+- **Battery saver** (on by default): when the game leaves the screen (home, another app, screen
+  off; not picture-in-picture), RuneLite is told it lost focus, like an unfocused window on a PC.
+  In RuneLite turn on the **FPS Control** plugin → **Limit FPS Unfocused** and set the unfocused
+  target low (5–10): it then barely draws while you're away. It's back to full speed the moment
+  you return.
+- **Settings → RuneLite settings**: back up your RuneLite profiles and plugin settings to a zip,
+  and restore them. Restore also takes a zip of your PC's `.runelite` folder (its `profiles2`
+  folder is enough) to bring your desktop setup over. Your login isn't put in backups.
 - Split screen, floating windows and picture-in-picture (Settings → Display) work.
 - Everything else from Termux:X11 (pointer capture for a real mouse, gestures…) is under
   **Settings → Display & input (advanced)**. A Bluetooth mouse/keyboard works too.

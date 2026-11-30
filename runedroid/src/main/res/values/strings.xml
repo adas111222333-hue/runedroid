@@ -37,7 +37,9 @@
     <string name="rd_menu_move">Move buttons</string>
     <string name="rd_menu_stop">Stop game</string>
     <string name="rd_move_done">Done</string>
-    <string name="rd_move_hint">Drag the buttons where you want them, then tap Done.</string>
+    <string name="rd_move_hint">Drag the buttons where you want them in %1$s, then tap Done. Portrait and landscape each have their own layout.</string>
+    <string name="rd_portrait">portrait</string>
+    <string name="rd_landscape">landscape</string>
     <string name="rd_positions_reset">Button positions reset.</string>
     <string name="rd_share_log">Share log</string>
     <string name="rd_no_log">No log yet. Start the game first.</string>
@@ -64,4 +66,13 @@
     <string name="rd_update_app_available_v">RuneDroid v%1$s is available (you have v%2$s).</string>
     <string name="rd_unknown">unknown</string>
     <string name="rd_no_browser">No app on this device can open web links.</string>
+    <string name="rd_backup_working">Backing up RuneLite settings…</string>
+    <string name="rd_backup_done">Backed up %1$d files (%2$s).</string>
+    <string name="rd_backup_failed">Backup failed: %1$s</string>
+    <string name="rd_restore">Restore</string>
+    <string name="rd_restore_title">Restore RuneLite settings?</string>
+    <string name="rd_restore_confirm">Files in the zip replace the same files here (profiles, plugin settings, plugin data); everything else stays as it is. Your saved login is only replaced if the zip has one.</string>
+    <string name="rd_restore_working">Restoring RuneLite settings…</string>
+    <string name="rd_restore_done">Restored %1$d files. They\'re used next time the game starts.</string>
+    <string name="rd_restore_failed">Restore failed: %1$s</string>
 </resources>

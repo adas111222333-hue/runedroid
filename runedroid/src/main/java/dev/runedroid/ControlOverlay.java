@@ -774,7 +774,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             lp.topMargin = dp(16);
             doneChip.setOnClickListener(v -> stopEditing());
             root.addView(doneChip, lp);
-            Toast.makeText(a, R.string.rd_move_hint, Toast.LENGTH_LONG).show();
+            Toast.makeText(a, a.getString(R.string.rd_move_hint,
+                    a.getString("port".equals(layoutName()) ? R.string.rd_portrait : R.string.rd_landscape)), Toast.LENGTH_LONG).show();
 
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
@@ -818,11 +819,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             attach(); // rebuild with normal touch handling
         }
 
+        /** Portrait and landscape each keep their own button layout: "port" or "land". */
+        String layoutName() {
+            return root.getHeight() > root.getWidth() ? "port" : "land";
+        }
+
         void savePosition(View v) {
             String id = (String) v.getTag(R.id.rd_overlay_id);
             float fx = root.getWidth() > v.getWidth() ? v.getX() / (root.getWidth() - v.getWidth()) : 0;
             float fy = root.getHeight() > v.getHeight() ? v.getY() / (root.getHeight() - v.getHeight()) : 0;
-            p.edit().putFloat("rd_pos_" + id + "_x", fx).putFloat("rd_pos_" + id + "_y", fy).apply();
+            String key = "rd_pos_" + layoutName() + "_" + id;
+            p.edit().putFloat(key + "_x", fx).putFloat(key + "_y", fy).apply();
         }
 
         View builtinKeyboardView() {
@@ -874,8 +881,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             {
                 Object id = v.getTag(R.id.rd_overlay_id);
                 float[] def = (float[]) v.getTag(R.id.rd_overlay_default);
-                float fx = p.getFloat("rd_pos_" + id + "_x", def[0]);
-                float fy = p.getFloat("rd_pos_" + id + "_y", def[1]);
+                // Positions saved before portrait and landscape had separate layouts count for both.
+                String key = "rd_pos_" + layoutName() + "_" + id;
+                float fx = p.getFloat(key + "_x", p.getFloat("rd_pos_" + id + "_x", def[0]));
+                float fy = p.getFloat(key + "_y", p.getFloat("rd_pos_" + id + "_y", def[1]));
                 int w = v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width;
                 int h = v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height;
                 v.setX(clamp(fx * (root.getWidth() - w), 0, Math.max(0, root.getWidth() - w)));
@@ -896,9 +905,27 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         e.apply();
     }
 
+    /** Game window back on screen: RuneLite gets its focus back (if the battery saver took it). */
+    @Override
+    public void onActivityStarted(Activity a) {
+        if (a instanceof MainActivity) XFocus.restore(xSocket(a));
+    }
+
+    /**
+     * Game window fully off screen (home, another app, screen off; not picture-in-picture or split
+     * screen): RuneLite is told it's in the background, so FPS Control's unfocused limit kicks in.
+     */
+    @Override
+    public void onActivityStopped(Activity a) {
+        if (a instanceof MainActivity && GameService.running && new Settings(a).batterySaver())
+            XFocus.blur(xSocket(a));
+    }
+
+    private static java.io.File xSocket(Activity a) {
+        return new java.io.File(new Paths(a).tmp, ".X11-unix/X0");
+    }
+
     @Override public void onActivityCreated(Activity a, Bundle b) {}
-    @Override public void onActivityStarted(Activity a) {}
-    @Override public void onActivityStopped(Activity a) {}
     @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
     @Override public void onActivityDestroyed(Activity a) {}
 }

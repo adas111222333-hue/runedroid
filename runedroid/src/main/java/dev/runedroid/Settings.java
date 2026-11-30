@@ -34,6 +34,7 @@ public final class Settings {
     public static final String NOTIFY = "rd_notify";
     public static final String NOTIFY_PLAYING = "rd_notify_playing";
     public static final String BACKGROUND = "rd_background";
+    public static final String BATTERY_SAVER = "rd_battery_saver";
     public static final String SCREENSHOTS = "rd_screenshots";
     public static final String HAPTICS = "rd_haptics";
     public static final String UPDATE_CHECK = "rd_update_check";
@@ -98,6 +99,8 @@ public final class Settings {
     public boolean notifications() { return p.getBoolean(NOTIFY, true); }
     public boolean notifyWhilePlaying() { return p.getBoolean(NOTIFY_PLAYING, false); }
     public boolean keepRunning() { return p.getBoolean(BACKGROUND, true); }
+    /** Tell RuneLite it's in the background while the game isn't on screen (see XFocus). */
+    public boolean batterySaver() { return p.getBoolean(BATTERY_SAVER, true); }
     public boolean screenshotsToGallery() { return p.getBoolean(SCREENSHOTS, true); }
     public boolean haptics() { return p.getBoolean(HAPTICS, true); }
     public boolean updateCheck() { return p.getBoolean(UPDATE_CHECK, true); }

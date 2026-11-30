@@ -79,6 +79,7 @@ public class GameService extends Service {
         LinkBridge links = null;
         ScreenshotSync shots = null;
         try {
+            XFocus.reset();
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
