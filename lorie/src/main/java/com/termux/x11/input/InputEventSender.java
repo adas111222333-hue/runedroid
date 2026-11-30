@@ -118,6 +118,16 @@ public final class InputEventSender {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingRelease;
 
+    /**
+     * RuneDroid: OSRS works out what's under the mouse (and so the right-click menu and the
+     * left-click action) while drawing a frame. A click sent right after the cursor jumped
+     * somewhere new got the old spot's menu. So a click that comes within this long after a
+     * move waits until the game has drawn a frame or two at the new position.
+     */
+    private static final long RD_HOVER_SETTLE_MS = 80;
+    private long rdLastMoveAt;
+    private Runnable rdPendingClick;
+
     private static final List<Integer> buttons = List.of(BUTTON_UNDEFINED, BUTTON_LEFT, BUTTON_MIDDLE, BUTTON_RIGHT);
     public void sendMouseEvent(PointF pos, int button, boolean down, boolean relative) {
         if (!buttons.contains(button))
@@ -147,6 +157,16 @@ public final class InputEventSender {
     public void sendMouseClick(int button, boolean relative) {
         if (!buttons.contains(button))
             return;
+        long wait = RD_HOVER_SETTLE_MS - (android.os.SystemClock.uptimeMillis() - rdLastMoveAt);
+        if (wait > 0 && rdPendingClick == null) {
+            flushPendingRelease();
+            rdPendingClick = () -> {
+                rdPendingClick = null;
+                sendMouseClick(button, relative);
+            };
+            handler.postDelayed(rdPendingClick, wait);
+            return;
+        }
         flushPendingRelease();
         mInjector.sendMouseEvent(0, 0, button, true, relative);
         pendingRelease = () -> {
@@ -157,6 +177,13 @@ public final class InputEventSender {
     }
 
     private void flushPendingRelease() {
+        if (rdPendingClick != null) {
+            // Something else is being sent: do the waiting click first so the order stays right.
+            Runnable click = rdPendingClick;
+            handler.removeCallbacks(click);
+            rdLastMoveAt = 0;
+            click.run();
+        }
         if (pendingRelease == null)
             return;
         handler.removeCallbacks(pendingRelease);
@@ -165,6 +192,7 @@ public final class InputEventSender {
 
     public void sendCursorMove(float x, float y, boolean relative) {
         flushPendingRelease();
+        rdLastMoveAt = android.os.SystemClock.uptimeMillis();
         mInjector.sendMouseEvent(x, y, BUTTON_UNDEFINED, false, relative);
     }
 
