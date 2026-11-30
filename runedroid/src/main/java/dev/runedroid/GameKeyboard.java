@@ -2,6 +2,7 @@ package dev.runedroid;
 
 import android.annotation.SuppressLint;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -37,10 +38,11 @@ public final class GameKeyboard {
             NUMBER_ROW,
             {"Tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
             {"a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "Enter"},
-            // Arrows like a laptop: ↑ sits right above ↓. These two rows add up to the same width
-            // (14.5 key widths) so they line up.
-            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "_", "Up", "_"},
-            {"Fn", "Esc", "Ctrl", "Hide", "Space", "Left", "Down", "Right"},
+            // Arrows like a laptop: ↑ sits right above ↓. Both rows add up to the same width
+            // (14.1 key widths) and keys have no margins (the gaps are drawn), so they line up exactly.
+            // Esc / Ctrl / hiding the keyboard are on the on-screen buttons already.
+            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "Up", "_"},
+            {"Fn", "Space", "Left", "Down", "Right"},
     };
 
     private GameKeyboard() {}
@@ -76,36 +78,30 @@ public final class GameKeyboard {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
         k.setTextColor(0xFFFFFFFF);
-        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (name.startsWith("F") && name.length() > 1 && !name.equals("Fn") ? 0.34f : 0.42f));
         k.setSingleLine(true);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(6 * density);
         bg.setColor(0xFF2A2A2A);
-        k.setBackground(bg);
+        k.setTag(R.id.rd_key_shape, bg);
+        int m = Math.round(2 * density);
+        k.setBackground(new InsetDrawable(bg, m, 0, m, 0));
 
         float weight = 1f;
         switch (name) {
-            // Bottom row: Fn 1.2 + Esc 1.5 + Ctrl 1.5 + Hide 1.2 + Space 6.1 + 3 arrows = 14.5
-            case "Space": weight = 6.1f; break;
-            case "Enter": case "Backspace": case "Shift": case "Ctrl": case "Esc": case "Tab": weight = 1.5f; break;
-            case "Hide": case "Fn": weight = 1.2f; break;
+            // Row 4: Shift 1.5 + 10 keys + ↑ 1.3 + gap 1.3 = 14.1. Row 5: Fn 1.5 + Space 8.7 + 3 × 1.3 = 14.1
+            case "Space": weight = 8.7f; break;
+            case "Up": case "Down": case "Left": case "Right": case "_": weight = 1.3f; break;
+            case "Enter": case "Backspace": case "Shift": case "Tab": case "Fn": weight = 1.5f; break;
         }
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH, weight);
-        int m = Math.round(2 * density);
-        lp.setMargins(m, 0, m, 0);
-        k.setLayoutParams(lp);
+        k.setLayoutParams(new LinearLayout.LayoutParams(0, keyH, weight));
 
         if (name.equals("_")) { // empty gap next to ↑
             k.setBackground(null);
             return k;
         }
-        if (name.equals("Hide")) {
-            k.setText("⌨↓"); // ⌨↓
-            k.setOnClickListener(v -> host.hide());
-            return k;
-        }
         if (name.equals("Fn")) {
             k.setText("Fn");
+            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.3f);
             paintLatched(k, fnMode);
             k.setOnClickListener(v -> {
                 fnMode = !fnMode;
@@ -118,6 +114,8 @@ public final class GameKeyboard {
         if (keyCode < 0) return k;
         String label = Keys.label(name);
         k.setText(label.length() == 1 ? label.toLowerCase() : label);
+        // Words (Enter, Tab, F10) get smaller text so they fit on narrow phone keys.
+        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (label.length() > 1 ? 0.3f : 0.42f));
         if (Keys.isSticky(keyCode)) {
             paintLatched(k, host.isLatched(keyCode));
             k.setOnClickListener(v -> {
@@ -129,12 +127,12 @@ public final class GameKeyboard {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         a.getLorieView().sendKeyEvent(0, keyCode, true);
-                        ((GradientDrawable) v.getBackground()).setColor(0xFF555555);
+                        shape(v).setColor(0xFF555555);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         a.getLorieView().sendKeyEvent(0, keyCode, false);
-                        ((GradientDrawable) v.getBackground()).setColor(0xFF2A2A2A);
+                        shape(v).setColor(0xFF2A2A2A);
                         return true;
                 }
                 return true;
@@ -143,8 +141,12 @@ public final class GameKeyboard {
         return k;
     }
 
+    private static GradientDrawable shape(View k) {
+        return (GradientDrawable) k.getTag(R.id.rd_key_shape);
+    }
+
     static void paintLatched(View k, boolean on) {
-        ((GradientDrawable) k.getBackground()).setColor(on ? 0xFFFFB300 : 0xFF2A2A2A);
+        shape(k).setColor(on ? 0xFFFFB300 : 0xFF2A2A2A);
         ((TextView) k).setTextColor(on ? 0xFF000000 : 0xFFFFFFFF);
     }
 }
