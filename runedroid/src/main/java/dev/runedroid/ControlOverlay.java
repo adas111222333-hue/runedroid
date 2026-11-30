@@ -758,8 +758,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
-            if (builtinKeyboardView() != null) hideBuiltinKeyboard(); // move on the full screen
-            editing = true;
+            editing = true; // the built-in keyboard stays open: buttons are placed above it
             doneChip = new TextView(a);
             doneChip.setText(R.string.rd_move_done);
             doneChip.setTextColor(0xFF000000);
@@ -789,10 +788,14 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                             off[0] = view.getX() - e.getRawX();
                             off[1] = view.getY() - e.getRawY();
                             return true;
-                        case MotionEvent.ACTION_MOVE:
+                        case MotionEvent.ACTION_MOVE: {
+                            // With the built-in keyboard open, buttons can't go under it.
+                            View kb = builtinKeyboardView();
+                            int bottom = kb != null ? root.getHeight() - kb.getLayoutParams().height : root.getHeight();
                             view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - view.getWidth()));
-                            view.setY(clamp(e.getRawY() + off[1], 0, root.getHeight() - view.getHeight()));
+                            view.setY(clamp(e.getRawY() + off[1], 0, Math.max(0, bottom - view.getHeight())));
                             return true;
+                        }
                         case MotionEvent.ACTION_UP:
                             savePosition(view);
                             return true;
