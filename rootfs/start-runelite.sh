@@ -2,6 +2,8 @@
 # Started by RuneDroid inside proot. Settings arrive as RD_* env vars from the app.
 set -u
 export DISPLAY=${DISPLAY:-:0}
+export XDG_RUNTIME_DIR=/tmp/runtime-root
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 cd /root
 
 echo "== start-runelite.sh ($(cat /etc/runedroid-release 2>/dev/null | tr '\n' ' '))"
@@ -41,8 +43,55 @@ fi
 
 # Quick look at what the GPU stack actually gives us – the first thing to check when the
 # GPU plugin won't turn on or it's slow. Also saved to /tmp so the app's "Share log" can put it first.
+# ---------------------------------------------------------------- pick a working Zink setup
+# Mesa can reach Zink through several paths (DRI3, or software "kopper" presentation when DRI3
+# isn't there, which is the case with Termux:X11). Which one works depends on the Mesa version
+# and the device, so try the known combos and keep the first one that gives a Zink renderer.
+zink_combo=""
+rm -f /tmp/runedroid-zink-probe.txt
+probe_combo() {  # args: env-style list; prints renderer line
+  env "$@" timeout 15 glxinfo -B 2>/dev/null | grep -m1 "OpenGL renderer string"
+}
+if [ $use_gpu = 1 ] && command -v glxinfo >/dev/null; then
+  combos=(
+    "base|"
+    "always-software|LIBGL_ALWAYS_SOFTWARE=1"
+    "no-dri3|LIBGL_DRI3_DISABLE=1"
+    "kopper-dri2|LIBGL_KOPPER_DRI2=1"
+    "sw-gallium-zink|LIBGL_ALWAYS_SOFTWARE=1 -u MESA_LOADER_DRIVER_OVERRIDE"
+    "direct-present|-u MESA_VK_WSI_DEBUG"
+    "direct-no-dri3|-u MESA_VK_WSI_DEBUG LIBGL_DRI3_DISABLE=1"
+    "direct-always-software|-u MESA_VK_WSI_DEBUG LIBGL_ALWAYS_SOFTWARE=1"
+  )
+  {
+  echo "== Probing Zink setups"
+  for c in "${combos[@]}"; do
+    name=${c%%|*}; vars=${c#*|}
+    # shellcheck disable=SC2086
+    r=$(probe_combo $vars)
+    echo "   $name: ${r:-no context}"
+    if echo "$r" | grep -qi zink; then zink_combo=$name; break; fi
+  done
+  if [ -n "$zink_combo" ]; then
+    echo "== Using Zink setup: $zink_combo"
+    for v in $vars; do
+      case "$v" in
+        -u) unset_next=1 ;;
+        *) if [ -n "${unset_next:-}" ]; then unset "$v"; unset_next=; else export "$v"; fi ;;
+      esac
+    done
+  else
+    echo "!! No Zink setup worked. Raw Mesa output for the default one:"
+    timeout 15 glxinfo -B 2>&1 | sort | uniq -c | sort -rn | head -30 | sed 's/^/   /'
+    echo "!! GPU plugin won't work until this is fixed - the game itself still runs (CPU)."
+  fi
+  } > /tmp/runedroid-zink-probe.txt 2>&1   # braces, not a subshell: the exports above stick
+  cat /tmp/runedroid-zink-probe.txt
+fi
+
 gpu_check() {
-  echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat}, use_gpu=$use_gpu)"
+  [ -f /tmp/runedroid-zink-probe.txt ] && cat /tmp/runedroid-zink-probe.txt
+  echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat}, use_gpu=$use_gpu, zink setup=${zink_combo:-none})"
   ls -l /dev/kgsl-3d0 2>&1 | sed 's/^/   /'
   echo "   mesa: $(ls /opt/mesa/lib/libgallium-* 2>/dev/null | head -1)"
   if [ $use_gpu = 1 ] && command -v vulkaninfo >/dev/null; then
@@ -61,7 +110,9 @@ gpu_check() {
   fi
   echo "== end GPU check"
 }
-gpu_check 2>&1 | tee /tmp/runedroid-gpu-check.txt
+gpu_check > /tmp/runedroid-gpu-check.txt 2>&1
+# The probe already printed to the session log; show only the rest of the check here.
+sed -n '/== GPU check/,$p' /tmp/runedroid-gpu-check.txt
 
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.
