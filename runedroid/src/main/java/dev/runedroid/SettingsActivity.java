@@ -56,7 +56,6 @@ public class SettingsActivity extends AppCompatActivity {
             if (url != null)
                 url.setSummaryProvider(p -> new Settings(requireContext()).rootfsUrl());
 
-            click("rd_jagex_login", () -> startActivity(new Intent(requireContext(), JagexLoginActivity.class)));
             click("rd_import_credentials", () -> pickCredentials.launch(new String[]{"*/*"}));
             click("rd_remove_credentials", () -> {
                 File f = new Paths(requireContext()).credentials();

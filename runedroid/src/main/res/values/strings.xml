@@ -75,13 +75,4 @@
     <string name="rd_restore_working">Restoring RuneLite settings…</string>
     <string name="rd_restore_done">Restored %1$d files. They\'re used next time the game starts.</string>
     <string name="rd_restore_failed">Restore failed: %1$s</string>
-    <string name="rd_jagex_login_title">Jagex Account login</string>
-    <string name="rd_jagex_login_failed">Login didn\'t work</string>
-    <string name="rd_jagex_login_bad_reply">Jagex\'s login answered in a way RuneDroid didn\'t expect. Try again; if it keeps happening, send a log. Importing credentials.properties from a PC still works.</string>
-    <string name="rd_jagex_login_no_characters">This Jagex Account has no characters yet. Make one in the official launcher first.</string>
-    <string name="rd_jagex_login_unnamed">(character without a name yet)</string>
-    <string name="rd_jagex_login_pick">Which character?</string>
-    <string name="rd_jagex_login_done">Logged in as %1$s. Press Play.</string>
-    <string name="rd_account_login">Log in with Jagex Account</string>
-    <string name="rd_account_logged_in">Jagex Account: %1$s (tap to switch)</string>
 </resources>

@@ -58,7 +58,6 @@ public class LauncherActivity extends AppCompatActivity {
         handleIntent(getIntent());
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
         findViewById(R.id.check_updates).setOnClickListener(v -> checkForUpdates(true));
-        findViewById(R.id.account).setOnClickListener(v -> startActivity(new Intent(this, JagexLoginActivity.class)));
     }
 
     @Override
@@ -253,26 +252,7 @@ public class LauncherActivity extends AppCompatActivity {
         }, "runedroid-install").start();
     }
 
-    /** "Log in with Jagex Account", or who's logged in. */
-    private void showAccount() {
-        Button b = findViewById(R.id.account);
-        String name = null;
-        java.io.File f = paths.credentials();
-        if (f.isFile()) {
-            java.util.Properties p = new java.util.Properties();
-            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
-                p.load(in);
-                name = p.getProperty("JX_DISPLAY_NAME", "");
-            } catch (Exception ignored) {
-                name = "";
-            }
-            if (name.isEmpty()) name = "?";
-        }
-        b.setText(name == null ? getString(R.string.rd_account_login) : getString(R.string.rd_account_logged_in, name));
-    }
-
     private void refresh() {
-        showAccount();
         boolean installing = RootfsInstaller.running;
         boolean installed = paths.rootfsInstalled();
         boolean running = GameService.running;
