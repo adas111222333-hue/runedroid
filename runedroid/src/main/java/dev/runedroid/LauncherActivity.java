@@ -313,7 +313,7 @@ public class LauncherActivity extends AppCompatActivity {
         }
         File out = new File(paths.logs, "runedroid-log.txt");
         try {
-            RootfsInstaller.writeText(out, "RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
+            RootfsInstaller.writeText(out, redact("RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
                     + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE
                     + " (" + GameService.deviceSummary(this) + "), environment " + paths.envBuilt() + "\n\n"
                     + "===== settings =====\n" + settingsSummary() + "\n"
@@ -321,7 +321,7 @@ public class LauncherActivity extends AppCompatActivity {
                             + ") =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log
                     + "\n\n===== game window connection log =====\n" + (conn.isEmpty() ? "(empty)\n" : conn)
-                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat));
+                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat)));
         } catch (java.io.IOException e) {
             new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -336,6 +336,18 @@ public class LauncherActivity extends AppCompatActivity {
     }
 
     /** The settings that matter when reading a log (nothing personal). */
+    /**
+     * Safety net for shared logs: blanks anything that looks like a login secret (Jagex session,
+     * tokens, login codes), in case some program ever prints one. Nothing is known to.
+     */
+    static String redact(String text) {
+        return text
+                .replaceAll("(JX_[A-Z_]+\\s*[=:]\\s*)\\S+", "$1[hidden]")
+                .replaceAll("(?i)(\"?session_?id\"?\\s*[=:]\\s*\"?)[^\"\\s,&]+", "$1[hidden]")
+                .replaceAll("(?i)\\b((?:code|id_token|access_token|refresh_token|code_verifier|id_token_hint|nonce|state)=)[^&\\s,#]+", "$1[hidden]")
+                .replaceAll("(?i)(Bearer\\s+)\\S+", "$1[hidden]");
+    }
+
     private String settingsSummary() {
         Settings s = new Settings(this);
         android.content.SharedPreferences p = s.raw();
