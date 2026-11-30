@@ -160,11 +160,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             refreshLatchedViews();
 
-            // Built-in keyboard: reopen it if it was open (or locked), otherwise give the space back.
-            if (s.builtinKeyboard() && (builtinKeyboardShown || s.keyboardLocked()))
-                showBuiltinKeyboard();
-            else
-                setBottomInset(0);
+            // Keyboards. Termux:X11's own "Reseed" overestimates the keyboard height, so we reserve
+            // the space ourselves using Android's exact keyboard inset.
+            if (s.builtinKeyboard()) {
+                MainActivity.rdKeyboardToggleOverride = this::toggleKeyboard; // Back toggles ours
+                MainActivity.rdOnImeChanged = null;
+                if (builtinKeyboardShown || s.keyboardLocked()) showBuiltinKeyboard();
+                else setBottomInset(0);
+            } else {
+                MainActivity.rdKeyboardToggleOverride = null;
+                MainActivity.rdOnImeChanged = () -> root.post(this::fitAboveSystemKeyboard);
+                fitAboveSystemKeyboard();
+            }
 
             // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
             // whichever touch mode is active. Otherwise the overlay lets touches through to the game.
@@ -309,7 +316,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void toggleKeyboard() {
             if (!s.builtinKeyboard()) {
-                a.toggleKeyboardVisibility();
+                a.rdToggleSystemKeyboard();
                 return;
             }
             if (root.findViewWithTag("rd_builtin_kb") != null) hideBuiltinKeyboard();
@@ -338,6 +345,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             builtinKeyboardShown = false;
             if (s.keyboardLocked()) s.setKeyboardLocked(false); // hiding it means you don't want it pinned
             setBottomInset(0);
+        }
+
+        /** Android keyboard: shrink the game to end exactly where the keyboard starts. */
+        void fitAboveSystemKeyboard() {
+            int ime = 0;
+            if (s.shrinkForKeyboard()) {
+                View decor = a.getWindow().getDecorView();
+                android.view.WindowInsets wi = decor.getRootWindowInsets();
+                if (wi != null && android.os.Build.VERSION.SDK_INT >= 30)
+                    ime = wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+            }
+            setBottomInset(ime);
         }
 
         void setBottomInset(int px) {

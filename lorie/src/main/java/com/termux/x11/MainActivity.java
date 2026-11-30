@@ -993,6 +993,18 @@ public class MainActivity extends AppCompatActivity {
     private int ekbarContentInset = 0;
     private int imeHeight = 0;
 
+    /** RuneDroid: called when the soft keyboard appears, hides or changes height. */
+    public static volatile Runnable rdOnImeChanged = null;
+    /** RuneDroid: if set, "toggle soft keyboard" (Back button, menus) runs this instead. */
+    public static volatile Runnable rdKeyboardToggleOverride = null;
+
+    /** RuneDroid: raw Android keyboard toggle, bypassing rdKeyboardToggleOverride. */
+    public void rdToggleSystemKeyboard() {
+        Runnable o = rdKeyboardToggleOverride;
+        rdKeyboardToggleOverride = null;
+        try { toggleKeyboardVisibility(); } finally { rdKeyboardToggleOverride = o; }
+    }
+
     /** RuneDroid: space (px) reserved at the bottom for its built-in game keyboard. */
     public static volatile int rdExtraBottomInset = 0;
 
@@ -1032,6 +1044,8 @@ public class MainActivity extends AppCompatActivity {
 
         imeHeight = height;
         setTerminalToolbarViewLayout();
+        Runnable r = rdOnImeChanged;
+        if (r != null) r.run();
     }
 
     public void toggleExtraKeys(boolean visible, boolean saveState) {
@@ -1291,6 +1305,11 @@ public class MainActivity extends AppCompatActivity {
      * Manually toggle soft keyboard visibility
      */
     public void toggleKeyboardVisibility() {
+        Runnable override = rdKeyboardToggleOverride;
+        if (override != null) {   // RuneDroid: Back etc. toggle its built-in keyboard instead
+            override.run();
+            return;
+        }
         Log.d("MainActivity", "Toggling keyboard visibility");
         LorieView view = getLorieView();
         if (!externalKeyboardConnected || showIMEWhileExternalConnected)
