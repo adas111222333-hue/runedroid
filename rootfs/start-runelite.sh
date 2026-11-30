@@ -202,24 +202,11 @@ NOTIFY
 chmod 755 /usr/local/bin/notify-send
 
 # ---------------------------------------------------------------- Java memory
-# The RuneLite launcher starts the game with its own -Xmx768m, which beats JAVA_TOOL_OPTIONS.
-# Its "JVM arguments" setting (~/.runelite/settings.json, same as the --configure window) is
-# added after that, so put the heap size there. Compact JSON as the launcher writes it.
-rl_settings=/root/.runelite/settings.json
-heap_arg="-Xmx${RD_HEAP:-1024m}"
-mkdir -p /root/.runelite
-if [ ! -s "$rl_settings" ]; then
-  printf '{"jvmArguments":["%s"]}\n' "$heap_arg" > "$rl_settings"
-else
-  # One line makes the edits below safe whether the launcher wrote compact or pretty JSON.
-  tr -d '\n\r' < "$rl_settings" > "$rl_settings.tmp" && mv "$rl_settings.tmp" "$rl_settings"
-fi
-if grep -q '"jvmArguments"' "$rl_settings"; then
-  # Replace any -Xmx we (or anyone) put there, keep other JVM arguments.
-  sed -i -E 's/"-Xmx[0-9]+[mMgG]"[[:space:]]*(,)?//g; s/"jvmArguments"[[:space:]]*:[[:space:]]*\[[[:space:]]*,?/"jvmArguments":["'"$heap_arg"'",/; s/,[[:space:]]*\]/]/' "$rl_settings"
-else
-  sed -i -E 's/^[[:space:]]*\{/{"jvmArguments":["'"$heap_arg"'"],/' "$rl_settings"
-fi
+# The RuneLite launcher starts the game with its own -Xmx768m. It appends RUNELITE_VMARGS after
+# that (launcher source: Launcher.getJvmArgs), so the heap size from RuneDroid's settings wins.
+export RUNELITE_VMARGS="-Xmx${RD_HEAP:-1024m}"
+# Clean up the file an earlier RuneDroid version wrote in the wrong place.
+grep -qs '^{"jvmArguments":\["-Xmx[0-9]*[mg]"\]' /root/.runelite/settings.json && rm -f /root/.runelite/settings.json
 
 # Applies to the launcher JVM and the client JVM it may start.
 export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"

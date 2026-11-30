@@ -393,6 +393,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
 
         void setBottomInset(int px) {
+            // Never leave the game less than ~160dp tall (small split-screen / floating windows).
+            if (root.getHeight() > 0)
+                px = Math.max(0, Math.min(px, root.getHeight() - dp(160)));
             if (MainActivity.rdExtraBottomInset != px) {
                 MainActivity.rdExtraBottomInset = px;
                 a.rdRefreshInsets();

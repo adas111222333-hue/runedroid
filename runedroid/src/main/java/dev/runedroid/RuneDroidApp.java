@@ -16,9 +16,25 @@ public class RuneDroidApp extends LorieApp {
 
     @Override
     public void onCreate() {
+        installCrashRecorder();
         super.onCreate();
         applyDefaults();
         registerActivityLifecycleCallbacks(new ControlOverlay());
+    }
+
+    /** Saves the stack trace of an app crash to logs/crash.txt so "Share log" can include it. */
+    private void installCrashRecorder() {
+        Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                java.io.File f = new java.io.File(new Paths(this).logs, "crash.txt");
+                RootfsInstaller.writeText(f, "RuneDroid " + BuildConfig.VERSION_NAME + " " + BuildConfig.GIT_SHA
+                        + "\n" + new java.util.Date() + " on thread " + thread.getName() + "\n\n" + sw);
+            } catch (Throwable ignored) {}
+            if (previous != null) previous.uncaughtException(thread, e);
+        });
     }
 
     private void applyDefaults() {

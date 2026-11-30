@@ -217,6 +217,7 @@ public class LauncherActivity extends AppCompatActivity {
     private void shareLog() {
         String gpu = tail(new File(paths.tmp, "runedroid-gpu-check.txt"), 20_000);
         String log = tail(paths.sessionLog(), 2_000_000);
+        String crash = tail(new File(paths.logs, "crash.txt"), 50_000);
         if (log.isEmpty() && gpu.isEmpty()) {
             new AlertDialog.Builder(this).setMessage(R.string.rd_no_log).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -225,6 +226,7 @@ public class LauncherActivity extends AppCompatActivity {
         try {
             RootfsInstaller.writeText(out, "RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
                     + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n"
+                    + (crash.isEmpty() ? "" : "===== last app crash =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log);
         } catch (java.io.IOException e) {
             new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
