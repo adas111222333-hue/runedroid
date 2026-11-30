@@ -29,8 +29,9 @@ public final class GameKeyboard {
             {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Backspace"},
             {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
             {"a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter"},
-            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"},
-            {"Esc", "Ctrl", "Space", "Left", "Up", "Down", "Right", "Lock", "Hide"},
+            // Arrows like a laptop: ↑ sits right above ↓. Both rows add up to the same width so they line up.
+            {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "_", "Up", "_"},
+            {"Esc", "Ctrl", "Hide", "Space", "Left", "Down", "Right"},
     };
 
     private GameKeyboard() {}
@@ -73,23 +74,17 @@ public final class GameKeyboard {
 
         float weight = 1f;
         switch (name) {
-            case "Space": weight = 3f; break;
+            case "Space": weight = 7.3f; break; // keeps the last two rows the same total width (14.5)
             case "Enter": case "Backspace": case "Shift": case "Ctrl": case "Esc": weight = 1.5f; break;
-            case "Lock": case "Hide": weight = 1.2f; break;
+            case "Hide": weight = 1.2f; break;
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH, weight);
         int m = Math.round(2 * density);
         lp.setMargins(m, 0, m, 0);
         k.setLayoutParams(lp);
 
-        if (name.equals("Lock")) {
-            k.setText(s.keyboardLocked() ? "🔒" : "🔓"); // 🔒 / 🔓
-            k.setOnClickListener(v -> {
-                boolean locked = !s.keyboardLocked();
-                s.setKeyboardLocked(locked);
-                k.setText(locked ? "🔒" : "🔓");
-                host.onLockChanged(locked);
-            });
+        if (name.equals("_")) { // empty gap next to ↑
+            k.setBackground(null);
             return k;
         }
         if (name.equals("Hide")) {

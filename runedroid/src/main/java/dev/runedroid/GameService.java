@@ -116,7 +116,7 @@ public class GameService extends Service {
             write(log, "== RuneDroid " + BuildConfig.VERSION_NAME + " on " + Build.MANUFACTURER + " " + Build.MODEL
                     + " (Android " + Build.VERSION.RELEASE + ")\n");
             write(log, "== renderer=" + s.renderer() + " present=" + s.present() + " heap=" + s.heap()
-                    + " uiScale=" + s.uiScale() + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
+                    + " uiScale=" + s.uiScale() + (Settings.runningUiScale > 0 && Settings.runningUiScale < s.uiScaleValue() ? " (lowered to " + Settings.runningUiScale + " to fit)" : "") + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
 
             Process proc = pb.start();
             server = proc;
@@ -193,7 +193,11 @@ public class GameService extends Service {
         c.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         c.add("RD_RENDERER=" + s.renderer());
         c.add("RD_PRESENT=" + s.present());
-        c.add("RD_UI_SCALE=" + s.uiScale());
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        ((android.view.WindowManager) getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        float ui = s.launchUiScale(dm.widthPixels, dm.heightPixels);
+        Settings.runningUiScale = ui;
+        c.add("RD_UI_SCALE=" + (ui == Math.floor(ui) ? String.valueOf((int) ui) : String.valueOf(ui)));
         c.add("RD_HEAP=" + s.heap());
         c.add("RD_EXTRA_JVM=" + s.extraJvm());
         c.add("RD_DEBUG=" + (s.debugLog() ? "1" : "0"));

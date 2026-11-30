@@ -85,9 +85,16 @@ public class TouchInputHandler {
     private long mRdSecondDownAt;
     private float mRdSecondX, mRdSecondY;
     private boolean mRdSecondTapUsed;
+    private boolean mRdSecondMoved;
+
+    /** A second finger is down and hasn't moved: hold off pinch / camera / scroll until it does. */
+    private boolean rdSecondFingerPending() {
+        return mRdSecondId != -1 && !mRdSecondMoved;
+    }
 
     private void rdSecondFingerTap(MotionEvent e) {
         if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)) return;
+        float slop = android.view.ViewConfiguration.get(mActivity).getScaledTouchSlop() * 1.5f;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 mRdSecondId = -1;
@@ -97,26 +104,35 @@ public class TouchInputHandler {
                 if (e.getPointerCount() == 2 && !mSuppressCursorMovement) {
                     int i = e.getActionIndex();
                     mRdSecondId = e.getPointerId(i);
-                    mRdSecondDownAt = e.getEventTime();
+                    mRdSecondMoved = false;
                     mRdSecondX = e.getX(i);
                     mRdSecondY = e.getY(i);
                 } else mRdSecondId = -1;
                 break;
+            case MotionEvent.ACTION_MOVE:
+                if (mRdSecondId != -1 && !mRdSecondMoved) {
+                    int i = e.findPointerIndex(mRdSecondId);
+                    if (i >= 0) {
+                        float dx = e.getX(i) - mRdSecondX, dy = e.getY(i) - mRdSecondY;
+                        if (dx * dx + dy * dy > slop * slop) mRdSecondMoved = true; // it's a pinch / camera drag
+                    }
+                }
+                break;
             case MotionEvent.ACTION_POINTER_UP: {
                 int i = e.getActionIndex();
-                if (mRdSecondId != -1 && e.getPointerId(i) == mRdSecondId && e.getPointerCount() == 2) {
-                    float slop = android.view.ViewConfiguration.get(mActivity).getScaledTouchSlop() * 2f;
-                    float dx = e.getX(i) - mRdSecondX, dy = e.getY(i) - mRdSecondY;
-                    // Not if the two fingers turned into a pinch / camera drag / scroll.
-                    if (e.getEventTime() - mRdSecondDownAt < 300 && dx * dx + dy * dy < slop * slop
-                            && !mRdRotating && !mSuppressCursorMovement) {
-                        mInputStrategy.onTap(InputStub.BUTTON_RIGHT);
-                        mRdSecondTapUsed = true;
-                    }
+                // Second finger lifted without moving: right click, however long it was down and
+                // whatever the first finger did meanwhile.
+                if (rdSecondFingerPending() && e.getPointerId(i) == mRdSecondId && e.getPointerCount() == 2) {
+                    mInputStrategy.onTap(InputStub.BUTTON_RIGHT);
+                    mRdSecondTapUsed = true;
                 }
                 mRdSecondId = -1;
                 break;
             }
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                mRdSecondId = -1;
+                break;
         }
     }
 
@@ -453,6 +469,10 @@ public class TouchInputHandler {
                 }
             }
 
+            // RuneDroid: second-finger tap = right click (cursor mode). Runs before the detectors
+            // so they can tell a still second finger from a pinch.
+            rdSecondFingerTap(event);
+
             // Avoid short-circuit logic evaluation - ensure all gesture detectors see all events so
             // that they generate correct notifications.
             mScroller.onTouchEvent(event);
@@ -462,9 +482,6 @@ public class TouchInputHandler {
                 mZoomer.onTouchEvent(event);
             mTapDetector.onTouchEvent(event);
             mSwipePinchDetector.onTouchEvent(event);
-
-            // RuneDroid: second-finger tap = right click (cursor mode).
-            rdSecondFingerTap(event);
 
             // RuneDroid: a two-finger camera drag ends when either finger lifts.
             int rdAction = event.getActionMasked();
@@ -800,6 +817,9 @@ public class TouchInputHandler {
                 return onSwipe();
             }
 
+            if (pointerCount == 2 && rdSecondFingerPending())
+                return true; // maybe a right-click tap: no camera / scroll yet
+
             if (pointerCount == 2 && mSwipePinchDetector.isSwiping() && rdTwoFingerRotate) {
                 // RuneDroid: hold the middle button and move the mouse = rotate the OSRS camera.
                 LorieView lv = mActivity.getLorieView();
@@ -852,6 +872,8 @@ public class TouchInputHandler {
             if (rdPinchToWheel) {
                 // RuneDroid: pinch = scroll wheel = OSRS camera zoom; the Android view stays put.
                 mPinchTracking = false;
+                if (rdSecondFingerPending())
+                    return true; // second finger hasn't moved: may be a right-click tap, not a pinch
                 if (mSwipePinchDetector.isPinching()) {
                     // Spreading fingers = zoom in (wheel up), like maps/photos. Lightly smoothed so
                     // finger jitter doesn't produce uneven zoom steps.
@@ -1029,6 +1051,8 @@ public class TouchInputHandler {
 
             if (pointerCount == 1 && mRdInstantPressed)
                 return; // left button is already down (instant click); a long-press is just a hold
+            if (pointerCount == 2 && mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)
+                return; // cursor mode: a still second finger right-clicks when it lifts
 
             // RuneDroid: one-finger long-press opens the right-click menu, like the OSRS mobile app.
             boolean trackpad = mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy;

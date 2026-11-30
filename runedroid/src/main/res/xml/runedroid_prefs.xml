@@ -125,7 +125,7 @@
         <SwitchPreferenceCompat
             app:key="rd_keyboard_locked"
             app:title="Keep game keyboard open"
-            app:summary="Built-in keyboard only. Same as the 🔒 key on it. In split screen / floating windows the Android keyboard is used instead."
+            app:summary="Built-in keyboard only: it opens with the game and comes back after you hide it. In split screen / floating windows the Android keyboard is used instead."
             app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat

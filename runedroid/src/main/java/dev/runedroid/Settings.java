@@ -120,6 +120,30 @@ public final class Settings {
     /** Smallest game screen (in X pixels) RuneLite fits in: game area + sidebar. */
     static final int MIN_GAME_W = 1040, MIN_GAME_H = 560;
 
+    /** UI scale the running game was started with (may be lowered from the setting so RuneLite fits). */
+    public static volatile float runningUiScale = 0;
+
+    public float uiScaleValue() {
+        try { return Math.max(1f, Float.parseFloat(uiScale())); } catch (NumberFormatException e) { return 1f; }
+    }
+
+    /** Biggest UI scale that still lets RuneLite fit on a w×h screen (at full resolution). */
+    public static float maxUiScaleFor(int w, int h) {
+        float m = Math.min(w / (float) MIN_GAME_W, h / (float) MIN_GAME_H);
+        return Math.max(1f, (float) Math.floor(m * 4) / 4f); // in 0.25 steps
+    }
+
+    /** The UI scale to start the game with: the setting, lowered if the screen is too small for it. */
+    public float launchUiScale(int screenW, int screenH) {
+        String o = p.getString("forceOrientation", "landscape");
+        int big = Math.max(screenW, screenH), small = Math.min(screenW, screenH);
+        float max;
+        if ("landscape".equals(o) || "reverse landscape".equals(o)) max = maxUiScaleFor(big, small);
+        else if ("portrait".equals(o) || "reverse portrait".equals(o)) max = maxUiScaleFor(small, big);
+        else max = Math.min(maxUiScaleFor(big, small), maxUiScaleFor(small, big));
+        return Math.min(uiScaleValue(), max);
+    }
+
     /**
      * Picks the render resolution for the current window. The setting for the orientation is the
      * preferred one ("auto" = 50%); if that would make the game screen too small for RuneLite
@@ -131,7 +155,9 @@ public final class Settings {
         String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "auto") : p.getString(RENDER_SCALE, "200");
         int preferred;
         try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
-        int fit = Math.min(viewW * 100 / MIN_GAME_W, viewH * 100 / MIN_GAME_H);
+        // The UI scale makes RuneLite need that many more pixels.
+        float u = runningUiScale > 0 ? runningUiScale : uiScaleValue();
+        int fit = (int) Math.min(viewW * 100 / (MIN_GAME_W * u), viewH * 100 / (MIN_GAME_H * u));
         int scale = Math.max(100, Math.min(preferred, fit));
         String mode = scale == 100 ? "native" : "scaled";
         if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))

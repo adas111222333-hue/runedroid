@@ -401,7 +401,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             View kb = root.findViewWithTag("rd_builtin_kb");
             if (kb != null) root.removeView(kb);
             builtinKeyboardShown = false;
-            if (s.keyboardLocked()) s.setKeyboardLocked(false); // hiding it means you don't want it pinned
             setBottomInset(0);
             root.post(this::placeAll);
         }
