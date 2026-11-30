@@ -607,6 +607,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             if (down) latched.add(code); else latched.remove(code);
             a.getLorieView().sendKeyEvent(0, code, down);
             refreshLatchedViews();
+            View kb = root.findViewWithTag("rd_builtin_kb"); // capitals / symbols while Shift is held
+            if (kb != null) GameKeyboard.sync(kb, code, down);
         }
 
         void refreshLatchedViews() {

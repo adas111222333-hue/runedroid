@@ -106,6 +106,73 @@ final class OsrsStyle {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
+    /**
+     * A chunky 3D keycap: a darker body with the lighter top face sitting on it. The face
+     * sinks when pressed. Our own take on a themed mechanical keyboard.
+     */
+    static final class Keycap extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final float d;
+        private final int face, side;
+        private int onFace, onSide;
+        private boolean pressed, latched;
+
+        Keycap(float density, int face, int side) {
+            this.d = density;
+            this.face = face;
+            this.side = side;
+        }
+
+        void setPressed(boolean pressed) {
+            if (this.pressed != pressed) { this.pressed = pressed; invalidateSelf(); }
+        }
+
+        void setLatched(boolean on, int onFace, int onSide) {
+            this.latched = on;
+            this.onFace = onFace;
+            this.onSide = onSide;
+            invalidateSelf();
+        }
+
+        @Override
+        public void draw(@NonNull Canvas c) {
+            int f = latched ? onFace : face, s = latched ? onSide : side;
+            boolean down = pressed || latched;
+            r.set(getBounds());
+            r.inset(1.5f * d, 1.5f * d);
+            if (r.width() <= 0 || r.height() <= 0) return;
+            p.setShader(null);
+            p.setColor(0xFF120905); // gap / outline
+            c.drawRoundRect(r, 5 * d, 5 * d, p);
+            r.inset(d, d);
+            p.setColor(s); // keycap sides
+            c.drawRoundRect(r, 4.5f * d, 4.5f * d, p);
+            // the top face: inset from the sides, higher up when not pressed
+            float top = r.top + (down ? 2.5f : 1f) * d, bottom = r.bottom - (down ? 2f : 4.5f) * d;
+            r.set(r.left + 2.5f * d, top, r.right - 2.5f * d, bottom);
+            p.setShader(new LinearGradient(0, r.top, 0, r.bottom, lighten(f, down ? 0.06f : 0.16f), f, Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, 3.5f * d, 3.5f * d, p);
+            p.setShader(null);
+            p.setColor(lighten(f, 0.3f)); // a thin highlight along the top edge
+            p.setAlpha(down ? 60 : 140);
+            c.drawRect(r.left + 3 * d, r.top + 0.5f * d, r.right - 3 * d, r.top + 1.5f * d, p);
+            p.setAlpha(255);
+        }
+
+        private static int lighten(int c, float t) {
+            int a = c >>> 24, rr = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+            rr += (int) ((255 - rr) * t);
+            g += (int) ((255 - g) * t);
+            b += (int) ((255 - b) * t);
+            return (a << 24) | (rr << 16) | (g << 8) | b;
+        }
+
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter cf) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
     private static final class Color {
         static int alpha(int c) { return c >>> 24; }
     }

@@ -1,7 +1,6 @@
 package dev.runedroid;
 
 import android.annotation.SuppressLint;
-import android.graphics.drawable.InsetDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -47,17 +46,28 @@ public final class GameKeyboard {
 
     private GameKeyboard() {}
 
+    // Keycap colours: warm brown letters, dark chocolate modifiers, gold legends.
+    private static final int ALPHA_FACE = 0xFF8E5E45, ALPHA_SIDE = 0xFF5B3828;
+    private static final int MOD_FACE = 0xFF4A2C22, MOD_SIDE = 0xFF2A1812;
+    private static final int ON_FACE = 0xFFD9A23A, ON_SIDE = 0xFF86601E; // latched Shift / Fn
+    private static final int LEGEND = 0xFFFFD54A, LEGEND_ON = 0xFF2A1408;
+
+    /** What Shift turns each key into, so the keycaps show what you'll actually type. */
+    private static final String SHIFT_FROM = "1234567890-=,./'";
+    private static final String SHIFT_TO = "!@#$%^&*()_+<>?\"";
+
     /** Builds the keyboard; its height in px is returned through outHeight[0]. */
     public static LinearLayout build(MainActivity a, Settings s, Host host, int[] outHeight) {
         float density = a.getResources().getDisplayMetrics().density;
         boolean portrait = a.getResources().getDisplayMetrics().heightPixels > a.getResources().getDisplayMetrics().widthPixels;
-        int keyH = Math.round((portrait ? 46 : 34) * density);
-        int pad = Math.round(3 * density);
+        int keyH = Math.round((portrait ? 50 : 36) * density);
+        int pad = Math.round(4 * density);
+        boolean shift = host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
 
         LinearLayout kb = new LinearLayout(a);
         kb.setOrientation(LinearLayout.VERTICAL);
-        kb.setBackground(new OsrsStyle.Bevel(a, false)); // one stone panel, like a side panel
-        kb.setPadding(pad, pad, pad, pad);
+        kb.setBackground(new KeyboardCase(density));
+        kb.setPadding(pad, Math.round(6 * density), pad, pad);
         kb.setClickable(true); // touches on the keyboard background never reach the game
 
         for (String[] row : ROWS) {
@@ -66,23 +76,72 @@ public final class GameKeyboard {
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER);
             for (String name : row)
-                r.addView(key(a, host, name, keyH, density));
-            kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyH + pad));
+                r.addView(key(a, host, name, keyH, density, shift));
+            kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyH));
         }
-        outHeight[0] = ROWS.length * (keyH + pad) + 2 * pad;
+        outHeight[0] = ROWS.length * keyH + Math.round(6 * density) + pad;
         return kb;
     }
 
+    /** A modifier was latched or let go (from here or an on-screen button): update the keyboard. */
+    public static void sync(View kb, int keyCode, boolean down) {
+        if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT) relabel(kb, down);
+        paintSticky(kb, keyCode, down);
+    }
+
+    private static void paintSticky(View v, int keyCode, boolean down) {
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) paintSticky(g.getChildAt(i), keyCode, down);
+        } else if (Integer.valueOf(keyCode).equals(v.getTag())) {
+            paintLatched(v, down);
+        }
+    }
+
+    /** Shift was latched or let go: switch the keycaps between a/A, 1/!, ,/< and so on. */
+    public static void relabel(View kb, boolean shift) {
+        if (kb instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) kb;
+            for (int i = 0; i < g.getChildCount(); i++) relabel(g.getChildAt(i), shift);
+        } else if (kb instanceof TextView && kb.getTag(R.id.rd_key_name) instanceof String) {
+            String name = (String) kb.getTag(R.id.rd_key_name);
+            TextView t = (TextView) kb;
+            setLegend(t, legend(name, shift), t.getLayoutParams().height);
+        }
+    }
+
+    private static String legend(String name, boolean shift) {
+        String label = Keys.label(name);
+        if (label.length() != 1) return label;
+        char c = label.charAt(0);
+        if (Character.isLetter(c)) return shift ? label.toUpperCase() : label.toLowerCase();
+        int i = SHIFT_FROM.indexOf(c);
+        return shift && i >= 0 ? String.valueOf(SHIFT_TO.charAt(i)) : label;
+    }
+
+    private static boolean isModifier(String name) {
+        switch (name) {
+            case "Shift": case "Fn": case "Tab": case "Backspace": case "Enter": case "Space":
+            case "Up": case "Down": case "Left": case "Right":
+                return true;
+        }
+        return false;
+    }
+
     @SuppressLint("ClickableViewAccessibility")
-    private static TextView key(MainActivity a, Host host, String name, int keyH, float density) {
+    private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
-        OsrsStyle.text(k, OsrsStyle.ORANGE);
         k.setSingleLine(true);
-        OsrsStyle.Bevel bg = new OsrsStyle.Bevel(a, false);
-        k.setTag(R.id.rd_key_shape, bg);
-        int m = Math.round(1.5f * density);
-        k.setBackground(new InsetDrawable(bg, m, m, m, m));
+        k.setIncludeFontPadding(false);
+        k.setTypeface(boldPixel(a));
+        k.setTextColor(LEGEND);
+        k.setShadowLayer(0.01f, 1.5f * density, 1.5f * density, 0xFF1A0C05);
+        boolean mod = isModifier(name);
+        OsrsStyle.Keycap cap = new OsrsStyle.Keycap(density, mod ? MOD_FACE : ALPHA_FACE, mod ? MOD_SIDE : ALPHA_SIDE);
+        k.setTag(R.id.rd_key_shape, cap);
+        k.setBackground(cap);
+        liftLegend(k, false, density);
 
         float weight = 1f;
         switch (name) {
@@ -99,7 +158,7 @@ public final class GameKeyboard {
         }
         if (name.equals("Fn")) {
             k.setText("Fn");
-            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.3f);
+            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.34f);
             paintLatched(k, fnMode);
             k.setOnClickListener(v -> {
                 fnMode = !fnMode;
@@ -111,10 +170,10 @@ public final class GameKeyboard {
         final int keyCode = Keys.code(name);
         if (keyCode < 0) return k;
         String label = Keys.label(name);
-        k.setText(label.length() == 1 ? label.toLowerCase() : label);
-        // Words (Enter, Tab, F10) get smaller text so they fit on narrow phone keys.
-        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (label.length() > 1 ? 0.3f : 0.42f));
+        if (label.length() == 1) k.setTag(R.id.rd_key_name, name); // changes with Shift
+        setLegend(k, legend(name, shift), keyH);
         if (Keys.isSticky(keyCode)) {
+            k.setTag(keyCode); // so the ⇧ on-screen button can light this key up too
             paintLatched(k, host.isLatched(keyCode));
             k.setOnClickListener(v -> {
                 host.toggleLatch(keyCode);
@@ -125,14 +184,14 @@ public final class GameKeyboard {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         a.getLorieView().sendKeyEvent(0, keyCode, true);
-                        shape(v).set(OsrsStyle.STONE_PRESSED, true);
-                        ((TextView) v).setTextColor(OsrsStyle.YELLOW);
+                        shape(v).setPressed(true);
+                        liftLegend((TextView) v, true, density);
                         return true;
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         a.getLorieView().sendKeyEvent(0, keyCode, false);
-                        shape(v).set(OsrsStyle.STONE, false);
-                        ((TextView) v).setTextColor(OsrsStyle.ORANGE);
+                        shape(v).setPressed(false);
+                        liftLegend((TextView) v, false, density);
                         return true;
                 }
                 return true;
@@ -141,12 +200,71 @@ public final class GameKeyboard {
         return k;
     }
 
-    private static OsrsStyle.Bevel shape(View k) {
-        return (OsrsStyle.Bevel) k.getTag(R.id.rd_key_shape);
+    /**
+     * Letters and numbers big in the pixel font; words (Enter, F10) smaller so they fit;
+     * symbols (, . ' ^ * @) in a bold plain font, since they're tiny in the pixel one.
+     */
+    private static void setLegend(TextView k, String text, int keyH) {
+        k.setText(text);
+        boolean word = text.length() > 1;
+        boolean alnum = !word && Character.isLetterOrDigit(text.charAt(0));
+        boolean arrow = "▲▼◀▶⌫⇧".contains(text);
+        k.setTypeface(word || alnum ? boldPixel(k.getContext()) : android.graphics.Typeface.DEFAULT_BOLD);
+        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (word ? 0.32f : alnum ? 0.5f : arrow ? 0.36f : 0.48f));
+    }
+
+    /** Keeps the legend centred on the keycap's top, which sinks when pressed. */
+    private static void liftLegend(TextView k, boolean pressed, float density) {
+        int down = Math.round((pressed ? 1f : -1.5f) * density);
+        k.setPadding(0, Math.max(0, down), 0, Math.max(0, -down) + Math.round(2 * density));
+    }
+
+    private static android.graphics.Typeface bold;
+
+    private static android.graphics.Typeface boldPixel(android.content.Context a) {
+        if (bold == null) {
+            android.graphics.Typeface base = OsrsStyle.font(a);
+            bold = android.os.Build.VERSION.SDK_INT >= 28
+                    ? android.graphics.Typeface.create(base, 700, false)
+                    : android.graphics.Typeface.create(base, android.graphics.Typeface.BOLD);
+        }
+        return bold;
+    }
+
+    private static OsrsStyle.Keycap shape(View k) {
+        return (OsrsStyle.Keycap) k.getTag(R.id.rd_key_shape);
     }
 
     static void paintLatched(View k, boolean on) {
-        shape(k).set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, on);
-        ((TextView) k).setTextColor(on ? OsrsStyle.YELLOW : OsrsStyle.ORANGE);
+        OsrsStyle.Keycap cap = shape(k);
+        if (cap == null) return;
+        cap.setLatched(on, ON_FACE, ON_SIDE);
+        TextView t = (TextView) k;
+        t.setTextColor(on ? LEGEND_ON : LEGEND);
+        float d = k.getResources().getDisplayMetrics().density;
+        t.setShadowLayer(0.01f, on ? 0 : 1.5f * d, on ? 0 : 1.5f * d, on ? 0 : 0xFF1A0C05);
+    }
+
+    /** The keyboard's body: dark brown with a lighter lip along the top edge. */
+    private static final class KeyboardCase extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint p = new android.graphics.Paint();
+        private final float d;
+
+        KeyboardCase(float density) { d = density; }
+
+        @Override
+        public void draw(android.graphics.Canvas c) {
+            android.graphics.Rect b = getBounds();
+            p.setColor(0xFF24160F);
+            c.drawRect(b, p);
+            p.setColor(0xFF5A3A2A);
+            c.drawRect(b.left, b.top, b.right, b.top + 2 * d, p);
+            p.setColor(0xFF0E0805);
+            c.drawRect(b.left, b.top + 2 * d, b.right, b.top + 3 * d, p);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+        @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
     }
 }

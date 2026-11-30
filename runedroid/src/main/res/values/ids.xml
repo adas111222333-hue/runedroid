@@ -4,4 +4,5 @@
     <item name="rd_overlay_default" type="id" />
     <item name="rd_key_code" type="id" />
     <item name="rd_key_shape" type="id" />
+    <item name="rd_key_name" type="id" />
 </resources>
