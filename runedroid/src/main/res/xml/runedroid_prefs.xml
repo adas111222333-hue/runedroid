@@ -35,6 +35,42 @@
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
+            app:key="rd_two_finger_rotate"
+            app:title="Two-finger drag = rotate camera"
+            app:summary="Off = two-finger drag scrolls instead"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_pinch_zoom"
+            app:title="Pinch = zoom the game camera"
+            app:summary="Off = pinch zooms the screen image instead"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_pinch_invert"
+            app:title="Invert pinch zoom"
+            app:dependency="rd_pinch_zoom"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_shift"
+            app:title="Shift button ⇧"
+            app:summary="Tap to hold Shift down (shift-click drop), tap again to let go"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_keybar"
+            app:title="Quick-key bar"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="rd_keybar_keys"
+            app:title="Quick-key bar keys"
+            app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace"
+            app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
+            app:dependency="rd_show_keybar"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
             app:key="rd_show_camera"
             app:title="Camera button 🎥"
             app:summary="Hold = middle mouse button. Drag your thumb off it to rotate the camera."

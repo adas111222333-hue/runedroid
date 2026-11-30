@@ -14,6 +14,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -24,12 +25,17 @@ import com.termux.x11.input.InputStub;
 import com.termux.x11.input.TapGestureDetector;
 import com.termux.x11.input.TouchInputHandler;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * On-screen buttons drawn over the game window (Termux:X11's MainActivity):
  *
  *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = menu
  *   ⌨     keyboard        tap = show/hide the soft keyboard
  *   R     right click     tap to arm: the next tap on the game is a right click
+ *   ⇧     shift           tap to latch Shift (shift-click drop), tap again to release
+ *   key bar               collapsible strip of keys chosen in settings (Esc, Space, 1-5, F-keys…)
  *   (long-press on the game itself can also right-click, see settings)
  *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera,
  *                         or keep holding it and move another finger anywhere on screen
@@ -40,10 +46,23 @@ import com.termux.x11.input.TouchInputHandler;
 public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     private static final String TAG = "runedroid_overlay";
 
+    /** Modifier keys currently latched down by the ⇧ button or the key bar. */
+    static final Set<Integer> latched = new HashSet<>();
+
     @Override
     public void onActivityResumed(Activity activity) {
         if (activity instanceof MainActivity)
             new Overlay((MainActivity) activity).attach();
+    }
+
+    @Override
+    public void onActivityPaused(Activity activity) {
+        // Never leave Shift/Ctrl stuck down in the game while we're not looking.
+        if (activity instanceof MainActivity) {
+            for (int code : latched)
+                ((MainActivity) activity).getLorieView().sendKeyEvent(0, code, false);
+            latched.clear();
+        }
     }
 
     private static final class Overlay {
@@ -52,7 +71,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         final SharedPreferences p;
         final float density;
         FrameLayout root;
-        TextView modeBtn, kbdBtn, camBtn, rightBtn;
+        TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn;
+        LinearLayout keybar;
         FrameLayout dpad;
         TextView doneChip;
         boolean editing;
@@ -80,6 +100,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TapGestureDetector.longPressTimeoutOverride = s.longPressMs();
             TouchInputHandler.rdNextTapRight = false;
             TouchInputHandler.rdOnNextTapRightUsed = null;
+            TouchInputHandler.rdPinchToWheel = s.pinchZoom();
+            TouchInputHandler.rdPinchInvert = s.pinchInvert();
+            TouchInputHandler.rdTwoFingerRotate = s.twoFingerRotate();
+            TouchInputHandler.rdCameraFactor = cameraFactor();
 
             int size = dp(s.buttonSize());
 
@@ -105,6 +129,20 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(rightBtn, "right", 0.03f, 0.39f);
             }
 
+            if (s.showShift()) {
+                shiftBtn = button("\u21E7", size); // ⇧
+                shiftBtn.setTag(R.id.rd_key_code, KeyEvent.KEYCODE_SHIFT_LEFT);
+                shiftBtn.setOnClickListener(v -> {
+                    if (!editing) toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+                });
+                add(shiftBtn, "shift", 0.03f, 0.56f);
+            }
+
+            if (s.showKeybar()) {
+                keybar = buildKeybar(size);
+                add(keybar, "keybar", 0.5f, 0.0f);
+            }
+
             if (s.showCameraButton()) {
                 camBtn = button("🎥", size); // 🎥
                 setupCamera(camBtn);
@@ -115,6 +153,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 dpad = buildDpad(size);
                 add(dpad, "dpad", 0.16f, 0.45f);
             }
+
+            refreshLatchedViews();
 
             // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
             // whichever touch mode is active. Otherwise the overlay lets touches through to the game.
@@ -146,6 +186,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     // Portrait needs more pixels than landscape for RuneLite to fit, so each
                     // orientation has its own render resolution.
                     if (r - l > 0) s.applyRenderScaleFor(b - t > r - l);
+                    TouchInputHandler.rdCameraFactor = cameraFactor();
                 }
             });
             root.post(this::placeAll);
@@ -254,6 +295,102 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             pad.addView(b);
         }
 
+        // ------------------------------------------------------------------ keys
+
+        /** Tap = latch / unlatch a modifier, like holding it on a keyboard. One tap, one key state. */
+        void toggleLatch(int code) {
+            boolean down = !latched.contains(code);
+            if (down) latched.add(code); else latched.remove(code);
+            a.getLorieView().sendKeyEvent(0, code, down);
+            refreshLatchedViews();
+        }
+
+        void refreshLatchedViews() {
+            for (int i = 0; i < root.getChildCount(); i++)
+                refreshLatched(root.getChildAt(i));
+        }
+
+        void refreshLatched(View v) {
+            Object code = v.getTag(R.id.rd_key_code);
+            if (code instanceof Integer && Keys.isSticky((Integer) code)) {
+                boolean on = latched.contains(code);
+                GradientDrawable bg = (GradientDrawable) v.getBackground();
+                bg.setColor(on ? 0xEEFFB300 : 0xCC202020);
+                ((TextView) v).setTextColor(on ? 0xFF000000 : 0xFFFFFFFF);
+                v.setAlpha(on ? 1f : s.buttonOpacity() / 100f);
+            }
+            if (v instanceof ViewGroup)
+                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++)
+                    refreshLatched(((ViewGroup) v).getChildAt(i));
+        }
+
+        /** Collapsible strip of keys picked in settings. Each tap sends exactly that key. */
+        LinearLayout buildKeybar(int size) {
+            int h = Math.round(size * 0.8f);
+            LinearLayout bar = new LinearLayout(a);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h));
+
+            TextView handle = keyView(s.keybarCollapsed() ? "\u2328 \u25B8" : "\u25C2", h); // ⌨ ▸ / ◂
+            handle.setOnClickListener(v -> {
+                if (editing) return;
+                s.setKeybarCollapsed(!s.keybarCollapsed());
+                attach();
+            });
+            bar.addView(handle);
+            if (s.keybarCollapsed())
+                return bar;
+
+            for (String name : s.keybarKeys().split(",")) {
+                if (name.trim().isEmpty()) continue;
+                int code = Keys.code(name);
+                if (code < 0) continue; // unknown names are skipped (settings explains the format)
+                TextView k = keyView(Keys.label(name), h);
+                k.setTag(R.id.rd_key_code, code);
+                if (Keys.isSticky(code)) {
+                    k.setOnClickListener(v -> { if (!editing) toggleLatch(code); });
+                } else {
+                    k.setOnTouchListener((v, e) -> {
+                        if (editing) return false;
+                        switch (e.getActionMasked()) {
+                            case MotionEvent.ACTION_DOWN:
+                                a.getLorieView().sendKeyEvent(0, code, true);
+                                v.setAlpha(1f);
+                                return true;
+                            case MotionEvent.ACTION_UP:
+                            case MotionEvent.ACTION_CANCEL:
+                                a.getLorieView().sendKeyEvent(0, code, false);
+                                v.setAlpha(s.buttonOpacity() / 100f);
+                                return true;
+                        }
+                        return true;
+                    });
+                }
+                bar.addView(k);
+            }
+            return bar;
+        }
+
+        TextView keyView(String label, int h) {
+            TextView k = new TextView(a);
+            k.setText(label);
+            k.setGravity(Gravity.CENTER);
+            k.setTextColor(0xFFFFFFFF);
+            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.38f);
+            k.setMinWidth(h);
+            k.setPadding(dp(8), 0, dp(8), 0);
+            k.setAlpha(s.buttonOpacity() / 100f);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(dp(8));
+            bg.setColor(0xCC202020);
+            bg.setStroke(dp(1), 0x88FFFFFF);
+            k.setBackground(bg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, h);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            k.setLayoutParams(lp);
+            return k;
+        }
+
         /** R button: armed = the next tap on the game is a right click (one-shot). */
         void setRightArmed(boolean armed) {
             TouchInputHandler.rdNextTapRight = armed;
@@ -340,6 +477,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 View v = root.getChildAt(i);
                 if (v.getTag(R.id.rd_overlay_id) == null) continue;
                 v.setAlpha(1f);
+                if (v instanceof ViewGroup) disarmChildren((ViewGroup) v); // let drags reach the group
                 final float[] off = new float[2];
                 v.setOnTouchListener((view, e) -> {
                     switch (e.getActionMasked()) {
@@ -357,7 +495,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     }
                     return true;
                 });
-                // The arrow keys sit inside the pad; while editing they pass touches up to it.
+            }
+        }
+
+        void disarmChildren(ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                c.setOnTouchListener(null);
+                c.setOnClickListener(null);
+                c.setClickable(false);
+                c.setLongClickable(false);
+                if (c instanceof ViewGroup) disarmChildren((ViewGroup) c);
             }
         }
 
@@ -382,7 +530,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 float[] def = (float[]) v.getTag(R.id.rd_overlay_default);
                 float fx = p.getFloat("rd_pos_" + id + "_x", def[0]);
                 float fy = p.getFloat("rd_pos_" + id + "_y", def[1]);
-                int w = v.getLayoutParams().width, h = v.getLayoutParams().height;
+                int w = v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width;
+                int h = v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height;
                 v.setX(clamp(fx * (root.getWidth() - w), 0, Math.max(0, root.getWidth() - w)));
                 v.setY(clamp(fy * (root.getHeight() - h), 0, Math.max(0, root.getHeight() - h)));
             }
@@ -403,7 +552,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     @Override public void onActivityCreated(Activity a, Bundle b) {}
     @Override public void onActivityStarted(Activity a) {}
-    @Override public void onActivityPaused(Activity a) {}
     @Override public void onActivityStopped(Activity a) {}
     @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
     @Override public void onActivityDestroyed(Activity a) {}

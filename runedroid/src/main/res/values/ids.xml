@@ -2,4 +2,5 @@
 <resources>
     <item name="rd_overlay_id" type="id" />
     <item name="rd_overlay_default" type="id" />
+    <item name="rd_key_code" type="id" />
 </resources>

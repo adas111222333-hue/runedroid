@@ -17,6 +17,14 @@ public final class Settings {
     public static final String LONGPRESS_RIGHT = "rd_longpress_right";
     public static final String LONGPRESS_MS = "rd_longpress_ms";
     public static final String SHOW_RIGHT_BUTTON = "rd_show_right_button";
+    public static final String SHOW_SHIFT = "rd_show_shift";
+    public static final String PINCH_ZOOM = "rd_pinch_zoom";
+    public static final String PINCH_INVERT = "rd_pinch_invert";
+    public static final String TWO_FINGER_ROTATE = "rd_two_finger_rotate";
+    public static final String SHOW_KEYBAR = "rd_show_keybar";
+    public static final String KEYBAR_KEYS = "rd_keybar_keys";
+    public static final String KEYBAR_COLLAPSED = "rd_keybar_collapsed";
+    public static final String DEFAULT_KEYBAR = "Esc, Space, 1, 2, 3, 4, 5, Ctrl";
     public static final String RENDERER = "rd_renderer";
     public static final String PRESENT = "rd_present";
     public static final String RENDER_SCALE = "rd_render_scale";
@@ -58,6 +66,17 @@ public final class Settings {
     }
     public int longPressMs() { return p.getInt(LONGPRESS_MS, 450); }
     public boolean showRightButton() { return p.getBoolean(SHOW_RIGHT_BUTTON, true); }
+    public boolean showShift() { return p.getBoolean(SHOW_SHIFT, true); }
+    public boolean pinchZoom() { return p.getBoolean(PINCH_ZOOM, true); }
+    public boolean pinchInvert() { return p.getBoolean(PINCH_INVERT, false); }
+    public boolean twoFingerRotate() { return p.getBoolean(TWO_FINGER_ROTATE, true); }
+    public boolean showKeybar() { return p.getBoolean(SHOW_KEYBAR, true); }
+    public String keybarKeys() {
+        String k = p.getString(KEYBAR_KEYS, DEFAULT_KEYBAR).trim();
+        return k.isEmpty() ? DEFAULT_KEYBAR : k;
+    }
+    public boolean keybarCollapsed() { return p.getBoolean(KEYBAR_COLLAPSED, false); }
+    public void setKeybarCollapsed(boolean c) { p.edit().putBoolean(KEYBAR_COLLAPSED, c).apply(); }
     public String renderer() { return p.getString(RENDERER, "gpu"); }
     public String present() { return p.getString(PRESENT, "compat"); }
     public String uiScale() { return p.getString(UI_SCALE, "1"); }

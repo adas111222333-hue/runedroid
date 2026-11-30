@@ -66,6 +66,21 @@ public class TouchInputHandler {
     public static volatile Runnable rdOnNextTapRightUsed = null;
     /** Set after a long-press right click until the finger lifts, so the rest of that touch does nothing. */
     private boolean mRdSwallowUntilUp;
+    /** Pinch = mouse wheel (game zoom) instead of zooming the Android view. */
+    public static volatile boolean rdPinchToWheel = false;
+    public static volatile boolean rdPinchInvert = false;
+    /** Two-finger drag = middle-button drag (camera rotation) instead of scrolling. */
+    public static volatile boolean rdTwoFingerRotate = false;
+    /** Finger pixels → X pixels multiplier for camera rotation (render scale × user speed). */
+    public static volatile float rdCameraFactor = 1f;
+    private boolean mRdRotating;
+
+    private void rdEndRotate() {
+        if (mRdRotating) {
+            mRdRotating = false;
+            mActivity.getLorieView().sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+        }
+    }
 
     private static final float EPSILON = 0.001f;
 
@@ -391,6 +406,11 @@ public class TouchInputHandler {
                 mZoomer.onTouchEvent(event);
             mTapDetector.onTouchEvent(event);
             mSwipePinchDetector.onTouchEvent(event);
+
+            // RuneDroid: a two-finger camera drag ends when either finger lifts.
+            int rdAction = event.getActionMasked();
+            if (rdAction == MotionEvent.ACTION_POINTER_UP || rdAction == MotionEvent.ACTION_UP || rdAction == MotionEvent.ACTION_CANCEL)
+                rdEndRotate();
 
             // For hardware touchpad in DeX (captured mode), handle physical click buttons
             if ((event.getSource() & InputDevice.SOURCE_TOUCHPAD) == InputDevice.SOURCE_TOUCHPAD) {
@@ -721,6 +741,18 @@ public class TouchInputHandler {
                 return onSwipe();
             }
 
+            if (pointerCount == 2 && mSwipePinchDetector.isSwiping() && rdTwoFingerRotate) {
+                // RuneDroid: hold the middle button and move the mouse = rotate the OSRS camera.
+                LorieView lv = mActivity.getLorieView();
+                if (!mRdRotating) {
+                    lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+                    mRdRotating = true;
+                }
+                lv.sendMouseEvent(-distanceX * rdCameraFactor, -distanceY * rdCameraFactor, InputStub.BUTTON_UNDEFINED, false, true);
+                mSuppressCursorMovement = true;
+                return true;
+            }
+
             if (pointerCount == 2 && mSwipePinchDetector.isSwiping()) {
                 mInputStrategy.onScroll(distanceX, distanceY);
 
@@ -758,6 +790,17 @@ public class TouchInputHandler {
          */
         @Override
         public boolean onScale(ScaleGestureDetector detector) {
+            if (rdPinchToWheel) {
+                // RuneDroid: pinch = scroll wheel = OSRS camera zoom; the Android view stays put.
+                mPinchTracking = false;
+                if (mSwipePinchDetector.isPinching()) {
+                    float d = detector.getCurrentSpan() - detector.getPreviousSpan();
+                    mInputStrategy.onScroll(0, rdPinchInvert ? -d : d);
+                    mSuppressCursorMovement = true;
+                }
+                return true;
+            }
+
             if (!mSwipePinchDetector.isPinching()) {
                 mPinchTracking = false;
                 return false;
