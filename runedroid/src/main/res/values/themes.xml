@@ -28,6 +28,12 @@
         <item name="android:progressBarStyleHorizontal">@style/RD.Progress</item>
     </style>
 
+    <!-- Main screen: its own big title panel, so no second title bar above it. -->
+    <style name="RuneDroidTheme.NoTitle">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
     <style name="RD.Text" parent="Widget.AppCompat.TextView">
         <item name="android:shadowColor">#FF000000</item>
         <item name="android:shadowDx">1.5</item>
