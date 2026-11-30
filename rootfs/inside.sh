@@ -4,7 +4,7 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 RUNTIME=(
-  openjdk-21-jre ca-certificates ca-certificates-java curl procps
+  openjdk-21-jre ca-certificates ca-certificates-java curl procps netbase
   xkb-data fontconfig fonts-dejavu-core
   libxtst6 libxi6 libxrender1 libxext6 libxrandr2 libxxf86vm1 libxfixes3
   libx11-xcb1 libxcb-dri3-0 libxcb-present0 libxcb-sync1 libxcb-xfixes0
@@ -79,7 +79,8 @@ rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/info/* 
 rm -rf /usr/local/lib/python3*/dist-packages/meson* /usr/local/bin/meson
 
 # ---------------------------------------------------------------- sanity check
-missing=$(find /opt/mesa -name '*.so*' -type f -exec ldd {} \; 2>/dev/null | grep 'not found' | sort -u || true)
+# Mesa's own libs live in /opt/mesa/lib, which start-runelite.sh puts on LD_LIBRARY_PATH.
+missing=$(find /opt/mesa -name '*.so*' -type f -exec env LD_LIBRARY_PATH=/opt/mesa/lib ldd {} \; 2>/dev/null | grep 'not found' | sort -u || true)
 if [ -n "$missing" ]; then
   echo "!! Mesa lost runtime libraries during cleanup:"; echo "$missing"; exit 1
 fi
