@@ -44,12 +44,8 @@ public class SettingsActivity extends AppCompatActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.runedroid_prefs, rootKey);
 
-            Preference renderScale = findPreference(Settings.RENDER_SCALE);
-            if (renderScale != null)
-                renderScale.setOnPreferenceChangeListener((pref, value) -> {
-                    Settings.applyRenderScale(pref.getSharedPreferences(), (String) value);
-                    return true;
-                });
+            // Applied by the game window for whichever orientation it's in when you go back.
+
 
             Preference url = findPreference(Settings.ROOTFS_URL);
             if (url != null)

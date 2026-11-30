@@ -105,11 +105,19 @@
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_render_scale"
-            app:title="Render resolution"
+            app:title="Render resolution (landscape)"
             app:defaultValue="200"
             app:entries="@array/rd_render_scale_entries"
             app:entryValues="@array/rd_render_scale_values"
             app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_render_scale_portrait"
+            app:title="Render resolution (portrait)"
+            app:summary="%s – RuneLite needs a wide screen, so portrait defaults to native"
+            app:defaultValue="100"
+            app:entries="@array/rd_render_scale_entries"
+            app:entryValues="@array/rd_render_scale_values"
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_ui_scale"

@@ -50,6 +50,8 @@ fi
 if command -v glxinfo >/dev/null; then
   timeout 15 glxinfo -B 2>&1 \
     | grep -iE "OpenGL renderer|core profile version|OpenGL version|error|fail|MESA" | head -12 | sed 's/^/   gl: /'
+  # How many window configs GLX offers (0 here = RuneLite's "unable to find a fb config").
+  timeout 15 glxinfo 2>/dev/null | grep -iE "GLX Visuals|GLXFBConfigs" | sed 's/^/   gl: /'
 fi
 echo "== end GPU check"
 
@@ -61,6 +63,11 @@ if command -v matchbox-window-manager >/dev/null; then
 else
   echo "!! No window manager in this environment (Update environment to get one) - window won't auto-maximize"
 fi
+
+# Java needs to know the window manager doesn't reparent windows (matchbox doesn't); without it
+# RuneLite's GPU plugin can fail with "unable to find a fb config" and the canvas can stay
+# at its old size after the window is maximized.
+export _JAVA_AWT_WM_NONREPARENTING=1
 
 # Applies to the launcher JVM and the client JVM it may start.
 export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"

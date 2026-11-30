@@ -20,6 +20,7 @@ public final class Settings {
     public static final String RENDERER = "rd_renderer";
     public static final String PRESENT = "rd_present";
     public static final String RENDER_SCALE = "rd_render_scale";
+    public static final String RENDER_SCALE_PORTRAIT = "rd_render_scale_portrait";
     public static final String UI_SCALE = "rd_ui_scale";
     public static final String HEAP = "rd_heap";
     public static final String ROOTFS_URL = "rd_rootfs_url";
@@ -69,6 +70,16 @@ public final class Settings {
     public String rootfsUrl() {
         String url = p.getString(ROOTFS_URL, "").trim();
         return url.isEmpty() ? BuildConfig.DEFAULT_ROOTFS_URL : url;
+    }
+
+    /** Picks the landscape or portrait render resolution and applies it if it changed. */
+    public void applyRenderScaleFor(boolean portrait) {
+        String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "100") : p.getString(RENDER_SCALE, "200");
+        int scale;
+        try { scale = Integer.parseInt(v); } catch (NumberFormatException e) { scale = portrait ? 100 : 200; }
+        String mode = scale == 100 ? "native" : "scaled";
+        if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))
+            applyRenderScale(p, v);
     }
 
     /**

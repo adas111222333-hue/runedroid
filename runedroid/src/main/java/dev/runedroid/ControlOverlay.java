@@ -141,7 +141,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             });
 
             root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-                if (r - l != or - ol || b - t != ob - ot) placeAll();
+                if (r - l != or - ol || b - t != ob - ot) {
+                    placeAll();
+                    // Portrait needs more pixels than landscape for RuneLite to fit, so each
+                    // orientation has its own render resolution.
+                    if (r - l > 0) s.applyRenderScaleFor(b - t > r - l);
+                }
             });
             root.post(this::placeAll);
         }
