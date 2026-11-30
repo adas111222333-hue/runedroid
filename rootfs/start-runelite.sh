@@ -40,20 +40,28 @@ else
 fi
 
 # Quick look at what the GPU stack actually gives us – the first thing to check when the
-# GPU plugin won't turn on or it's slow.
-echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat})"
-ls -l /dev/kgsl-3d0 2>&1 | sed 's/^/   /'
-if [ $use_gpu = 1 ] && command -v vulkaninfo >/dev/null; then
-  timeout 15 vulkaninfo --summary 2>&1 \
-    | grep -iE "deviceName|driverName|driverInfo|apiVersion|error|ERROR|fail" | head -12 | sed 's/^/   vk: /'
-fi
-if command -v glxinfo >/dev/null; then
-  timeout 15 glxinfo -B 2>&1 \
-    | grep -iE "OpenGL renderer|core profile version|OpenGL version|error|fail|MESA" | head -12 | sed 's/^/   gl: /'
-  # How many window configs GLX offers (0 here = RuneLite's "unable to find a fb config").
-  timeout 15 glxinfo 2>/dev/null | grep -iE "GLX Visuals|GLXFBConfigs" | sed 's/^/   gl: /'
-fi
-echo "== end GPU check"
+# GPU plugin won't turn on or it's slow. Also saved to /tmp so the app's "Share log" can put it first.
+gpu_check() {
+  echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat}, use_gpu=$use_gpu)"
+  ls -l /dev/kgsl-3d0 2>&1 | sed 's/^/   /'
+  echo "   mesa: $(ls /opt/mesa/lib/libgallium-* 2>/dev/null | head -1)"
+  if [ $use_gpu = 1 ] && command -v vulkaninfo >/dev/null; then
+    timeout 20 vulkaninfo --summary 2>&1 \
+      | grep -iE "deviceName|driverName|driverInfo|apiVersion|error|fail" | head -12 | sed 's/^/   vk: /'
+  fi
+  if command -v glxinfo >/dev/null; then
+    # With the settings the game uses (zink when GPU is on). LIBGL_DEBUG shows why DRI3 fails.
+    LIBGL_DEBUG=verbose timeout 20 glxinfo 2>&1 \
+      | grep -iE "OpenGL renderer|core profile version|OpenGL version|GLX Visuals|GLXFBConfigs|error|fail|DRI3|libGL|MESA|zink|kopper" \
+      | sort | uniq -c | sort -rn | head -25 | sed 's/^/   gl: /'
+    # Same thing with plain CPU rendering: tells us whether X/GLX itself is fine.
+    env -u MESA_LOADER_DRIVER_OVERRIDE -u GALLIUM_DRIVER -u LD_LIBRARY_PATH -u LIBGL_DRIVERS_PATH \
+        -u __GLX_VENDOR_LIBRARY_NAME LIBGL_ALWAYS_SOFTWARE=1 timeout 20 glxinfo 2>&1 \
+      | grep -iE "OpenGL renderer|GLX Visuals|GLXFBConfigs|error" | head -5 | sed 's/^/   cpu-gl: /'
+  fi
+  echo "== end GPU check"
+}
+gpu_check 2>&1 | tee /tmp/runedroid-gpu-check.txt
 
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.

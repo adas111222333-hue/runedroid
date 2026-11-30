@@ -146,16 +146,29 @@ public class LauncherActivity extends AppCompatActivity {
         }
     }
 
+    /** Shares one file: GPU check first, then the session log, so nothing important gets cut off. */
     private void shareLog() {
-        String text = tail(paths.sessionLog(), 200_000);
-        if (text.isEmpty()) {
+        String gpu = tail(new File(paths.tmp, "runedroid-gpu-check.txt"), 20_000);
+        String log = tail(paths.sessionLog(), 2_000_000);
+        if (log.isEmpty() && gpu.isEmpty()) {
             new AlertDialog.Builder(this).setMessage(R.string.rd_no_log).setPositiveButton(android.R.string.ok, null).show();
             return;
         }
+        File out = new File(paths.logs, "runedroid-log.txt");
+        try {
+            RootfsInstaller.writeText(out, "RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
+                    + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n"
+                    + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log);
+        } catch (java.io.IOException e) {
+            new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(this, "dev.runedroid.files", out);
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, "RuneDroid log")
-                .putExtra(Intent.EXTRA_TEXT, text);
+                .putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(send, getString(R.string.rd_share_log)));
     }
 
