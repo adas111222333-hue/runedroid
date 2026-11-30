@@ -209,6 +209,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (r - l != or - ol || b - t != ob - ot) {
+                    // Rotated / resized: the keyboard is rebuilt for the new shape (each orientation
+                    // has its own size and spot), then everything is placed around it.
+                    boolean turned = (r - l > b - t) != (or - ol > ob - ot) || r - l != or - ol;
+                    if (turned && builtinKeyboardShown && builtinWasActive && !a.isInPictureInPictureMode())
+                        root.post(this::showBuiltinKeyboard);
                     placeAll();
                     // Portrait needs more pixels than landscape for RuneLite to fit, so each
                     // orientation has its own render resolution.
@@ -565,7 +570,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             kb.setTag("rd_builtin_kb");
             root.addView(kb); // carries its own layout params (docked band, or floating spot)
             builtinKeyboardShown = true;
-            setBottomInset(h[0]); // the game shrinks to sit above the keyboard
+            setBottomInset(h[0]); // the game shrinks to sit above the keyboard (not when floating)
+            if (!p.getBoolean("rd_kb_fn_tip", false)) {
+                p.edit().putBoolean("rd_kb_fn_tip", true).apply();
+                Toast.makeText(a, R.string.rd_kb_fn_tip, Toast.LENGTH_LONG).show();
+            }
             root.post(this::placeAll);
         }
 
@@ -680,6 +689,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             k.setText(label);
             k.setGravity(Gravity.CENTER);
             OsrsStyle.text(k, OsrsStyle.ORANGE);
+            if (OsrsStyle.isDigit(label)) k.setTypeface(OsrsStyle.digits(a));
             k.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.38f);
             k.setMinWidth(h);
             k.setPadding(dp(8), 0, dp(8), 0);

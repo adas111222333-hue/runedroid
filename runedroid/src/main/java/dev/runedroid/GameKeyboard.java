@@ -90,7 +90,10 @@ public final class GameKeyboard {
         String style = s.kbStyle();
         float scale = clamp(s.kbScale(orient), MIN_SCALE, MAX_SCALE);
         int keyH = Math.round(baseKey(portrait) * scale * d);
-        int barH = adjusting ? Math.round((portrait ? 30 : 26) * d) : 0;
+        // Bar on top: the full handle bar while adjusting; a slim grip on the floating keyboard
+        // so it can always be dragged around; nothing otherwise.
+        int barH = adjusting ? Math.round((portrait ? 30 : 26) * d)
+                : "float".equals(style) ? Math.round(18 * d) : 0;
         int pad = Math.round(4 * d);
         int panelH = barH + FULL.length * keyH + pad;
         boolean shift = host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
@@ -171,6 +174,8 @@ public final class GameKeyboard {
         kb.setClickable(true);
         if (adjusting)
             kb.addView(bar(c, handleRight, withStyle), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.barH));
+        else if ("float".equals(c.style))
+            kb.addView(grip(c), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, c.barH));
         else
             kb.setPadding(pad, pad, pad, pad);
         for (int ri = 0; ri < rows.length; ri++) {
@@ -233,6 +238,19 @@ public final class GameKeyboard {
 
         if (handleRight) bar.addView(handle, chipLp());
         return bar;
+    }
+
+    /** The floating keyboard's always-there grip: drag it to move the keyboard. */
+    @SuppressLint("ClickableViewAccessibility")
+    private static View grip(Ctx c) {
+        TextView g = new TextView(c.a);
+        g.setGravity(Gravity.CENTER);
+        g.setText("• • • • •");
+        g.setIncludeFontPadding(false);
+        g.setTextColor(0xFFB08A50);
+        g.setTextSize(TypedValue.COMPLEX_UNIT_PX, c.barH * 0.6f);
+        g.setOnTouchListener(mover(c));
+        return g;
     }
 
     /** Hold Fn: switch style, resize / move, flip side, or open all keyboard settings. */
@@ -466,8 +484,11 @@ public final class GameKeyboard {
             return k;
         }
         if (name.equals("Fn")) {
-            k.setText("Fn");
-            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.34f);
+            // "Fn ⚙": the little gear says holding it opens the keyboard menu.
+            android.text.SpannableString fn = new android.text.SpannableString("Fn ⚙");
+            fn.setSpan(new android.text.style.RelativeSizeSpan(0.75f), 3, 4, 0);
+            k.setText(fn);
+            k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.32f);
             paintLatched(k, fnMode);
             k.setOnClickListener(v -> { // tap: number row ⇄ F1–F12
                 fnMode = !fnMode;
@@ -522,8 +543,10 @@ public final class GameKeyboard {
         boolean word = text.length() > 1;
         boolean alnum = !word && Character.isLetterOrDigit(text.charAt(0));
         boolean arrow = "▲▼◀▶⌫⇧".contains(text);
-        k.setTypeface(word || alnum ? boldPixel(k.getContext()) : android.graphics.Typeface.DEFAULT_BOLD);
-        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (word ? 0.32f : alnum ? 0.5f : arrow ? 0.36f : 0.48f));
+        boolean digit = alnum && Character.isDigit(text.charAt(0));
+        k.setTypeface(digit ? OsrsStyle.digits(k.getContext())
+                : word || alnum ? boldPixel(k.getContext()) : android.graphics.Typeface.DEFAULT_BOLD);
+        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (word ? 0.32f : digit ? 0.4f : alnum ? 0.5f : arrow ? 0.36f : 0.48f));
     }
 
     /** Keeps the legend centred on the keycap's top, which sinks when pressed. */

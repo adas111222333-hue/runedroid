@@ -31,7 +31,7 @@ final class OsrsStyle {
     static final int ORANGE = 0xFFFF981F;
     static final int TEXT = 0xFFFFE9B5;
 
-    private static Typeface font;
+    private static Typeface font, digits;
 
     private OsrsStyle() {}
 
@@ -44,6 +44,22 @@ final class OsrsStyle {
             }
         }
         return font;
+    }
+
+    /** Pixel digits that can't be mistaken for letters (the main pixel font's 5 looks like S). */
+    static Typeface digits(Context c) {
+        if (digits == null) {
+            try {
+                digits = ResourcesCompat.getFont(c, R.font.rd_digits);
+            } catch (Exception e) {
+                digits = Typeface.DEFAULT_BOLD;
+            }
+        }
+        return digits;
+    }
+
+    static boolean isDigit(CharSequence s) {
+        return s.length() == 1 && Character.isDigit(s.charAt(0));
     }
 
     /** Pixel font + hard drop shadow, the way game text looks. */
