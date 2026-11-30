@@ -231,7 +231,10 @@ public interface InputStrategyInterface {
 
             int deltaX = (int) (currentValues[0] - previousValues[0]);
             int deltaY = (int) (currentValues[1] - previousValues[1]);
-            return ((deltaX * deltaX + deltaY * deltaY) <= mDoubleTapSlopSquareInPx);
+            // RuneDroid: only snap when the second tap is practically on the same spot. With the
+            // original (much bigger) radius, quick taps on neighbouring things (inventory slots,
+            // prayers) were sent to the previous tap's position.
+            return ((deltaX * deltaX + deltaY * deltaY) <= mTouchSlop * mTouchSlop);
         }
     }
 
