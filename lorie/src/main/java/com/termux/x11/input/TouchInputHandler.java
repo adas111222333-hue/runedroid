@@ -80,6 +80,45 @@ public class TouchInputHandler {
     /** Finger pixels → X pixels multiplier for camera rotation (render scale × user speed). */
     public static volatile float rdCameraFactor = 1f;
     private boolean mRdRotating;
+    /** Cursor mode: while one finger moves the cursor, a quick tap with a second finger right-clicks. */
+    private int mRdSecondId = -1;
+    private long mRdSecondDownAt;
+    private float mRdSecondX, mRdSecondY;
+    private boolean mRdSecondTapUsed;
+
+    private void rdSecondFingerTap(MotionEvent e) {
+        if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)) return;
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                mRdSecondId = -1;
+                mRdSecondTapUsed = false;
+                break;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (e.getPointerCount() == 2 && !mSuppressCursorMovement) {
+                    int i = e.getActionIndex();
+                    mRdSecondId = e.getPointerId(i);
+                    mRdSecondDownAt = e.getEventTime();
+                    mRdSecondX = e.getX(i);
+                    mRdSecondY = e.getY(i);
+                } else mRdSecondId = -1;
+                break;
+            case MotionEvent.ACTION_POINTER_UP: {
+                int i = e.getActionIndex();
+                if (mRdSecondId != -1 && e.getPointerId(i) == mRdSecondId && e.getPointerCount() == 2) {
+                    float slop = android.view.ViewConfiguration.get(mActivity).getScaledTouchSlop() * 2f;
+                    float dx = e.getX(i) - mRdSecondX, dy = e.getY(i) - mRdSecondY;
+                    // Not if the two fingers turned into a pinch / camera drag / scroll.
+                    if (e.getEventTime() - mRdSecondDownAt < 300 && dx * dx + dy * dy < slop * slop
+                            && !mRdRotating && !mSuppressCursorMovement) {
+                        mInputStrategy.onTap(InputStub.BUTTON_RIGHT);
+                        mRdSecondTapUsed = true;
+                    }
+                }
+                mRdSecondId = -1;
+                break;
+            }
+        }
+    }
 
     private void rdEndRotate() {
         if (mRdRotating) {
@@ -423,6 +462,9 @@ public class TouchInputHandler {
                 mZoomer.onTouchEvent(event);
             mTapDetector.onTouchEvent(event);
             mSwipePinchDetector.onTouchEvent(event);
+
+            // RuneDroid: second-finger tap = right click (cursor mode).
+            rdSecondFingerTap(event);
 
             // RuneDroid: a two-finger camera drag ends when either finger lifts.
             int rdAction = event.getActionMasked();
@@ -922,6 +964,8 @@ public class TouchInputHandler {
                 return;
             if (button == InputStub.BUTTON_LEFT && mRdInstantPressed)
                 return; // already clicked on touch-down
+            if (pointerCount == 2 && mRdSecondTapUsed)
+                return; // the second-finger tap already right-clicked
 
             if (button == InputStub.BUTTON_LEFT && rdNextTapRight) {
                 rdNextTapRight = false;
