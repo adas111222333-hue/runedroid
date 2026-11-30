@@ -53,11 +53,13 @@ probe_combo() {  # args: env-style list; prints renderer line
   env "$@" timeout 15 glxinfo -B 2>/dev/null | grep -m1 "OpenGL renderer string"
 }
 if [ $use_gpu = 1 ] && command -v glxinfo >/dev/null; then
+  # kopper-dri2 is what works with Termux:X11 (Adreno 840, Mesa 26.3); the rest are fallbacks.
+  # Whatever worked last time on this device is tried first.
   combos=(
+    "kopper-dri2|LIBGL_KOPPER_DRI2=1"
     "base|"
     "always-software|LIBGL_ALWAYS_SOFTWARE=1"
     "no-dri3|LIBGL_DRI3_DISABLE=1"
-    "kopper-dri2|LIBGL_KOPPER_DRI2=1"
     "sw-gallium-zink|LIBGL_ALWAYS_SOFTWARE=1 -u MESA_LOADER_DRIVER_OVERRIDE"
     "direct-present|-u MESA_VK_WSI_DEBUG"
     "direct-no-dri3|-u MESA_VK_WSI_DEBUG LIBGL_DRI3_DISABLE=1"
@@ -65,6 +67,10 @@ if [ $use_gpu = 1 ] && command -v glxinfo >/dev/null; then
   )
   {
   echo "== Probing Zink setups"
+  last=$(cat /root/.runedroid-zink 2>/dev/null)
+  if [ -n "$last" ]; then
+    for c in "${combos[@]}"; do [ "${c%%|*}" = "$last" ] && combos=("$c" "${combos[@]}") && break; done
+  fi
   for c in "${combos[@]}"; do
     name=${c%%|*}; vars=${c#*|}
     # shellcheck disable=SC2086
@@ -74,6 +80,7 @@ if [ $use_gpu = 1 ] && command -v glxinfo >/dev/null; then
   done
   if [ -n "$zink_combo" ]; then
     echo "== Using Zink setup: $zink_combo"
+    echo "$zink_combo" > /root/.runedroid-zink
     for v in $vars; do
       case "$v" in
         -u) unset_next=1 ;;
