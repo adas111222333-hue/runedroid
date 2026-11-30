@@ -331,8 +331,13 @@
 
     <PreferenceCategory app:title="Account" app:iconSpaceReserved="false">
         <Preference
+            app:key="rd_jagex_login"
+            app:title="Log in with Jagex Account"
+            app:summary="Jagex’s own login page (with 2FA), then pick your character. Unofficial, like the Bolt launcher on Linux: works the way the Jagex Launcher does, but isn’t made by Jagex. Google/Apple sign-in may not work here; use your Jagex email and password."
+            app:iconSpaceReserved="false" />
+        <Preference
             app:key="rd_import_credentials"
-            app:title="Import credentials.properties"
+            app:title="Or: import credentials.properties"
             app:summary="For Jagex Accounts: make this file with RuneLite on your PC (see README), then import it here."
             app:iconSpaceReserved="false" />
         <Preference
