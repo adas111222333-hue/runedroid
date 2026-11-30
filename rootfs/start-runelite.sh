@@ -7,6 +7,8 @@ mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 cd /root
 
 echo "== start-runelite.sh ($(cat /etc/runedroid-release 2>/dev/null | tr '\n' ' '))"
+# Which CPU cores Android lets the game use (Android can keep apps off the fastest ones).
+echo "== CPU: $(nproc) of $(nproc --all) cores usable ($(awk '/^Cpus_allowed_list/{print $2}' /proc/self/status 2>/dev/null)), cpuset $(cat /proc/self/cpuset 2>/dev/null || echo '?')"
 
 # The X server starts us right after it opens its socket; give it a moment anyway.
 for _ in $(seq 1 50); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
@@ -200,6 +202,23 @@ if [ ${#pos[@]} -eq 1 ]; then title="RuneLite"; body="${pos[0]}"; else title="${
 printf '%s\n%s' "$title" "$body" > "$f.tmp" && mv "$f.tmp" "$f.txt"
 NOTIFY
 chmod 755 /usr/local/bin/notify-send
+
+# ---------------------------------------------------------------- links
+# RuneLite opens links (wiki lookups, plugin pages, RuneLite account login) with xdg-open on
+# Linux. This one hands web links to the app, which opens them in the Android browser.
+cat > /usr/local/bin/xdg-open <<'XDGOPEN'
+#!/bin/bash
+url="${1:-}"
+case "$url" in
+  http://*|https://*|HTTP://*|HTTPS://*) ;;
+  *) echo "xdg-open (RuneDroid): only web links can be opened on Android" >&2; exit 3 ;;
+esac
+dir=/tmp/rd-open
+mkdir -p "$dir"
+f="$dir/o-$(date +%s%N)"
+printf '%s' "$url" > "$f.tmp" && mv "$f.tmp" "$f.txt"
+XDGOPEN
+chmod 755 /usr/local/bin/xdg-open
 
 # ---------------------------------------------------------------- Java memory
 # The RuneLite launcher starts the game with its own -Xmx768m. It appends RUNELITE_VMARGS after

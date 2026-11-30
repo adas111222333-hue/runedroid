@@ -16,6 +16,7 @@ import com.termux.x11.MainActivity;
 /**
  * Keyboard drawn by RuneDroid and docked under the game: the game area shrinks to sit above it
  * instead of being covered. Every key sends exactly that key (Shift/Ctrl latch like the ⇧ button).
+ * Fn turns the number row into F1–F12 (OSRS uses them to switch tabs).
  */
 public final class GameKeyboard {
     public interface Host {
@@ -23,15 +24,23 @@ public final class GameKeyboard {
         boolean isLatched(int keyCode);
         void onLockChanged(boolean locked);
         void hide();
+        /** Fn was tapped: rebuild the keyboard (fnMode has changed). */
+        void refresh();
     }
 
+    /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
+    static boolean fnMode;
+
+    private static final String[] NUMBER_ROW = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Backspace"};
+    private static final String[] FN_ROW = {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Backspace"};
     private static final String[][] ROWS = {
-            {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Backspace"},
-            {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
-            {"a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter"},
-            // Arrows like a laptop: ↑ sits right above ↓. Both rows add up to the same width so they line up.
+            NUMBER_ROW,
+            {"Tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p"},
+            {"a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "Enter"},
+            // Arrows like a laptop: ↑ sits right above ↓. These two rows add up to the same width
+            // (14.5 key widths) so they line up.
             {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "_", "Up", "_"},
-            {"Esc", "Ctrl", "Hide", "Space", "Left", "Down", "Right"},
+            {"Fn", "Esc", "Ctrl", "Hide", "Space", "Left", "Down", "Right"},
     };
 
     private GameKeyboard() {}
@@ -50,11 +59,12 @@ public final class GameKeyboard {
         kb.setClickable(true); // touches on the keyboard background never reach the game
 
         for (String[] row : ROWS) {
+            if (row == NUMBER_ROW && fnMode) row = FN_ROW;
             LinearLayout r = new LinearLayout(a);
             r.setOrientation(LinearLayout.HORIZONTAL);
             r.setGravity(Gravity.CENTER);
             for (String name : row)
-                r.addView(key(a, s, host, name, keyH, density));
+                r.addView(key(a, host, name, keyH, density));
             kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyH + pad));
         }
         outHeight[0] = ROWS.length * (keyH + pad) + 2 * pad;
@@ -62,11 +72,12 @@ public final class GameKeyboard {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private static TextView key(MainActivity a, Settings s, Host host, String name, int keyH, float density) {
+    private static TextView key(MainActivity a, Host host, String name, int keyH, float density) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
         k.setTextColor(0xFFFFFFFF);
-        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.42f);
+        k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * (name.startsWith("F") && name.length() > 1 && !name.equals("Fn") ? 0.34f : 0.42f));
+        k.setSingleLine(true);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(6 * density);
         bg.setColor(0xFF2A2A2A);
@@ -74,9 +85,10 @@ public final class GameKeyboard {
 
         float weight = 1f;
         switch (name) {
-            case "Space": weight = 7.3f; break; // keeps the last two rows the same total width (14.5)
-            case "Enter": case "Backspace": case "Shift": case "Ctrl": case "Esc": weight = 1.5f; break;
-            case "Hide": weight = 1.2f; break;
+            // Bottom row: Fn 1.2 + Esc 1.5 + Ctrl 1.5 + Hide 1.2 + Space 6.1 + 3 arrows = 14.5
+            case "Space": weight = 6.1f; break;
+            case "Enter": case "Backspace": case "Shift": case "Ctrl": case "Esc": case "Tab": weight = 1.5f; break;
+            case "Hide": case "Fn": weight = 1.2f; break;
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH, weight);
         int m = Math.round(2 * density);
@@ -92,18 +104,20 @@ public final class GameKeyboard {
             k.setOnClickListener(v -> host.hide());
             return k;
         }
-
-        int code = Keys.code(name);
-        k.setText(Keys.label(name).length() == 1 ? Keys.label(name).toLowerCase() : Keys.label(name));
-        if (code < 0) {
-            // Punctuation keys not in Keys' table
-            switch (name) {
-                case ",": code = KeyEvent.KEYCODE_COMMA; k.setText(","); break;
-                case ".": code = KeyEvent.KEYCODE_PERIOD; k.setText("."); break;
-                case "/": code = KeyEvent.KEYCODE_SLASH; k.setText("/"); break;
-            }
+        if (name.equals("Fn")) {
+            k.setText("Fn");
+            paintLatched(k, fnMode);
+            k.setOnClickListener(v -> {
+                fnMode = !fnMode;
+                host.refresh();
+            });
+            return k;
         }
-        final int keyCode = code;
+
+        final int keyCode = Keys.code(name);
+        if (keyCode < 0) return k;
+        String label = Keys.label(name);
+        k.setText(label.length() == 1 ? label.toLowerCase() : label);
         if (Keys.isSticky(keyCode)) {
             paintLatched(k, host.isLatched(keyCode));
             k.setOnClickListener(v -> {

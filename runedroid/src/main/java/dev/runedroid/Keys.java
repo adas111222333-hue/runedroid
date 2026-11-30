@@ -29,6 +29,19 @@ public final class Keys {
         put("pgdn", KeyEvent.KEYCODE_PAGE_DOWN, "PgDn");
         put("home", KeyEvent.KEYCODE_MOVE_HOME, "Home");
         put("end", KeyEvent.KEYCODE_MOVE_END, "End");
+        put("delete", KeyEvent.KEYCODE_FORWARD_DEL, "Del");
+        put("insert", KeyEvent.KEYCODE_INSERT, "Ins");
+        put("-", KeyEvent.KEYCODE_MINUS, "-");
+        put("=", KeyEvent.KEYCODE_EQUALS, "=");
+        put("[", KeyEvent.KEYCODE_LEFT_BRACKET, "[");
+        put("]", KeyEvent.KEYCODE_RIGHT_BRACKET, "]");
+        put(";", KeyEvent.KEYCODE_SEMICOLON, ";");
+        put("'", KeyEvent.KEYCODE_APOSTROPHE, "'");
+        put(",", KeyEvent.KEYCODE_COMMA, ",");
+        put(".", KeyEvent.KEYCODE_PERIOD, ".");
+        put("/", KeyEvent.KEYCODE_SLASH, "/");
+        put("\\", KeyEvent.KEYCODE_BACKSLASH, "\\");
+        put("`", KeyEvent.KEYCODE_GRAVE, "`");
         for (int i = 0; i <= 9; i++)
             put(String.valueOf(i), KeyEvent.KEYCODE_0 + i, String.valueOf(i));
         for (int i = 1; i <= 12; i++)

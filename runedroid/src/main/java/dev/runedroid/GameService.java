@@ -46,6 +46,8 @@ public class GameService extends Service {
     private static final int NOTIFICATION_ID = 4711;
 
     public static volatile boolean running;
+    /** Stop was pressed and the game is shutting down (running is still true until it's done). */
+    public static volatile boolean stopping;
     private static volatile Process server;
 
     private WifiManager.WifiLock wifiLock;
@@ -55,6 +57,7 @@ public class GameService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(action)) {
+            if (running) stopping = true;
             new Thread(GameService::killEverything, "runedroid-stop").start();
             return START_NOT_STICKY;
         }
@@ -73,6 +76,7 @@ public class GameService extends Service {
         OutputStream log = null;
         AudioBridge audio = null;
         NotificationBridge notify = null;
+        LinkBridge links = null;
         ScreenshotSync shots = null;
         try {
             RootfsInstaller.prepareRuntimeDirs(p);
@@ -87,13 +91,16 @@ public class GameService extends Service {
             }
             notify = new NotificationBridge(this, new File(p.tmp, "rd-notify"));
             notify.start();
+            links = new LinkBridge(this, new File(p.tmp, "rd-open"));
+            links.start();
             if (s.screenshotsToGallery()) {
                 shots = new ScreenshotSync(this, new File(p.runeliteHome(), "screenshots"));
                 shots.start();
             }
             if (s.keepRunning()) acquireWakeLock();
 
-            List<String> cmd = serverCommand(p, s);
+            float ui = s.startUiScale(this);
+            List<String> cmd = serverCommand(p, s, ui);
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
             pb.directory(p.files);
@@ -114,9 +121,11 @@ public class GameService extends Service {
             }
 
             write(log, "== RuneDroid " + BuildConfig.VERSION_NAME + " on " + Build.MANUFACTURER + " " + Build.MODEL
-                    + " (Android " + Build.VERSION.RELEASE + ")\n");
+                    + " (Android " + Build.VERSION.RELEASE + ", " + deviceSummary(this) + ")\n");
             write(log, "== renderer=" + s.renderer() + " present=" + s.present() + " heap=" + s.heap()
-                    + " uiScale=" + s.uiScale() + (Settings.runningUiScale > 0 && Settings.runningUiScale < s.uiScaleValue() ? " (lowered to " + Settings.runningUiScale + " to fit)" : "") + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
+                    + " uiScale=" + s.uiScale() + (ui < s.uiScaleValue() - 0.01f
+                        ? " (Java at " + Settings.formatScale(ui) + " so RuneLite fits every orientation; render resolution makes up the rest)" : "")
+                    + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
 
             Process proc = pb.start();
             server = proc;
@@ -131,10 +140,12 @@ public class GameService extends Service {
             killEverything();
             if (audio != null) audio.stop();
             if (notify != null) notify.stop();
+            if (links != null) links.stop();
             if (shots != null) shots.stop();
             releaseWakeLock();
             if (log != null) try { log.close(); } catch (IOException ignored) {}
             running = false;
+            stopping = false;
             // Close the game window if it's still open.
             sendBroadcast(new Intent(MainActivity.ACTION_STOP).setPackage(getPackageName()));
             releaseWifiLock();
@@ -143,7 +154,7 @@ public class GameService extends Service {
         }
     }
 
-    private List<String> serverCommand(Paths p, Settings s) {
+    private List<String> serverCommand(Paths p, Settings s, float uiScale) {
         List<String> c = new ArrayList<>();
         c.add("/system/bin/app_process");
         c.add("-Xnoimage-dex2oat");
@@ -154,11 +165,11 @@ public class GameService extends Service {
         if (s.legacyDrawing())
             c.add("-legacy-drawing");
         c.add("--");
-        c.addAll(prootCommand(p, s));
+        c.addAll(prootCommand(p, s, uiScale));
         return c;
     }
 
-    private List<String> prootCommand(Paths p, Settings s) {
+    private List<String> prootCommand(Paths p, Settings s, float uiScale) {
         String root = p.rootfs.getAbsolutePath();
         List<String> c = new ArrayList<>();
         c.add(p.proot().getAbsolutePath());
@@ -193,11 +204,7 @@ public class GameService extends Service {
         c.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         c.add("RD_RENDERER=" + s.renderer());
         c.add("RD_PRESENT=" + s.present());
-        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-        ((android.view.WindowManager) getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-        float ui = s.launchUiScale(dm.widthPixels, dm.heightPixels);
-        Settings.runningUiScale = ui;
-        c.add("RD_UI_SCALE=" + (ui == Math.floor(ui) ? String.valueOf((int) ui) : String.valueOf(ui)));
+        c.add("RD_UI_SCALE=" + Settings.formatScale(uiScale));
         c.add("RD_HEAP=" + s.heap());
         c.add("RD_EXTRA_JVM=" + s.extraJvm());
         c.add("RD_DEBUG=" + (s.debugLog() ? "1" : "0"));
@@ -210,6 +217,16 @@ public class GameService extends Service {
         c.add("/bin/bash");
         c.add("/opt/runedroid/start-runelite.sh");
         return c;
+    }
+
+    /** "2400x1504 px, 16 GB RAM, 8 cores" for the logs. */
+    static String deviceSummary(Context ctx) {
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        ((android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
+        return Math.max(dm.widthPixels, dm.heightPixels) + "x" + Math.min(dm.widthPixels, dm.heightPixels) + " px, "
+                + Math.round(mi.totalMem / 1073741824.0) + " GB RAM, " + Runtime.getRuntime().availableProcessors() + " cores";
     }
 
     private static void bind(List<String> c, String spec) {

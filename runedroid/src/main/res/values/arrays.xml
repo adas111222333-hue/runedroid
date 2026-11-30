@@ -29,19 +29,6 @@
         <item>both</item>
     </string-array>
 
-    <string-array name="rd_corner_entries">
-        <item>Top left</item>
-        <item>Top right</item>
-        <item>Bottom left</item>
-        <item>Bottom right</item>
-    </string-array>
-    <string-array name="rd_corner_values">
-        <item>top_left</item>
-        <item>top_right</item>
-        <item>bottom_left</item>
-        <item>bottom_right</item>
-    </string-array>
-
     <string-array name="rd_renderer_entries">
         <item>GPU – Turnip + Zink (fast)</item>
         <item>CPU – llvmpipe (slow, for troubleshooting)</item>
@@ -79,21 +66,32 @@
         <item>1x</item>
         <item>1.25x</item>
         <item>1.5x</item>
+        <item>1.75x</item>
         <item>2x</item>
+        <item>2.5x</item>
+        <item>3x</item>
     </string-array>
     <string-array name="rd_ui_scale_values">
         <item>1</item>
         <item>1.25</item>
         <item>1.5</item>
+        <item>1.75</item>
         <item>2</item>
+        <item>2.5</item>
+        <item>3</item>
     </string-array>
 
+    <!-- Settings hides the sizes that are too big for the device's RAM. -->
     <string-array name="rd_heap_entries">
         <item>512 MB</item>
         <item>768 MB</item>
         <item>1 GB</item>
         <item>1.5 GB</item>
         <item>2 GB</item>
+        <item>3 GB</item>
+        <item>4 GB</item>
+        <item>6 GB</item>
+        <item>8 GB</item>
     </string-array>
     <string-array name="rd_heap_values">
         <item>512m</item>
@@ -101,6 +99,10 @@
         <item>1024m</item>
         <item>1536m</item>
         <item>2048m</item>
+        <item>3072m</item>
+        <item>4096m</item>
+        <item>6144m</item>
+        <item>8192m</item>
     </string-array>
 
     <string-array name="rd_orientation_entries">

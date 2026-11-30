@@ -136,6 +136,16 @@ public class TouchInputHandler {
         }
     }
 
+    /** RuneDroid: the game window's touchscreen handler, for the host app's on-screen buttons. */
+    public static volatile TouchInputHandler rdMain;
+
+    /** RuneDroid: puts the cursor under a point given in screen coordinates (no click). */
+    public void rdMoveCursorToRaw(float rawX, float rawY) {
+        int[] loc = new int[2];
+        mActivity.getLorieView().getLocationOnScreen(loc);
+        moveCursorToScreenPoint(rawX - loc[0], rawY - loc[1]);
+    }
+
     private void rdEndRotate() {
         if (mRdRotating) {
             mRdRotating = false;
@@ -307,6 +317,7 @@ public class TouchInputHandler {
 //        mEdgeSlopInPx = ViewConfiguration.get(/*desktop*/ ctx).getScaledEdgeSlop();
 
         setInputMode(InputMode.TRACKPAD);
+        if (!isTouchpad) rdMain = this;
         mDexListener = new DexListener(activity);
         mTouchpadHandler = isTouchpad ? null : new TouchInputHandler(activity, mRenderData, injector, true);
 

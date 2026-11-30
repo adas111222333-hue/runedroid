@@ -82,7 +82,7 @@
         <EditTextPreference
             app:key="rd_keybar_keys"
             app:title="Quick-key bar keys"
-            app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace"
+            app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace, Delete, Insert, and - = ; [ ] / `"
             app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
             app:dependency="rd_show_keybar"
             app:iconSpaceReserved="false" />
@@ -91,6 +91,12 @@
             app:title="Camera button 🎥"
             app:summary="Hold = middle mouse button. Drag your thumb off it to rotate the camera."
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_scroll"
+            app:title="Scroll button ↕"
+            app:summary="Hold it and drag up/down to scroll whatever the cursor is on: bank, RuneLite’s side panel, chat. Or hold it and drag another finger on the game (in tap mode that finger picks the spot)."
+            app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SeekBarPreference
             app:key="rd_camera_speed"
@@ -183,7 +189,7 @@
         <ListPreference
             app:key="rd_render_scale"
             app:title="Render resolution (landscape)"
-            app:summary="%s. Goes sharper automatically when the window is too small for RuneLite (split screen, floating window)."
+            app:summary="%s. Lower is faster and makes everything bigger. Goes sharper by itself whenever RuneLite wouldn’t fit (split screen, floating window, keyboard open)."
             app:defaultValue="200"
             app:entries="@array/rd_render_scale_entries"
             app:entryValues="@array/rd_render_scale_values"
@@ -199,18 +205,18 @@
         <ListPreference
             app:key="rd_ui_scale"
             app:title="RuneLite UI scale"
+            app:summary="%s. Bigger, sharp text and panels. Applies when the game starts. When it doesn’t fit (portrait has less room), the game is made as big as fits instead."
             app:defaultValue="1"
             app:entries="@array/rd_ui_scale_entries"
             app:entryValues="@array/rd_ui_scale_values"
-            app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_heap"
             app:title="Java memory"
+            app:summary="%s. More helps with 117 HD and lots of plugins. Only sizes this device has room for are listed. Applies when the game starts."
             app:defaultValue="1024m"
             app:entries="@array/rd_heap_entries"
             app:entryValues="@array/rd_heap_values"
-            app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
@@ -308,6 +314,11 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Environment" app:iconSpaceReserved="false">
+        <Preference
+            app:key="rd_reinstall_env"
+            app:title="Reinstall environment"
+            app:summary="Downloads the Linux environment again (~200 MB). Only needed if something in it broke; updates show up on the main screen by themselves. Your RuneLite settings and login are kept."
+            app:iconSpaceReserved="false" />
         <EditTextPreference
             app:key="rd_rootfs_url"
             app:title="Environment download URL"

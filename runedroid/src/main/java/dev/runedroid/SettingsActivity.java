@@ -44,8 +44,8 @@ public class SettingsActivity extends AppCompatActivity {
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.runedroid_prefs, rootKey);
 
-            // Applied by the game window for whichever orientation it's in when you go back.
-
+            androidx.preference.ListPreference heap = findPreference(Settings.HEAP);
+            if (heap != null) limitHeapChoices(heap);
 
             Preference url = findPreference(Settings.ROOTFS_URL);
             if (url != null)
@@ -66,6 +66,9 @@ public class SettingsActivity extends AppCompatActivity {
                         .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
                 requireActivity().finish();
             });
+            click("rd_reinstall_env", () -> startActivity(new Intent(requireContext(), LauncherActivity.class)
+                    .putExtra(LauncherActivity.EXTRA_INSTALL_ENV, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)));
             click("rd_reset_positions", () -> {
                 ControlOverlay.resetPositions(getPreferenceManager().getSharedPreferences());
                 toast(R.string.rd_positions_reset);
@@ -87,6 +90,31 @@ public class SettingsActivity extends AppCompatActivity {
             }
             click("rd_check_now", this::checkForUpdatesNow);
             click("rd_advanced_display", () -> startActivity(new Intent(requireContext(), LoriePreferences.class)));
+        }
+
+        /**
+         * Lists only the Java memory sizes this device has room for: up to ~45% of its RAM, the
+         * rest stays for Android, the graphics driver and the X server.
+         */
+        private void limitHeapChoices(androidx.preference.ListPreference heap) {
+            android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+            ((android.app.ActivityManager) requireContext().getSystemService(android.content.Context.ACTIVITY_SERVICE))
+                    .getMemoryInfo(mi);
+            long maxMb = Math.max(1024, mi.totalMem / (1024 * 1024) * 45 / 100);
+            CharSequence[] names = heap.getEntries(), values = heap.getEntryValues();
+            java.util.List<CharSequence> keepNames = new java.util.ArrayList<>(), keepValues = new java.util.ArrayList<>();
+            String current = heap.getValue();
+            for (int i = 0; i < values.length; i++) {
+                String v = values[i].toString();
+                long mb;
+                try { mb = Long.parseLong(v.substring(0, v.length() - 1)); } catch (NumberFormatException e) { continue; }
+                if (mb <= maxMb || v.equals(current)) {
+                    keepNames.add(names[i]);
+                    keepValues.add(values[i]);
+                }
+            }
+            heap.setEntries(keepNames.toArray(new CharSequence[0]));
+            heap.setEntryValues(keepValues.toArray(new CharSequence[0]));
         }
 
         private void checkForUpdatesNow() {

@@ -27,7 +27,7 @@ public class LauncherActivity extends AppCompatActivity {
     private Paths paths;
     private TextView status, log, tips;
     private ProgressBar progress;
-    private Button play, stop, install, settings;
+    private Button play, stop, settings;
     private ScrollView logScroll;
 
     private final Runnable ticker = new Runnable() {
@@ -47,7 +47,6 @@ public class LauncherActivity extends AppCompatActivity {
         progress = findViewById(R.id.progress);
         play = findViewById(R.id.play);
         stop = findViewById(R.id.stop);
-        install = findViewById(R.id.install);
         settings = findViewById(R.id.settings);
         log = findViewById(R.id.log);
         logScroll = findViewById(R.id.log_scroll);
@@ -55,7 +54,6 @@ public class LauncherActivity extends AppCompatActivity {
 
         play.setOnClickListener(v -> onPlay());
         stop.setOnClickListener(v -> startService(new Intent(this, GameService.class).setAction(GameService.ACTION_STOP)));
-        install.setOnClickListener(v -> confirmInstall());
         settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         handleIntent(getIntent());
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
@@ -179,7 +177,17 @@ public class LauncherActivity extends AppCompatActivity {
         ui.removeCallbacks(ticker);
     }
 
+    private int waitedForStop;
+
     private void onPlay() {
+        if (GameService.running && GameService.stopping) {
+            // Still shutting the last game down: start the new one as soon as that's done.
+            status.setText(R.string.rd_status_stopping);
+            play.setEnabled(false);
+            if (waitedForStop++ < 40) ui.postDelayed(this::onPlay, 250);
+            return;
+        }
+        waitedForStop = 0;
         if (!paths.rootfsInstalled()) {
             confirmInstall();
             return;
@@ -193,8 +201,11 @@ public class LauncherActivity extends AppCompatActivity {
                     .show();
             return;
         }
-        if (!GameService.running)
+        if (!GameService.running) {
+            // Decided here too (not only in the service) so the game window already knows it.
+            new Settings(this).startUiScale(this);
             startForegroundService(new Intent(this, GameService.class).setAction(GameService.ACTION_START));
+        }
         startActivity(new Intent(this, MainActivity.class));
     }
 
@@ -252,15 +263,14 @@ public class LauncherActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.version)).setText(getString(R.string.rd_version_line, BuildConfig.VERSION_NAME, env));
 
         if (!installing) {
-            if (running) status.setText(R.string.rd_status_running);
+            if (running && GameService.stopping) status.setText(R.string.rd_status_stopping);
+            else if (running) status.setText(R.string.rd_status_running);
             else if (installed) status.setText(R.string.rd_status_ready);
             else status.setText(R.string.rd_status_not_installed);
         }
-        play.setEnabled(!installing);
+        play.setEnabled(!installing && !(running && GameService.stopping));
         play.setText(running ? R.string.rd_return : (installed ? R.string.rd_play : R.string.rd_install_and_play));
         stop.setVisibility(running ? View.VISIBLE : View.GONE);
-        install.setEnabled(!installing && !running);
-        install.setText(installed ? R.string.rd_update_env : R.string.rd_install_env);
         tips.setVisibility(installed ? View.VISIBLE : View.GONE);
 
         String tail = tail(paths.sessionLog(), 6000);
@@ -284,7 +294,9 @@ public class LauncherActivity extends AppCompatActivity {
         File out = new File(paths.logs, "runedroid-log.txt");
         try {
             RootfsInstaller.writeText(out, "RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
-                    + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n"
+                    + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE
+                    + " (" + GameService.deviceSummary(this) + "), environment " + paths.envBuilt() + "\n\n"
+                    + "===== settings =====\n" + settingsSummary() + "\n"
                     + (crash.isEmpty() ? "" : "===== last app crash (" + new java.util.Date(new File(paths.logs, "crash.txt").lastModified())
                             + ") =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log
@@ -301,6 +313,25 @@ public class LauncherActivity extends AppCompatActivity {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(Intent.createChooser(send, getString(R.string.rd_share_log)));
+    }
+
+    /** The settings that matter when reading a log (nothing personal). */
+    private String settingsSummary() {
+        Settings s = new Settings(this);
+        android.content.SharedPreferences p = s.raw();
+        return "controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
+                + " instantTap=" + s.instantTap() + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
+                + " twoFingerCamera=" + s.twoFingerRotate() + " pinchZoom=" + s.pinchZoom() + "\n"
+                + "keyboard=" + p.getString(Settings.KEYBOARD_MODE, "system") + " keepOpen=" + s.keyboardLocked()
+                + " shrinkForAndroidKeyboard=" + s.shrinkForKeyboard() + "\n"
+                + "orientation=" + p.getString("forceOrientation", "landscape")
+                + " render landscape=" + p.getString(Settings.RENDER_SCALE, "200")
+                + " portrait=" + p.getString(Settings.RENDER_SCALE_PORTRAIT, "auto")
+                + " now=" + p.getString("displayResolutionMode", "?") + "/" + p.getInt("displayScale", -1)
+                + " uiScale=" + s.uiScale() + " (running " + Settings.formatScale(s.runningUiScale()) + ")\n"
+                + "renderer=" + s.renderer() + " present=" + s.present() + " heap=" + s.heap()
+                + " sound=" + s.sound() + " pip=" + p.getBoolean("PIP", false)
+                + " keepRunning=" + s.keepRunning() + " legacyDrawing=" + s.legacyDrawing() + "\n";
     }
 
     /** This app's own lines from Android's system log (apps may read their own without permission). */

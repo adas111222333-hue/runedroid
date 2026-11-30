@@ -65,9 +65,15 @@ final class AudioBridge {
             while (running) {
                 // Opening blocks until the game opens its end; EOF = game closed its audio device.
                 try (InputStream in = new FileInputStream(fifo)) {
-                    int n;
-                    while (running && (n = in.read(buf)) > 0)
-                        track.write(buf, 0, n & ~3); // whole frames only
+                    // AudioTrack only takes whole frames (4 bytes); keep a split frame's start for the next read.
+                    int have = 0, n;
+                    while (running && (n = in.read(buf, have, buf.length - have)) > 0) {
+                        have += n;
+                        int whole = have & ~3;
+                        if (whole > 0) track.write(buf, 0, whole);
+                        if (have > whole) System.arraycopy(buf, whole, buf, 0, have - whole);
+                        have -= whole;
+                    }
                 } catch (IOException e) {
                     if (running) Log.w(TAG, "audio pipe", e);
                     sleep();

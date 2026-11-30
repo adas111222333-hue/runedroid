@@ -39,6 +39,10 @@ import java.util.Set;
  *   (long-press on the game itself can also right-click, see settings)
  *   🎥    camera          hold = middle mouse button; drag your thumb off it to rotate the camera,
  *                         or keep holding it and move another finger anywhere on screen
+ *   ↕     scroll          hold + drag = mouse wheel (bank, RuneLite panels), or hold it and drag
+ *                         another finger (optional, off by default)
+ * While a finger holds any other button (an arrow key, a key on the bar or keyboard), a second
+ * finger on the game still reaches the game: the overlay passes it on (see Root).
  *   ◀▲▼▶  arrow keys      hold = arrow key (camera rotation in OSRS), toggle from the menu
  *
  * "Move buttons" in the menu lets you drag them anywhere; positions are saved as screen fractions.
@@ -86,12 +90,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         final SharedPreferences p;
         final float density;
         FrameLayout root;
-        TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn;
+        TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn, scrollBtn;
         LinearLayout keybar;
         FrameLayout dpad;
         TextView doneChip;
         boolean editing;
-        boolean cameraHeld;
+        boolean cameraHeld, scrollHeld;
         boolean builtinWasActive;
 
         Overlay(MainActivity a) {
@@ -107,18 +111,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 ((ViewGroup) old.getParent()).removeView(old);
 
             // A plain FrameLayout isn't clickable, so touches that miss our buttons fall through to the game.
-            root = new FrameLayout(a) {
-                @Override
-                public boolean dispatchTouchEvent(MotionEvent e) {
-                    int act = e.getActionMasked();
-                    if (s.haptics() && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN)) {
-                        int i = e.getActionIndex();
-                        if (hitsControl(e.getX(i), e.getY(i)))
-                            performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                    }
-                    return super.dispatchTouchEvent(e);
-                }
-            };
+            root = new Root();
             root.setTag(TAG);
             a.addContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -183,6 +176,15 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(dpad, "dpad", 0.14f, 0.92f);
             }
 
+            if (s.showScrollButton()) {
+                scrollBtn = button("↕", size); // ↕
+                setupScroll(scrollBtn);
+                add(scrollBtn, "scroll", 0.03f, 0.26f);
+            }
+
+            // Volume keys always set the game's volume, even in a quiet moment.
+            a.setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+
             refreshLatchedViews();
 
             // Keyboards. Termux:X11's own "Reseed" overestimates the keyboard height, so we reserve
@@ -198,30 +200,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 MainActivity.rdOnImeChanged = () -> root.post(this::fitAboveSystemKeyboard);
                 fitAboveSystemKeyboard();
             }
-
-            // While 🎥 is held, any other finger on the screen just moves the mouse (no clicks),
-            // whichever touch mode is active. Otherwise the overlay lets touches through to the game.
-            final float[] lastOther = new float[2];
-            root.setOnTouchListener((v, e) -> {
-                if (!cameraHeld || editing) return false;
-                LorieView lv = a.getLorieView();
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        lastOther[0] = e.getRawX();
-                        lastOther[1] = e.getRawY();
-                        return true;
-                    case MotionEvent.ACTION_MOVE: {
-                        float k = cameraFactor();
-                        float dx = (e.getRawX() - lastOther[0]) * k, dy = (e.getRawY() - lastOther[1]) * k;
-                        lastOther[0] = e.getRawX();
-                        lastOther[1] = e.getRawY();
-                        if (cameraHeld && (dx != 0 || dy != 0))
-                            lv.sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
-                        return true;
-                    }
-                }
-                return true;
-            });
 
             root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 if (r - l != or - ol || b - t != ob - ot) {
@@ -242,7 +220,162 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     TouchInputHandler.rdCameraFactor = cameraFactor();
                 }
             });
-            root.post(this::placeAll);
+            root.post(() -> {
+                placeAll();
+                // Settings or the running UI scale may have changed while we were away.
+                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                TouchInputHandler.rdCameraFactor = cameraFactor();
+            });
+        }
+
+        /**
+         * The overlay covers the whole screen. Android hands every extra finger to it once a finger
+         * is on one of its buttons, so it sorts them out itself:
+         *  - while 🎥 or ↕ is held, other fingers rotate the camera / scroll;
+         *  - otherwise a finger that lands on the game goes on to the game, so you can hold an
+         *    arrow key and still click.
+         */
+        final class Root extends FrameLayout {
+            /** This gesture started on one of our buttons (so the game has no finger yet). */
+            boolean ownGesture;
+            /** Fingers driving the camera / scroll while 🎥 or ↕ is held: id → last x, y. */
+            final java.util.Map<Integer, float[]> helpers = new java.util.HashMap<>();
+            /** Fingers passed on to the game, in the order they came down. */
+            final java.util.List<Integer> gameIds = new java.util.ArrayList<>();
+            long gameDownTime;
+
+            Root() { super(a); }
+
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent e) {
+                int act = e.getActionMasked();
+                if (s.haptics() && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN)) {
+                    int i = e.getActionIndex();
+                    if (hitsControl(e.getX(i), e.getY(i)))
+                        performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                }
+                if (editing) return super.dispatchTouchEvent(e);
+
+                switch (act) {
+                    case MotionEvent.ACTION_DOWN:
+                        // A real first finger has downTime == eventTime; a finger that joins a gesture
+                        // the game already has arrives here split off, with the older downTime.
+                        ownGesture = e.getDownTime() == e.getEventTime();
+                        helpers.clear();
+                        gameIds.clear();
+                        break;
+                    case MotionEvent.ACTION_POINTER_DOWN: {
+                        int i = e.getActionIndex();
+                        int id = e.getPointerId(i);
+                        if (childAt(e.getX(i), e.getY(i)) == null) {
+                            if (cameraHeld || scrollHeld) {
+                                helpers.put(id, new float[]{e.getX(i), e.getY(i)});
+                                // Tap mode: scroll whatever this finger is on.
+                                if (scrollHeld && !Settings.MODE_CURSOR.equals(s.touchMode()) && TouchInputHandler.rdMain != null)
+                                    TouchInputHandler.rdMain.rdMoveCursorToRaw(e.getX(i) + rawOffsetX(e), e.getY(i) + rawOffsetY(e));
+                                return true;
+                            }
+                            if (ownGesture) {
+                                gameIds.add(id);
+                                forwardToGame(e, gameIds.size() == 1 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_POINTER_DOWN, id);
+                                return true;
+                            }
+                        }
+                        break;
+                    }
+                    case MotionEvent.ACTION_MOVE:
+                        for (java.util.Map.Entry<Integer, float[]> h : helpers.entrySet()) {
+                            int i = e.findPointerIndex(h.getKey());
+                            if (i < 0) continue;
+                            float[] last = h.getValue();
+                            float dx = e.getX(i) - last[0], dy = e.getY(i) - last[1];
+                            last[0] = e.getX(i);
+                            last[1] = e.getY(i);
+                            if (cameraHeld) {
+                                float k = cameraFactor();
+                                if (dx != 0 || dy != 0)
+                                    a.getLorieView().sendMouseEvent(dx * k, dy * k, InputStub.BUTTON_UNDEFINED, false, true);
+                            } else if (scrollHeld) {
+                                wheelBy(-dy); // the page follows the finger, like scrolling on a phone
+                            }
+                        }
+                        if (!gameIds.isEmpty()) forwardToGame(e, MotionEvent.ACTION_MOVE, -1);
+                        break;
+                    case MotionEvent.ACTION_POINTER_UP:
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        int id = e.getPointerId(e.getActionIndex());
+                        if (act == MotionEvent.ACTION_CANCEL) {
+                            if (!gameIds.isEmpty()) forwardToGame(e, MotionEvent.ACTION_CANCEL, -1);
+                            gameIds.clear();
+                            helpers.clear();
+                            break;
+                        }
+                        if (helpers.remove(id) != null && act == MotionEvent.ACTION_POINTER_UP)
+                            return true;
+                        if (gameIds.contains(id)) {
+                            forwardToGame(e, gameIds.size() == 1 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_POINTER_UP, id);
+                            gameIds.remove((Integer) id);
+                            if (act == MotionEvent.ACTION_POINTER_UP) return true;
+                        }
+                        break;
+                    }
+                }
+                return super.dispatchTouchEvent(e);
+            }
+
+            /** The game window's view (the one Termux:X11 reads touches from). */
+            View gameView() {
+                return (View) a.getLorieView().getParent();
+            }
+
+            float rawOffsetX(MotionEvent e) { return e.getRawX() - e.getX(); }
+            float rawOffsetY(MotionEvent e) { return e.getRawY() - e.getY(); }
+
+            /** Sends the game the fingers in gameIds as their own touch, in the game view's coordinates. */
+            void forwardToGame(MotionEvent e, int action, int changedId) {
+                View target = gameView();
+                int n = gameIds.size();
+                if (n == 0) return;
+                int[] from = new int[2], to = new int[2];
+                getLocationOnScreen(from);
+                target.getLocationOnScreen(to);
+                float ox = from[0] - to[0], oy = from[1] - to[1];
+                MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[n];
+                MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[n];
+                int changedIndex = 0;
+                for (int k = 0; k < n; k++) {
+                    int id = gameIds.get(k);
+                    int i = e.findPointerIndex(id);
+                    props[k] = new MotionEvent.PointerProperties();
+                    props[k].id = id;
+                    props[k].toolType = i >= 0 ? e.getToolType(i) : MotionEvent.TOOL_TYPE_FINGER;
+                    coords[k] = new MotionEvent.PointerCoords();
+                    if (i >= 0) e.getPointerCoords(i, coords[k]);
+                    coords[k].x += ox;
+                    coords[k].y += oy;
+                    if (id == changedId) changedIndex = k;
+                }
+                if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP)
+                    action |= changedIndex << MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+                if (action == MotionEvent.ACTION_DOWN) gameDownTime = e.getEventTime();
+                MotionEvent ev = MotionEvent.obtain(gameDownTime, e.getEventTime(), action, n, props, coords,
+                        e.getMetaState(), e.getButtonState(), e.getXPrecision(), e.getYPrecision(),
+                        e.getDeviceId(), e.getEdgeFlags(), e.getSource(), e.getFlags());
+                target.dispatchTouchEvent(ev);
+                ev.recycle();
+            }
+        }
+
+        /** Our visible child under (x, y) in overlay coordinates, or null. */
+        View childAt(float x, float y) {
+            for (int i = root.getChildCount() - 1; i >= 0; i--) {
+                View v = root.getChildAt(i);
+                if (v.getVisibility() != View.VISIBLE) continue;
+                if (x >= v.getX() && x < v.getX() + v.getWidth() && y >= v.getY() && y < v.getY() + v.getHeight())
+                    return v;
+            }
+            return null;
         }
 
         // ------------------------------------------------------------------ buttons
@@ -304,6 +437,42 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 }
                 return false;
             });
+        }
+
+        /** ↕: drag on it = mouse wheel where the cursor is (drag down = scroll down, like a scrollbar). */
+        @SuppressLint("ClickableViewAccessibility")
+        void setupScroll(TextView b) {
+            final float[] last = new float[1];
+            b.setOnTouchListener((v, e) -> {
+                if (editing) return false;
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        last[0] = e.getRawY();
+                        scrollHeld = true;
+                        v.setPressed(true);
+                        v.setAlpha(1f);
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        float dy = e.getRawY() - last[0];
+                        last[0] = e.getRawY();
+                        wheelBy(dy);
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        scrollHeld = false;
+                        v.setPressed(false);
+                        v.setAlpha(s.buttonOpacity() / 100f);
+                        return true;
+                }
+                return false;
+            });
+        }
+
+        /** Mouse wheel, positive = down. One wheel notch per ~15 dp of finger travel. */
+        void wheelBy(float fingerPx) {
+            if (fingerPx != 0)
+                a.getLorieView().sendMouseWheelEvent(0, fingerPx / density * 8f);
         }
 
         float cameraFactor() {
@@ -389,6 +558,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 @Override public boolean isLatched(int code) { return latched.contains(code); }
                 @Override public void onLockChanged(boolean locked) {}
                 @Override public void hide() { hideBuiltinKeyboard(); }
+                @Override public void refresh() { showBuiltinKeyboard(); }
             }, h);
             kb.setTag("rd_builtin_kb");
             root.addView(kb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h[0], Gravity.BOTTOM));

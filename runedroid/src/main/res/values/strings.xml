@@ -18,6 +18,7 @@
     <string name="rd_stop_first">Stop the game first.</string>
     <string name="rd_install_first">Install the environment first.</string>
     <string name="rd_status_running">RuneLite is running.</string>
+    <string name="rd_status_stopping">Stopping the game…</string>
     <string name="rd_status_ready">Ready.</string>
     <string name="rd_status_not_installed">Environment not installed yet.</string>
     <string name="rd_running">RuneLite is running – tap to return</string>
@@ -28,7 +29,7 @@
     <string name="rd_credentials_removed">Saved login removed.</string>
     <string name="rd_credentials_none">No saved login.</string>
     <string name="rd_credentials_failed">Import failed: %1$s</string>
-    <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Long-press 🖱 for the menu. Right click: long-press the game, or R then tap. Two fingers: drag = rotate camera, pinch = zoom. ⇧ latches Shift for dropping.</string>
+    <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Long-press 🖱 for the menu. Right click: tap a second finger (mouse mode), long-press (tap mode), or R then tap. Two fingers: drag = rotate camera, pinch = zoom (also scrolls lists). ⇧ latches Shift for dropping. Links in RuneLite open in your browser.</string>
     <string name="rd_menu_launcher">Back to launcher</string>
     <string name="rd_menu_keyboard">Keyboard</string>
     <string name="rd_menu_show_arrows">Show arrow keys</string>
@@ -62,4 +63,5 @@
     <string name="rd_env_none">not installed</string>
     <string name="rd_update_app_available_v">RuneDroid v%1$s is available (you have v%2$s).</string>
     <string name="rd_unknown">unknown</string>
+    <string name="rd_no_browser">No app on this device can open web links.</string>
 </resources>

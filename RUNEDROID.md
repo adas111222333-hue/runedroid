@@ -54,6 +54,10 @@ ticked (do that now and then to pick up new Mesa versions).
 2. Open RuneDroid → **Install & play**. Downloads ~200 MB and unpacks it (a minute or two).
 3. Hit **Play**. The first start takes a while: the RuneLite launcher downloads the client.
 
+Updates: the main screen shows the app version (`v0.1.<build>`) and the environment date, checks
+GitHub by itself and has a **Check for updates** button. A newer APK or environment shows up as a
+bar with an **Update** button; your RuneLite settings and login are kept.
+
 ## 3. Logging in
 
 - **Old-style (non-Jagex) account:** just log in inside the game.
@@ -70,27 +74,44 @@ ticked (do that now and then to pick up new Mesa versions).
 
 ## 4. Getting 60+ fps
 
-1. In RuneLite: enable the **GPU** plugin. In its settings turn on **Unlock FPS** and set the
-   **FPS target** to 60 (or 120, the OnePlus 13 screen can do it).
-2. Check the launcher log. Near the top it prints which OpenGL you got:
-   - `OpenGL renderer: zink Vulkan … Turnip Adreno …` → GPU is working 👍
-   - `llvmpipe` → it fell back to the CPU; the log line above it says why
+1. In RuneLite: enable the **GPU** plugin (or 117 HD). In its settings turn on **Unlock FPS** and set
+   the **FPS target** to 60 (or 120, both screens can do it).
+2. Check the log on the main screen. Near the top it prints which OpenGL you got:
+   - `zink Vulkan … Adreno … (MESA_TURNIP)` → GPU is working 👍
+   - `llvmpipe` → it fell back to the CPU; the lines above it say why
 3. If it works but feels slow: **Settings → Frame presentation → Direct**. If that gives a black or
    frozen screen, switch back to Compatible.
-4. **Render resolution** 50% is the default (≈1584×720 on the OnePlus 13). Try 75% if you have
-   headroom, 40% if not.
+4. **Render resolution** (landscape / portrait) is how many pixels the game draws: lower is faster
+   and makes everything bigger. It goes sharper by itself whenever RuneLite wouldn't fit (portrait,
+   split screen, keyboard open).
+5. **RuneLite UI scale** makes text and panels bigger and sharp (costs some GPU). Portrait has less
+   room: on a 2400×1504 tablet RuneLite (game + side panel) fits up to about 1.4×, so a bigger
+   setting is used as "as big as fits" there.
+6. **Java memory**: 1 GB is enough for plain RuneLite; give 117 HD or lots of plugins 2–4 GB. Only
+   sizes your device has RAM for are offered.
 
 ## 5. Controls
 
-- **🖱 mouse cursor mode:** drag like a laptop trackpad, tap = left click, two-finger tap = right click,
-  two-finger drag = scroll.
-- **👆 tap to click mode:** the click happens right where you tap.
-- The floating button in the corner switches between them. **Long-press** it for settings.
-  Position or hiding: Settings → Controls.
-- Swipe down (Termux:X11 default) to show the extra keys bar; **Back** toggles the keyboard.
-- Everything else from Termux:X11 (gestures, pointer capture for a real mouse, keyboard
-  options…) is under **Settings → Display & input (advanced)**.
-- A Bluetooth mouse/keyboard works too, and works best with pointer capture on.
+- **🖱 mouse cursor mode:** drag like a laptop trackpad, tap = left click, long-press = hold the left
+  button (drag items), **second-finger tap = right click** (rest one finger, tap with another).
+- **👆 tap to click mode:** the click happens right where you tap, long-press = right click.
+- **R**: arm it, the next tap is a right click. **⇧**: latches Shift (shift-click drop).
+- **Two fingers**: drag = rotate the camera, pinch = zoom (it's the mouse wheel, so pinching over a
+  list scrolls it).
+- **🎥** hold = middle mouse button: drag off it, or keep holding it and drag another finger.
+- **↕** (optional, Settings): hold and drag to scroll the bank, RuneLite's side panel, chat.
+- **Arrow keys** (optional): hold to rotate. Another finger can keep clicking the game meanwhile.
+- **Quick-key bar** at the top: any keys you list in Settings (Esc, Space, 1–5, F-keys…).
+- **⌨**: Android keyboard, or the built-in game keyboard (Settings → Keyboard) with arrows, Tab,
+  punctuation and **Fn** for F1–F12. In split screen / floating windows the Android keyboard is used.
+- **Long-press 🖱** for the menu: back to launcher, keyboard, arrows, **Move buttons**, settings, stop.
+  Buttons can also be moved from Settings → Move buttons.
+- **Links** in RuneLite (wiki lookups, plugin pages, the RuneLite account login for settings sync)
+  open in your Android browser.
+- RuneLite alerts become Android notifications; RuneLite screenshots go to Pictures/RuneDroid.
+- Split screen, floating windows and picture-in-picture (Settings → Display) work.
+- Everything else from Termux:X11 (pointer capture for a real mouse, gestures…) is under
+  **Settings → Display & input (advanced)**. A Bluetooth mouse/keyboard works too.
 
 ## 6. Troubleshooting
 
@@ -100,8 +121,10 @@ ticked (do that now and then to pick up new Mesa versions).
 | Black screen with GPU on | Frame presentation → Compatible, or Graphics driver → CPU to confirm the rest works |
 | `/dev/kgsl-3d0 not found` | Device isn't an Adreno/Snapdragon one, so the GPU path can't work |
 | "Download failed: HTTP 404" | The `rootfs-latest` release isn't built yet (check Actions) |
-| Crashes / out of memory | Settings → Java memory 1.5 GB |
-| Need more detail | Settings → Verbose log, reproduce, then copy the log from the launcher screen |
+| Crashes / out of memory | Settings → Java memory 2 GB or more |
+| Game window says "Not connected" | Stop → Play, then Share log and send it |
+| Something broke in the environment | Settings → Reinstall environment |
+| Need more detail | Settings → Verbose log, reproduce, then **Share log** on the main screen |
 
 Mesa / Turnip knobs (e.g. `TU_DEBUG=…`, `ZINK_DEBUG=…`, `MESA_VK_WSI_PRESENT_MODE=immediate`) go into
 **Settings → Extra environment variables**, one per line.
