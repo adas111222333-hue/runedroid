@@ -45,7 +45,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '.gitmodules') }}
+          key: ${{ runner.os }}-gradle-${{ hashFiles('*.gradle', 'lorie/*.gradle', 'runedroid/*.gradle', 'shell-loader/**/*.gradle', 'gradle/wrapper/gradle-wrapper.properties', '.gitmodules') }}
           restore-keys: ${{ runner.os }}-gradle-
 
       - name: Install NDK
