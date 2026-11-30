@@ -1342,8 +1342,11 @@ public class MainActivity extends AppCompatActivity {
             getLorieView().setVisibility(connected?View.VISIBLE:View.INVISIBLE);
 
             // We should recover connection in the case if file descriptor for some reason was broken...
+            // RuneDroid: retry through the 250 ms timer instead of calling tryConnect() directly.
+            // tryConnect() calls back into this method when a fresh connection drops at once
+            // (seen when entering split screen), and the direct call recursed until StackOverflowError.
             if (!connected)
-                tryConnect();
+                scheduleConnect();
             else
                 getLorieView().setPointerIcon(PointerIcon.getSystemIcon(this, PointerIcon.TYPE_NULL));
 
