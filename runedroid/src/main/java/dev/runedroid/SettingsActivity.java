@@ -45,9 +45,37 @@ public class SettingsActivity extends AppCompatActivity {
                 registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::confirmRestore);
         private static final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
 
+        /** Roomier rows that are easier on the eyes: our own layouts for every setting. */
+        private static void spaceOut(androidx.preference.PreferenceGroup g) {
+            for (int i = 0; i < g.getPreferenceCount(); i++) {
+                Preference p = g.getPreference(i);
+                p.setIconSpaceReserved(false);
+                p.setSingleLineTitle(false);
+                if (p instanceof androidx.preference.PreferenceCategory) {
+                    p.setLayoutResource(R.layout.rd_pref_category);
+                    spaceOut((androidx.preference.PreferenceGroup) p);
+                } else if (p instanceof androidx.preference.SeekBarPreference) {
+                    p.setLayoutResource(R.layout.rd_pref_seekbar);
+                } else {
+                    p.setLayoutResource(R.layout.rd_pref);
+                    if (p instanceof androidx.preference.PreferenceGroup) spaceOut((androidx.preference.PreferenceGroup) p);
+                }
+            }
+        }
+
+        @Override
+        public void onViewCreated(@androidx.annotation.NonNull android.view.View view, Bundle savedInstanceState) {
+            super.onViewCreated(view, savedInstanceState);
+            setDivider(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.rd_pref_divider));
+            setDividerHeight(Math.round(2 * getResources().getDisplayMetrics().density));
+            getListView().setPadding(0, 0, 0, Math.round(32 * getResources().getDisplayMetrics().density));
+            getListView().setClipToPadding(false);
+        }
+
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.runedroid_prefs, rootKey);
+            spaceOut(getPreferenceScreen());
 
             androidx.preference.ListPreference heap = findPreference(Settings.HEAP);
             if (heap != null) limitHeapChoices(heap);
