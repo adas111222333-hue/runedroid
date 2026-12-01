@@ -4,11 +4,11 @@
 
     <PreferenceCategory app:title="Controls" app:iconSpaceReserved="false">
         <ListPreference
-            app:key="touchMode"
+            app:key="rd_control_mode"
             app:title="Control mode"
-            app:defaultValue="1"
-            app:entries="@array/rd_touch_mode_entries"
-            app:entryValues="@array/rd_touch_mode_values"
+            app:defaultValue="cursor"
+            app:entries="@array/rd_control_mode_entries"
+            app:entryValues="@array/rd_control_mode_values"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
@@ -232,6 +232,15 @@
             app:summary="Drag any button, the arrow pad or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also: long-press 🖱 in game → Move buttons"
             app:iconSpaceReserved="false" />
         <Preference
+            app:key="rd_zones_help"
+            app:title="Interface zones (inventory, minimap, chat, sidebar)"
+            app:summary="Mark where those are so touches there act like the interface: swipes don’t turn the camera (mobile style) and up-down drags scroll the chat and RuneLite’s sidebar (tap and mobile style). In the game: hold the mode button (🖱 👆 📱) → Move buttons → Zones. Tap here to start."
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="rd_zones_reset"
+            app:title="Reset interface zones"
+            app:iconSpaceReserved="false" />
+        <Preference
             app:key="rd_reset_positions"
             app:title="Reset button positions"
             app:summary="Both layouts back to the bottom-left column"
@@ -278,6 +287,14 @@
             app:defaultValue="1"
             app:entries="@array/rd_ui_scale_entries"
             app:entryValues="@array/rd_ui_scale_values"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_sidebar_scale"
+            app:title="RuneLite sidebar size (experimental)"
+            app:summary="%s. Makes RuneLite’s side panel text, switches and buttons bigger without making the game bigger. RuneLite fixes some sizes itself, so a few parts may stay small or look cramped. Applies when the game starts."
+            app:defaultValue="1"
+            app:entries="@array/rd_sidebar_scale_entries"
+            app:entryValues="@array/rd_sidebar_scale_values"
             app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_heap"

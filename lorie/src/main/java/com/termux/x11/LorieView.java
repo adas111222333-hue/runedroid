@@ -821,6 +821,12 @@ public class LorieView extends FrameLayout implements InputStub {
     @FastNative private native void setZoomAnchor(long ptr, float sourceX, float sourceY, float fracX, float fracY);
     @FastNative private native void clearZoomAnchor(long ptr);
     @FastNative private native void setFollowCursorPan(long ptr, boolean enabled);
+    @FastNative private native void setHideCursor(long ptr, boolean hidden);
+
+    /** RuneDroid: draw no mouse cursor (mobile-style controls). Kept across reconnects. */
+    public void rdSetCursorHidden(boolean hidden) {
+        if (mNativeContext != 0) setHideCursor(mNativeContext, hidden);
+    }
     @FastNative private native long getCursorPosition(long ptr);
     @FastNative private native boolean getCursorState(long ptr, int[] state);
     @FastNative private native void sendSync(long ptr, int serial);

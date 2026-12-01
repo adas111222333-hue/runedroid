@@ -169,6 +169,13 @@ public interface InputStrategyInterface {
             mInjector.sendMouseWheelEvent(distanceX, distanceY);
         }
 
+        /** RuneDroid: what this one-finger drag turned out to be. */
+        private static final int G_NONE = 0, G_DRAG = 1, G_CAMERA = 2, G_SCROLL = 3;
+        private int mGesture = G_NONE;
+        private long mDownTime;
+        private int mZone;
+        private float mLastY;
+
         @Override
         public void onMotionEvent(MotionEvent event) {
             switch (event.getActionMasked()) {
@@ -176,31 +183,76 @@ public interface InputStrategyInterface {
                     mDownX = event.getX();
                     mDownY = event.getY();
                     mSingleFinger = true;
+                    mDownTime = event.getEventTime();
+                    mZone = TouchInputHandler.rdZoneAt(mDownX, mDownY);
+                    mGesture = G_NONE;
                     break;
 
-                case MotionEvent.ACTION_MOVE:
+                case MotionEvent.ACTION_MOVE: {
                     if (!mSingleFinger || event.getPointerCount() != 1)
                         break;
+                    float x = event.getX(), y = event.getY();
 
-                    // Presses the left button once the finger leaves the touch slop and moves the cursor along with it.
-                    if (mHeldButton == InputStub.BUTTON_UNDEFINED) {
-                        if (Math.hypot(event.getX() - mDownX, event.getY() - mDownY) <= mTouchSlop)
-                            break;
-
-                        moveCursorToScreenPoint(mDownX, mDownY);
-                        onPressAndHold(InputStub.BUTTON_LEFT, false);
+                    if (mGesture == G_NONE) {
+                        if (mHeldButton != InputStub.BUTTON_UNDEFINED) {
+                            // Left button already down (long-press hold or instant click): just drag.
+                            mGesture = G_DRAG;
+                        } else {
+                            float dx = x - mDownX, dy = y - mDownY;
+                            if (Math.hypot(dx, dy) <= mTouchSlop)
+                                break;
+                            moveCursorToScreenPoint(mDownX, mDownY);
+                            if (mZone == TouchInputHandler.RD_ZONE_SCROLL && Math.abs(dy) >= Math.abs(dx)) {
+                                // Sidebar / chat zone: an up-down drag scrolls what's under the finger,
+                                // like a list on a phone. (Sideways still drags, e.g. sliders.)
+                                mGesture = G_SCROLL;
+                                mLastY = mDownY;
+                            } else if (mZone == TouchInputHandler.RD_ZONE_NONE && TouchInputHandler.rdMobileStyle
+                                    && event.getEventTime() - mDownTime < TouchInputHandler.rdHoldDragMs) {
+                                // Mobile style: a quick swipe on the game world turns the camera with
+                                // the game's own middle-button drag.
+                                onPressAndHold(InputStub.BUTTON_MIDDLE, false);
+                                mGesture = G_CAMERA;
+                            } else {
+                                // Presses the left button where the finger landed and drags along with it.
+                                onPressAndHold(InputStub.BUTTON_LEFT, false);
+                                mGesture = G_DRAG;
+                            }
+                        }
                     }
-                    moveCursorToScreenPoint(event.getX(), event.getY());
+
+                    switch (mGesture) {
+                        case G_DRAG:
+                            moveCursorToScreenPoint(x, y);
+                            break;
+                        case G_CAMERA: {
+                            float k = TouchInputHandler.rdCameraSpeed;
+                            moveCursorToScreenPoint(mDownX + (x - mDownX) * k, mDownY + (y - mDownY) * k);
+                            break;
+                        }
+                        case G_SCROLL: {
+                            float d = mLastY - y; // finger up = scroll down, like a phone
+                            mLastY = y;
+                            if (d != 0)
+                                onScroll(0, d * 120f / TouchInputHandler.rdScrollPxPerNotch); // 120 = one notch
+                            break;
+                        }
+                        default:
+                            break;
+                    }
                     break;
+                }
 
                 case MotionEvent.ACTION_POINTER_DOWN:
                     mSingleFinger = false;
                     // fall through
                 case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
                     if (mHeldButton != InputStub.BUTTON_UNDEFINED) {
                         mInjector.sendMouseUp(mHeldButton, false);
                         mHeldButton = InputStub.BUTTON_UNDEFINED;
                     }
+                    mGesture = G_NONE;
                     break;
 
                 default:

@@ -95,6 +95,32 @@ public class SettingsActivity extends AppCompatActivity {
                 File f = new Paths(requireContext()).credentials();
                 toast(f.delete() ? R.string.rd_credentials_removed : R.string.rd_credentials_none);
             });
+            // Control mode: shown from the real settings (cursor / tap from Termux:X11's touchMode,
+            // plus RuneDroid's mobile style), and written back to both.
+            androidx.preference.ListPreference control = findPreference(Settings.CONTROL_MODE);
+            if (control != null) {
+                Settings st = new Settings(requireContext());
+                control.setValue(st.controlMode());
+                control.setOnPreferenceChangeListener((pref, v) -> {
+                    st.setControlMode((String) v);
+                    return true;
+                });
+            }
+            click("rd_zones_help", () -> {
+                if (!GameService.running) {
+                    toast(R.string.rd_move_start_game);
+                    return;
+                }
+                ControlOverlay.editRequested = true;
+                ControlOverlay.zonesRequested = true;
+                startActivity(new Intent(requireContext(), com.termux.x11.MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                requireActivity().finish();
+            });
+            click("rd_zones_reset", () -> {
+                Zones.reset(getPreferenceManager().getSharedPreferences());
+                toast(R.string.rd_zones_reset_done);
+            });
             click("rd_move_buttons", () -> {
                 if (!GameService.running) {
                     toast(R.string.rd_move_start_game);

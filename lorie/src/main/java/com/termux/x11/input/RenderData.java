@@ -54,6 +54,14 @@ public class RenderData {
      * @param newY The new value of the y coordinate
      * @return True if the cursor position has changed.
      */
+    /**
+     * RuneDroid: the real cursor was moved by relative motion (camera drag), so the position kept
+     * here is out of date. NaN differs from everything, so the next absolute move is always sent.
+     */
+    public void rdForgetCursor() {
+        mCursorPosition.set(Float.NaN, Float.NaN);
+    }
+
     public boolean setCursorPosition(float newX, float newY) {
         boolean cursorMoved = false;
         if (newX != mCursorPosition.x) {

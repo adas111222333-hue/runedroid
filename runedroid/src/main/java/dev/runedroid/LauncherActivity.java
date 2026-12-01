@@ -382,7 +382,7 @@ public class LauncherActivity extends AppCompatActivity {
     private String settingsSummary() {
         Settings s = new Settings(this);
         android.content.SharedPreferences p = s.raw();
-        return "controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
+        return "controls=" + s.controlMode() + " sidebar=" + s.sidebarScale()
                 + " instantTap=" + s.instantTap() + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
                 + " twoFingerCamera=" + s.twoFingerRotate() + " pinchZoom=" + s.pinchZoom() + "\n"
                 + "keyboard=" + p.getString(Settings.KEYBOARD_MODE, "system") + " keepOpen=" + s.keyboardLocked()

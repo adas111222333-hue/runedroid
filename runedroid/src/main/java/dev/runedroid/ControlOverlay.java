@@ -58,6 +58,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     static volatile boolean gameVisible;
     /** Set from Settings → "Move buttons": open the game straight into move mode. */
     public static volatile boolean editRequested;
+    /** Set from Settings → "Interface zones": open move mode with the zones list showing. */
+    public static volatile boolean zonesRequested;
 
     @Override
     public void onActivityResumed(Activity activity) {
@@ -69,7 +71,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             o.attach();
             if (editRequested) {
                 editRequested = false;
-                o.root.post(o::startEditing);
+                boolean zones = zonesRequested;
+                zonesRequested = false;
+                o.root.post(() -> {
+                    o.startEditing();
+                    if (zones) o.root.post(o::showZonesMenu);
+                });
             }
         }
     }
@@ -128,7 +135,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn, scrollBtn;
         LinearLayout keybar;
         FrameLayout dpad;
-        TextView doneChip;
+        TextView doneChip, zonesChip;
+        LinearLayout editBar;
         boolean editing;
         boolean cameraHeld, scrollHeld;
         boolean builtinWasActive;
@@ -160,7 +168,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdTwoFingerRotate = s.twoFingerRotate();
             TouchInputHandler.rdCameraFactor = cameraFactor();
             TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
-            TouchInputHandler.rdInstantTap = s.instantTap();
+            applyControlHooks();
 
             int size = dp(s.buttonSize());
 
@@ -269,6 +277,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.post(() -> {
                 applyVisibility();
                 placeAll();
+                if (s.mobileStyle() && !editing) maybeShowMobileTip(); // picked in Settings
                 // Settings or the running UI scale may have changed while we were away.
                 if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
                 TouchInputHandler.rdCameraFactor = cameraFactor();
@@ -282,7 +291,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void applyVisibility() {
             if (root == null) return;
             boolean pip = a.isInPictureInPictureMode();
-            boolean hide = !editing && s.hideWithPeripherals() && peripheralConnected();
+            boolean peripheral = peripheralConnected();
+            // Mobile style draws no cursor, like the mobile app; a real mouse brings it back.
+            a.getLorieView().rdSetCursorHidden(s.mobileStyle() && !peripheral);
+            boolean hide = !editing && s.hideWithPeripherals() && peripheral;
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 Object id = v.getTag(R.id.rd_overlay_id);
@@ -356,8 +368,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                             last[1] = e.getY(i);
                             if (cameraHeld) {
                                 float k = cameraFactor();
-                                if (dx != 0 || dy != 0)
+                                if (dx != 0 || dy != 0) {
                                     a.getLorieView().sendMouseEvent(dx * k, dy * k, InputStub.BUTTON_UNDEFINED, false, true);
+                                    if (TouchInputHandler.rdMain != null) TouchInputHandler.rdMain.rdInvalidateCursor();
+                                }
                             } else if (scrollHeld) {
                                 wheelBy(-dy); // the page follows the finger, like scrolling on a phone
                             }
@@ -772,16 +786,57 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         // ------------------------------------------------------------------ mode + menu
 
         String modeLabel() {
-            return Settings.MODE_CURSOR.equals(s.touchMode()) ? "🖱" : "👆"; // 🖱 / 👆
+            switch (s.controlMode()) {
+                case "mobile": return "📱";
+                case "tap": return "👆";
+                default: return "🖱";
+            }
         }
 
+        /** Tap the mode button: mouse cursor → tap to click → mobile style → mouse cursor. */
         void toggleMode() {
             if (editing) return;
-            String next = Settings.MODE_CURSOR.equals(s.touchMode()) ? Settings.MODE_TAP : Settings.MODE_CURSOR;
-            s.setTouchMode(next); // Termux:X11 reloads input when this pref changes
+            String cur = s.controlMode();
+            String next = "cursor".equals(cur) ? "tap" : "tap".equals(cur) ? "mobile" : "cursor";
+            s.setControlMode(next); // Termux:X11 reloads its input mode when touchMode changes
+            applyControlHooks();
+            applyVisibility(); // cursor shown / hidden
             modeBtn.setText(modeLabel());
-            Toast.makeText(a, Settings.MODE_CURSOR.equals(next) ? R.string.rd_mode_cursor : R.string.rd_mode_tap,
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, "mobile".equals(next) ? R.string.rd_mode_mobile
+                    : "tap".equals(next) ? R.string.rd_mode_tap : R.string.rd_mode_cursor, Toast.LENGTH_SHORT).show();
+            if ("mobile".equals(next)) maybeShowMobileTip();
+        }
+
+        /** Hands the control settings to Termux:X11's touch handler (mobile style is ours). */
+        void applyControlHooks() {
+            boolean mobile = s.mobileStyle();
+            TouchInputHandler.rdLongPressRightMode = mobile ? Math.max(1, s.longPressRightMode()) : s.longPressRightMode();
+            // A press that lands at once would turn every swipe into a drag: off in mobile style.
+            TouchInputHandler.rdInstantTap = s.instantTap() && !mobile;
+            TouchInputHandler.rdMobileStyle = mobile;
+            // "Hold, then drag" has to start before the long-press menu would open.
+            TouchInputHandler.rdHoldDragMs = Math.max(120, Math.min(250, s.longPressMs() - 150));
+            TouchInputHandler.rdCameraSpeed = s.cameraSpeed() / 100f;
+            TouchInputHandler.rdScrollPxPerNotch = dp(36);
+            final Zones zones = new Zones(p);
+            TouchInputHandler.rdZones = (x, y) -> {
+                View lv = a.getLorieView();
+                return zones.at(layoutName(), x, y, lv.getWidth(), lv.getHeight());
+            };
+        }
+
+        /** Once: what mobile style does, and that marking the panels makes it better. */
+        void maybeShowMobileTip() {
+            if (p.getBoolean("rd_mobile_tip_shown", false)) return;
+            p.edit().putBoolean("rd_mobile_tip_shown", true).apply();
+            new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setMessage(R.string.rd_mobile_tip)
+                    .setPositiveButton(R.string.rd_zones_mark_now, (d, w) -> {
+                        startEditing();
+                        root.post(this::showZonesMenu);
+                    })
+                    .setNegativeButton(R.string.rd_later, null)
+                    .show();
         }
 
         void showMenu() {
@@ -826,17 +881,21 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void startEditing() {
             editing = true; // the built-in keyboard stays open: buttons are placed above it
             applyVisibility(); // hidden buttons (mouse plugged in) come back while moving
-            doneChip = new TextView(a);
-            doneChip.setText(R.string.rd_move_done);
-            OsrsStyle.text(doneChip, OsrsStyle.YELLOW);
-            doneChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            doneChip.setPadding(dp(22), dp(10), dp(22), dp(10));
-            doneChip.setBackground(new OsrsStyle.Bevel(a, false));
+            // Top of the screen: "Zones" (mark the inventory / minimap / chat / sidebar) and "Done".
+            editBar = new LinearLayout(a);
+            editBar.setOrientation(LinearLayout.HORIZONTAL);
+            zonesChip = editChip(a.getString(R.string.rd_zones_title));
+            zonesChip.setOnClickListener(v -> showZonesMenu());
+            doneChip = editChip(a.getString(R.string.rd_move_done));
+            doneChip.setOnClickListener(v -> stopEditing());
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            gap.setMarginEnd(dp(12));
+            editBar.addView(zonesChip, gap);
+            editBar.addView(doneChip);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             lp.topMargin = dp(16);
-            doneChip.setOnClickListener(v -> stopEditing());
-            root.addView(doneChip, lp);
+            root.addView(editBar, lp);
             Toast.makeText(a, a.getString(R.string.rd_move_hint,
                     a.getString("port".equals(layoutName()) ? R.string.rd_portrait : R.string.rd_landscape)), Toast.LENGTH_LONG).show();
 
@@ -866,6 +925,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     return true;
                 });
             }
+            showZoneBoxes(); // marked panels, to adjust
         }
 
         void disarmChildren(ViewGroup g) {
@@ -881,8 +941,159 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void stopEditing() {
             editing = false;
-            root.removeView(doneChip);
-            attach(); // rebuild with normal touch handling
+            root.removeView(editBar);
+            attach(); // rebuild with normal touch handling (zone boxes go with the old layout)
+        }
+
+        TextView editChip(String text) {
+            TextView t = new TextView(a);
+            t.setText(text);
+            OsrsStyle.text(t, OsrsStyle.YELLOW);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+            t.setPadding(dp(22), dp(10), dp(22), dp(10));
+            t.setBackground(new OsrsStyle.Bevel(a, false));
+            return t;
+        }
+
+        // ------------------------------------------------------------------ interface zones
+
+        static final int[] ZONE_COLORS = {0xFF4FC3F7, 0xFF81C784, 0xFFFFB74D, 0xFFBA68C8};
+
+        String zoneName(String id) {
+            switch (id) {
+                case "inventory": return a.getString(R.string.rd_zone_inventory);
+                case "minimap": return a.getString(R.string.rd_zone_minimap);
+                case "chat": return a.getString(R.string.rd_zone_chat);
+                default: return a.getString(R.string.rd_zone_sidebar);
+            }
+        }
+
+        /** The game picture's spot inside the overlay: x, y, width, height. */
+        int[] gameRect() {
+            View lv = a.getLorieView();
+            int[] l = new int[2], r = new int[2];
+            lv.getLocationInWindow(l);
+            root.getLocationInWindow(r);
+            return new int[]{l[0] - r[0], l[1] - r[1], lv.getWidth(), lv.getHeight()};
+        }
+
+        /** "Zones" in move mode: tick the panels to mark; each shows a box to drag and resize. */
+        void showZonesMenu() {
+            if (!editing || zonesChip == null) return;
+            Zones zones = new Zones(p);
+            String orient = layoutName();
+            PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), zonesChip);
+            for (int i = 0; i < Zones.IDS.length; i++)
+                m.getMenu().add(1, i, i, zoneName(Zones.IDS[i])).setCheckable(true).setChecked(zones.enabled(orient, Zones.IDS[i]));
+            m.setOnMenuItemClickListener(item -> {
+                String id = Zones.IDS[item.getItemId()];
+                boolean on = !zones.enabled(orient, id);
+                zones.setEnabled(orient, id, on);
+                View old = root.findViewWithTag("rd_zone_" + id);
+                if (old != null) root.removeView(old);
+                if (on) addZoneBox(id);
+                return true;
+            });
+            m.show();
+        }
+
+        void showZoneBoxes() {
+            Zones zones = new Zones(p);
+            for (String id : Zones.IDS)
+                if (zones.enabled(layoutName(), id)) addZoneBox(id);
+        }
+
+        /**
+         * A see-through box over one panel: drag it to move, drag ◢ to resize. The sidebar box
+         * always runs the full height. Saved when you let go.
+         */
+        @SuppressLint("ClickableViewAccessibility")
+        void addZoneBox(String id) {
+            Zones zones = new Zones(p);
+            String orient = layoutName();
+            int[] g = gameRect();
+            if (g[2] <= 0 || g[3] <= 0) return;
+            android.graphics.RectF r = zones.rect(orient, id, g[2], g[3]);
+            int color = ZONE_COLORS[java.util.Arrays.asList(Zones.IDS).indexOf(id)];
+
+            FrameLayout box = new FrameLayout(a);
+            box.setTag("rd_zone_" + id);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor((color & 0x00FFFFFF) | 0x40000000);
+            bg.setStroke(dp(2), color, dp(8), dp(5));
+            box.setBackground(bg);
+
+            TextView label = new TextView(a);
+            label.setText(zoneName(id));
+            label.setGravity(Gravity.CENTER);
+            OsrsStyle.text(label, 0xFFFFFFFF);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            box.addView(label, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            TextView handle = new TextView(a);
+            handle.setText("◢");
+            handle.setGravity(Gravity.CENTER);
+            handle.setTextColor(color);
+            handle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+            box.addView(handle, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END));
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(r.width()), Math.round(r.height()));
+            box.setLayoutParams(lp);
+            box.setX(g[0] + r.left);
+            box.setY(g[1] + r.top);
+            root.addView(box);
+
+            boolean full = Zones.fullHeight(id);
+            int min = dp(48);
+            final float[] start = new float[6];
+            box.setOnTouchListener((v, e) -> { // drag to move
+                int[] gr = gameRect();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        start[0] = v.getX() - e.getRawX();
+                        start[1] = v.getY() - e.getRawY();
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        v.setX(clamp(e.getRawX() + start[0], gr[0], gr[0] + gr[2] - v.getWidth()));
+                        if (!full) v.setY(clamp(e.getRawY() + start[1], gr[1], gr[1] + gr[3] - v.getHeight()));
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        saveZoneBox(id, v);
+                        return true;
+                }
+                return true;
+            });
+            handle.setOnTouchListener((v, e) -> { // drag ◢ to resize
+                int[] gr = gameRect();
+                FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) box.getLayoutParams();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        start[2] = e.getRawX();
+                        start[3] = e.getRawY();
+                        start[4] = box.getWidth();
+                        start[5] = box.getHeight();
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        blp.width = Math.round(clamp(start[4] + e.getRawX() - start[2], min, gr[0] + gr[2] - box.getX()));
+                        if (!full) blp.height = Math.round(clamp(start[5] + e.getRawY() - start[3], min, gr[1] + gr[3] - box.getY()));
+                        box.setLayoutParams(blp);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        box.post(() -> saveZoneBox(id, box));
+                        return true;
+                }
+                return true;
+            });
+        }
+
+        void saveZoneBox(String id, View box) {
+            int[] g = gameRect();
+            if (g[2] <= 0 || g[3] <= 0) return;
+            float left = box.getX() - g[0], top = box.getY() - g[1];
+            new Zones(p).save(layoutName(), id,
+                    new android.graphics.RectF(left, top, left + box.getWidth(), top + box.getHeight()), g[2], g[3]);
         }
 
         /** Portrait and landscape each keep their own button layout: "port" or "land". */

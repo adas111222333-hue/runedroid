@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string-array name="rd_control_mode_entries">
+        <item>Mouse cursor (drag like a trackpad, tap to click)</item>
+        <item>Tap to click (click right where you tap)</item>
+        <item>Mobile style (swipe to turn the camera, hold then drag to move items, no cursor)</item>
+    </string-array>
+    <string-array name="rd_control_mode_values">
+        <item>cursor</item>
+        <item>tap</item>
+        <item>mobile</item>
+    </string-array>
+    <string-array name="rd_sidebar_scale_entries">
+        <item>Normal</item>
+        <item>125%</item>
+        <item>150%</item>
+        <item>175%</item>
+        <item>200%</item>
+    </string-array>
+    <string-array name="rd_sidebar_scale_values">
+        <item>1</item>
+        <item>1.25</item>
+        <item>1.5</item>
+        <item>1.75</item>
+        <item>2</item>
+    </string-array>
     <string-array name="rd_touch_mode_entries">
         <item>Mouse cursor (drag like a trackpad, tap to click)</item>
         <item>Tap to click (click right where you tap)</item>
