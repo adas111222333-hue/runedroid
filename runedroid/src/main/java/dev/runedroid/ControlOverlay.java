@@ -202,7 +202,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             if (s.showCameraButton() && s.cameraStick()) {
                 // Joystick: holds the arrow keys, never moves the mouse.
-                CameraStick stick = new CameraStick(a, a.getLorieView(), s.haptics());
+                CameraStick stick = new CameraStick(a, a.getLorieView(), s.haptics(), s.stickDeadZone());
                 int js = Math.round(size * 2f);
                 stick.setLayoutParams(new FrameLayout.LayoutParams(js, js));
                 stick.setAlpha(Math.max(0.5f, s.buttonOpacity() / 100f));

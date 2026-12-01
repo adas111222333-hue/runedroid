@@ -101,6 +101,16 @@
             app:entryValues="@array/rd_camera_style_values"
             app:dependency="rd_show_camera"
             app:iconSpaceReserved="false" />
+        <SeekBarPreference
+            app:key="rd_stick_dead_zone"
+            app:title="Joystick dead zone (%)"
+            app:summary="Size of the square in the middle of the joystick, where nothing is pressed"
+            app:defaultValue="35"
+            app:min="15"
+            android:max="60"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
             app:key="rd_show_scroll"
             app:title="Scroll button ↕"

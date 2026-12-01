@@ -102,6 +102,9 @@ public final class Settings {
     public static final String KB_SIDE = "rd_kb_side";
     public static final String KB_FLOAT_OPACITY = "rd_kb_float_opacity";
     public static final String[] KB_STYLES = {"full", "split", "one", "float"};
+    public static final String STICK_DEAD_ZONE = "rd_stick_dead_zone";
+    /** Joystick centre square (does nothing), as % of the radius. */
+    public int stickDeadZone() { return p.getInt(STICK_DEAD_ZONE, 35); }
     public static final String KB_THEME = "rd_kb_theme";
     public static final String KB_PREVIEW = "rd_kb_preview";
     public static final String HIDE_WITH_PERIPHERALS = "rd_hide_with_peripherals";
