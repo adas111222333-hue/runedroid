@@ -49,7 +49,7 @@ android {
     }
 
     buildTypes.configureEach {
-        signingConfig (releaseKeystore && releasePassword) ? signingConfigs.runedroid : signingConfigs.debug
+        signingConfig((releaseKeystore && releasePassword) ? signingConfigs.runedroid : signingConfigs.debug)
         minifyEnabled false
     }
 
