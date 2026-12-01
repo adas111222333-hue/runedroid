@@ -32,8 +32,6 @@
     <string name="rd_tips">For 60+ fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. Long-press 🖱 for the menu. Right click: tap a second finger (mouse mode), long-press (tap mode), or R then tap. Two fingers: drag = rotate camera, pinch = zoom (also scrolls lists). ⇧ latches Shift for dropping. Links in RuneLite open in your browser.</string>
     <string name="rd_menu_launcher">Back to launcher</string>
     <string name="rd_menu_keyboard">Keyboard</string>
-    <string name="rd_menu_show_arrows">Show arrow keys</string>
-    <string name="rd_menu_hide_arrows">Hide arrow keys</string>
     <string name="rd_menu_move">Move buttons</string>
     <string name="rd_menu_stop">Stop game</string>
     <string name="rd_move_done">Done</string>
@@ -67,13 +65,14 @@
     <string name="rd_unknown">unknown</string>
     <string name="rd_no_browser">No app on this device can open web links.</string>
     <string name="rd_backup_working">Backing up RuneLite settings…</string>
-    <string name="rd_backup_done">Backed up %1$d files (%2$s).</string>
+    <string name="rd_backup_done">Backed up RuneDroid\'s settings and %1$d RuneLite files (%2$s).</string>
     <string name="rd_backup_failed">Backup failed: %1$s</string>
     <string name="rd_restore">Restore</string>
-    <string name="rd_restore_title">Restore RuneLite settings?</string>
-    <string name="rd_restore_confirm">Files in the zip replace the same files here (profiles, plugin settings, plugin data); everything else stays as it is. Your saved login is only replaced if the zip has one.</string>
+    <string name="rd_restore_title">Restore settings?</string>
+    <string name="rd_restore_confirm">RuneDroid\'s settings in the zip (buttons, keyboard, zones, options) replace the current ones. RuneLite files in it replace the same files here (profiles, plugin settings, plugin data); everything else stays as it is. Your saved login is only replaced if the zip has one.</string>
     <string name="rd_restore_working">Restoring RuneLite settings…</string>
     <string name="rd_restore_done">Restored %1$d files. They\'re used next time the game starts.</string>
+    <string name="rd_restore_done_all">Restored RuneDroid\'s settings and %1$d RuneLite files. They\'re used next time the game starts.</string>
     <string name="rd_restore_failed">Restore failed: %1$s</string>
     <string name="rd_jagex_login_title">Jagex Account login</string>
     <string name="rd_jagex_login_failed">Login didn\'t work</string>

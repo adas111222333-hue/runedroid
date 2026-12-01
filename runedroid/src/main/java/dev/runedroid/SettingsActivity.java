@@ -120,14 +120,8 @@ public class SettingsActivity extends AppCompatActivity {
                         .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
                 requireActivity().finish();
             });
-            click("rd_backup", () -> {
-                if (!new Paths(requireContext()).runeliteHome().isDirectory()) {
-                    toast(R.string.rd_install_first);
-                    return;
-                }
-                createBackup.launch("runelite-settings-"
-                        + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".zip");
-            });
+            click("rd_backup", () -> createBackup.launch("runedroid-backup-"
+                        + new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date()) + ".zip"));
             click("rd_restore", () -> {
                 if (GameService.running) {
                     toast(R.string.rd_stop_first);
@@ -262,7 +256,8 @@ public class SettingsActivity extends AppCompatActivity {
                 boolean ok = false;
                 try (OutputStream o = ctx.getContentResolver().openOutputStream(uri)) {
                     if (o == null) throw new java.io.IOException("can't write to that file");
-                    RuneLiteBackup.Result r = RuneLiteBackup.write(home, o);
+                    RuneLiteBackup.Result r = RuneLiteBackup.write(home,
+                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx), o);
                     msg = ctx.getString(R.string.rd_backup_done, r.files,
                             android.text.format.Formatter.formatShortFileSize(ctx, r.bytes));
                     ok = true;
@@ -303,8 +298,12 @@ public class SettingsActivity extends AppCompatActivity {
                     if (in == null) throw new java.io.IOException("can't open that file");
                     //noinspection ResultOfMethodCallIgnored
                     home.mkdirs();
-                    RuneLiteBackup.Result r = RuneLiteBackup.restore(home, in);
-                    msg = ctx.getString(R.string.rd_restore_done, r.files);
+                    RuneLiteBackup.Result r = RuneLiteBackup.restore(home,
+                            androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx), in);
+                    msg = r.appSettings > 0 ? ctx.getString(R.string.rd_restore_done_all, r.files)
+                            : ctx.getString(R.string.rd_restore_done, r.files);
+                    // Show the restored values on this screen.
+                    if (r.appSettings > 0) ui.post(() -> { if (getActivity() != null) getActivity().recreate(); });
                 } catch (Exception e) {
                     msg = ctx.getString(R.string.rd_restore_failed, e.getMessage());
                 }

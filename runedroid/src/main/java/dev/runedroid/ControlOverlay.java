@@ -42,7 +42,6 @@ import java.util.Set;
  *                         another finger (optional, off by default)
  * While a finger holds any other button (an arrow key, a key on the bar or keyboard), a second
  * finger on the game still reaches the game: the overlay passes it on (see Root).
- *   ◀▲▼▶  arrow keys      hold = arrow key (camera rotation in OSRS), toggle from the menu
  *
  * "Move buttons" in the menu lets you drag them anywhere; positions are saved as screen fractions.
  */
@@ -134,7 +133,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         FrameLayout root;
         TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn, scrollBtn;
         LinearLayout keybar;
-        FrameLayout dpad;
         TextView doneChip, zonesChip;
         LinearLayout editBar;
         boolean editing;
@@ -219,11 +217,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 camBtn = button("🎥", size); // 🎥
                 setupCamera(camBtn);
                 add(camBtn, "cam", 0.03f, 0.88f);
-            }
-
-            if (s.showArrows()) {
-                dpad = buildDpad(size);
-                add(dpad, "dpad", 0.14f, 0.92f);
             }
 
             if (s.showScrollButton()) {
@@ -550,42 +543,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             return (scaled ? 100f / displayScale : 1f) * s.cameraSpeed() / 100f;
         }
 
-        FrameLayout buildDpad(int size) {
-            int key = Math.round(size * 0.85f);
-            FrameLayout pad = new FrameLayout(a);
-            pad.setLayoutParams(new FrameLayout.LayoutParams(key * 3, key * 3));
-            arrow(pad, "▲", KeyEvent.KEYCODE_DPAD_UP, key, 1, 0);    // ▲
-            arrow(pad, "◀", KeyEvent.KEYCODE_DPAD_LEFT, key, 0, 1);  // ◀
-            arrow(pad, "▶", KeyEvent.KEYCODE_DPAD_RIGHT, key, 2, 1); // ▶
-            arrow(pad, "▼", KeyEvent.KEYCODE_DPAD_DOWN, key, 1, 2);  // ▼
-            return pad;
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        void arrow(FrameLayout pad, String label, int keyCode, int key, int col, int row) {
-            TextView b = button(label, key);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(key, key);
-            lp.leftMargin = col * key;
-            lp.topMargin = row * key;
-            b.setLayoutParams(lp);
-            b.setOnTouchListener((v, e) -> {
-                if (editing) return false; // let the drag reach the pad
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        a.getLorieView().sendKeyEvent(0, keyCode, true);
-                        v.setAlpha(1f);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        a.getLorieView().sendKeyEvent(0, keyCode, false);
-                        v.setAlpha(s.buttonOpacity() / 100f);
-                        return true;
-                }
-                return true;
-            });
-            pad.addView(b);
-        }
-
         /** True if (x, y) in overlay coordinates is on one of our buttons/bars/keyboard. */
         boolean hitsControl(float x, float y) {
             for (int i = 0; i < root.getChildCount(); i++) {
@@ -811,7 +768,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), modeBtn);
             m.getMenu().add(0, 1, 0, R.string.rd_menu_launcher);
             m.getMenu().add(0, 2, 1, R.string.rd_menu_keyboard);
-            m.getMenu().add(0, 3, 2, s.showArrows() ? R.string.rd_menu_hide_arrows : R.string.rd_menu_show_arrows);
             m.getMenu().add(0, 4, 3, R.string.rd_menu_move);
             m.getMenu().add(0, 5, 4, R.string.rd_settings);
             m.getMenu().add(0, 6, 5, R.string.rd_menu_stop);
@@ -822,10 +778,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         break;
                     case 2:
                         toggleKeyboard();
-                        break;
-                    case 3:
-                        p.edit().putBoolean(Settings.SHOW_ARROWS, !s.showArrows()).apply();
-                        attach();
                         break;
                     case 4:
                         startEditing();

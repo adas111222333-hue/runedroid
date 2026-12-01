@@ -127,12 +127,6 @@
             app:showSeekBarValue="true"
             app:dependency="rd_show_camera"
             app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_arrows"
-            app:title="Arrow keys ◀▲▼▶"
-            app:summary="Hold to rotate the camera with arrow keys. Also toggled from the 🖱 long-press menu."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_keyboard_mode"
             app:title="Keyboard"
@@ -385,15 +379,15 @@
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="RuneLite settings" app:iconSpaceReserved="false">
+    <PreferenceCategory app:title="Backup" app:iconSpaceReserved="false">
         <Preference
             app:key="rd_backup"
-            app:title="Back up RuneLite settings"
-            app:summary="Saves your RuneLite profiles, plugin settings and plugin data to a zip, wherever you pick (Downloads, Drive…). Not included: your login, screenshots, caches."
+            app:title="Back up settings"
+            app:summary="Saves RuneDroid’s settings (buttons, keyboard, zones, every option) and your RuneLite profiles, plugin settings and plugin data to one zip, wherever you pick (Downloads, Drive…). Not included: your login, screenshots, caches."
             app:iconSpaceReserved="false" />
         <Preference
             app:key="rd_restore"
-            app:title="Restore RuneLite settings"
+            app:title="Restore settings"
             app:summary="From a RuneDroid backup, or from a zip of your PC’s .runelite folder (its profiles2 folder is enough) to bring your desktop setup over. Stop the game first."
             app:iconSpaceReserved="false" />
     </PreferenceCategory>

@@ -8,7 +8,6 @@ import androidx.preference.PreferenceManager;
 /** Preference keys and typed getters. Keys without the rd_ prefix belong to Termux:X11. */
 public final class Settings {
     public static final String TOUCH_MODE = "touchMode";          // Termux:X11: "1" trackpad, "2" simulated touchscreen
-    public static final String SHOW_ARROWS = "rd_show_arrows";
     public static final String SHOW_CAMERA = "rd_show_camera";
     public static final String SHOW_SCROLL = "rd_show_scroll";
     public static final String SHOW_KEYBOARD = "rd_show_keyboard_button";
@@ -65,7 +64,6 @@ public final class Settings {
 
     public String touchMode() { return p.getString(TOUCH_MODE, MODE_CURSOR); }
     public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
-    public boolean showArrows() { return p.getBoolean(SHOW_ARROWS, false); }
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }
     public boolean showScrollButton() { return p.getBoolean(SHOW_SCROLL, false); }
     public boolean showKeyboardButton() { return p.getBoolean(SHOW_KEYBOARD, true); }
