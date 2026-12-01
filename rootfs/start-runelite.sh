@@ -228,9 +228,7 @@ export RUNELITE_VMARGS="-Xmx${RD_HEAP:-1024m}"
 grep -qs '^{"jvmArguments":\["-Xmx[0-9]*[mg]"\]' /root/.runelite/settings.json && rm -f /root/.runelite/settings.json
 
 # Applies to the launcher JVM and the client JVM it may start.
-# RD_SIDEBAR_SCALE (only set when not 100%): FlatLaf, RuneLite's UI toolkit, scales the side
-# panel's text and controls by this on top of the UI scale; the game picture isn't affected.
-export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} ${RD_SIDEBAR_SCALE:+-Dflatlaf.uiScale=$RD_SIDEBAR_SCALE} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"
+export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCALE:-1} -Dsun.java2d.opengl=false -Dsun.java2d.xrender=true -Dawt.useSystemAAFontSettings=on ${RD_EXTRA_JVM:-}"
 
 [ -f /root/.runelite/credentials.properties ] && echo "== Using saved Jagex Account login"
 

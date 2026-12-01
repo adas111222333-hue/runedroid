@@ -574,13 +574,6 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, __unused void *reserved) {
                 env->SetIntArrayRegion(out, 0, 6, values);
                 return true;
             }},
-            // RuneDroid. Added last so the @CriticalNative indices checked below stay put.
-            {"setHideCursor", "(JZ)V", (void *) +[](__unused JNIEnv *env, __unused jobject thiz, jlong ptr, jboolean hidden) {
-                auto* r = (LorieViewResources*) ptr;
-                if (!r || r->destroyed) return;
-                r->view.hideCursor = hidden;
-                r->sendView();
-            }},
     };
     vm->AttachCurrentThread(&env, nullptr);
     jclass cls = env->FindClass("com/termux/x11/LorieView");

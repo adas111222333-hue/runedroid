@@ -64,27 +64,6 @@ public final class Settings {
     public SharedPreferences raw() { return p; }
 
     public String touchMode() { return p.getString(TOUCH_MODE, MODE_CURSOR); }
-
-    // Control mode as the player picks it: "cursor", "tap" or "mobile". Mobile style is tap mode
-    // (Termux:X11 "2") plus one-finger camera swipes, hold-then-drag and no cursor.
-    public static final String CONTROL_MODE = "rd_control_mode";
-    public static final String MOBILE_STYLE = "rd_mobile_style";
-    public boolean mobileStyle() { return p.getBoolean(MOBILE_STYLE, false) && MODE_TAP.equals(touchMode()); }
-    public String controlMode() {
-        if (mobileStyle()) return "mobile";
-        return MODE_TAP.equals(touchMode()) ? "tap" : "cursor";
-    }
-    public void setControlMode(String mode) {
-        p.edit()
-                .putString(CONTROL_MODE, mode)
-                .putBoolean(MOBILE_STYLE, "mobile".equals(mode))
-                .putString(TOUCH_MODE, "cursor".equals(mode) ? MODE_CURSOR : MODE_TAP) // Termux:X11 reloads on change
-                .apply();
-    }
-
-    /** RuneLite sidebar size (FlatLaf's own scale, on top of the UI scale), e.g. "1.5"; "1" = normal. */
-    public static final String SIDEBAR_SCALE = "rd_sidebar_scale";
-    public String sidebarScale() { return p.getString(SIDEBAR_SCALE, "1"); }
     public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
     public boolean showArrows() { return p.getBoolean(SHOW_ARROWS, false); }
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }

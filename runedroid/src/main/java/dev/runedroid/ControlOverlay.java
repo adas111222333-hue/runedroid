@@ -277,7 +277,6 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.post(() -> {
                 applyVisibility();
                 placeAll();
-                if (s.mobileStyle() && !editing) maybeShowMobileTip(); // picked in Settings
                 // Settings or the running UI scale may have changed while we were away.
                 if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
                 TouchInputHandler.rdCameraFactor = cameraFactor();
@@ -291,10 +290,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void applyVisibility() {
             if (root == null) return;
             boolean pip = a.isInPictureInPictureMode();
-            boolean peripheral = peripheralConnected();
-            // Mobile style draws no cursor, like the mobile app; a real mouse brings it back.
-            a.getLorieView().rdSetCursorHidden(s.mobileStyle() && !peripheral);
-            boolean hide = !editing && s.hideWithPeripherals() && peripheral;
+            boolean hide = !editing && s.hideWithPeripherals() && peripheralConnected();
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 Object id = v.getTag(R.id.rd_overlay_id);
@@ -786,57 +782,28 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         // ------------------------------------------------------------------ mode + menu
 
         String modeLabel() {
-            switch (s.controlMode()) {
-                case "mobile": return "📱";
-                case "tap": return "👆";
-                default: return "🖱";
-            }
+            return Settings.MODE_CURSOR.equals(s.touchMode()) ? "🖱" : "👆"; // 🖱 / 👆
         }
 
-        /** Tap the mode button: mouse cursor → tap to click → mobile style → mouse cursor. */
         void toggleMode() {
             if (editing) return;
-            String cur = s.controlMode();
-            String next = "cursor".equals(cur) ? "tap" : "tap".equals(cur) ? "mobile" : "cursor";
-            s.setControlMode(next); // Termux:X11 reloads its input mode when touchMode changes
-            applyControlHooks();
-            applyVisibility(); // cursor shown / hidden
+            String next = Settings.MODE_CURSOR.equals(s.touchMode()) ? Settings.MODE_TAP : Settings.MODE_CURSOR;
+            s.setTouchMode(next); // Termux:X11 reloads input when this pref changes
             modeBtn.setText(modeLabel());
-            Toast.makeText(a, "mobile".equals(next) ? R.string.rd_mode_mobile
-                    : "tap".equals(next) ? R.string.rd_mode_tap : R.string.rd_mode_cursor, Toast.LENGTH_SHORT).show();
-            if ("mobile".equals(next)) maybeShowMobileTip();
+            Toast.makeText(a, Settings.MODE_CURSOR.equals(next) ? R.string.rd_mode_cursor : R.string.rd_mode_tap,
+                    Toast.LENGTH_SHORT).show();
         }
 
-        /** Hands the control settings to Termux:X11's touch handler (mobile style is ours). */
+        /** Hands the control settings and the marked zones to Termux:X11's touch handler. */
         void applyControlHooks() {
-            boolean mobile = s.mobileStyle();
-            TouchInputHandler.rdLongPressRightMode = mobile ? Math.max(1, s.longPressRightMode()) : s.longPressRightMode();
-            // A press that lands at once would turn every swipe into a drag: off in mobile style.
-            TouchInputHandler.rdInstantTap = s.instantTap() && !mobile;
-            TouchInputHandler.rdMobileStyle = mobile;
-            // "Hold, then drag" has to start before the long-press menu would open.
-            TouchInputHandler.rdHoldDragMs = Math.max(120, Math.min(250, s.longPressMs() - 150));
-            TouchInputHandler.rdCameraSpeed = s.cameraSpeed() / 100f;
-            TouchInputHandler.rdScrollPxPerNotch = dp(36);
+            TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
+            TouchInputHandler.rdInstantTap = s.instantTap();
+            TouchInputHandler.rdScrollPxPerNotch = dp(36); // finger travel per mouse-wheel notch
             final Zones zones = new Zones(p);
             TouchInputHandler.rdZones = (x, y) -> {
                 View lv = a.getLorieView();
                 return zones.at(layoutName(), x, y, lv.getWidth(), lv.getHeight());
             };
-        }
-
-        /** Once: what mobile style does, and that marking the panels makes it better. */
-        void maybeShowMobileTip() {
-            if (p.getBoolean("rd_mobile_tip_shown", false)) return;
-            p.edit().putBoolean("rd_mobile_tip_shown", true).apply();
-            new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                    .setMessage(R.string.rd_mobile_tip)
-                    .setPositiveButton(R.string.rd_zones_mark_now, (d, w) -> {
-                        startEditing();
-                        root.post(this::showZonesMenu);
-                    })
-                    .setNegativeButton(R.string.rd_later, null)
-                    .show();
         }
 
         void showMenu() {

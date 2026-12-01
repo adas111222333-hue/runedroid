@@ -199,7 +199,6 @@ struct lorie_shared_server_state {
         // Source point a pinch wants kept at a given viewport fraction. Negative sourceX = no pinch.
         float pinchAnchorSourceX, pinchAnchorSourceY, pinchAnchorFracX, pinchAnchorFracY;
         uint8_t followCursorPan;
-        uint8_t hideCursor; // RuneDroid: mobile-style controls draw no cursor
     } view;
 
     /* The part of the picture the renderer shows and where, the activity maps input with it */
@@ -285,7 +284,6 @@ struct Renderer {
     volatile float pinchAnchorSourceX = -1.f, pinchAnchorSourceY = -1.f;
     volatile float pinchAnchorFracX = 0.5f, pinchAnchorFracY = 0.5f;
     volatile bool followCursorPan = true;
-    volatile bool hideCursor = false;
     float panSourceLeft = 0.f, panSourceTop = 0.f;
     float drawnSourceWidth = 0.f, drawnSourceHeight = 0.f, drawnScaleX = 0.f, drawnScaleY = 0.f;
     float hiddenPanSourceTop = -1.f; // the vertical pan of the other keyboard state, negative until there was one

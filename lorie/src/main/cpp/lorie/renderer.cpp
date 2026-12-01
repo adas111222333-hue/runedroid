@@ -588,7 +588,6 @@ void Renderer::applyView() {
     pinchAnchorFracX = v.pinchAnchorFracX;
     pinchAnchorFracY = v.pinchAnchorFracY;
     followCursorPan = v.followCursorPan;
-    hideCursor = v.hideCursor;
     viewportChanged = true;
     reportedViewportX = reportedViewportY = reportedViewportW = reportedViewportH = -1;
     reportedSourceLeft = reportedSourceTop = reportedSourceWidth = reportedSourceHeight = -1.f;
@@ -836,7 +835,7 @@ void Renderer::updateCursor() {
         return;
     }
 
-    bool visible = !hideCursor && state->cursor.visible && state->cursor.width && state->cursor.height;
+    bool visible = state->cursor.visible && state->cursor.width && state->cursor.height;
     int w = visible ? (int) lroundf((float) state->cursor.width * drawnScaleX) : 0;
     int h = visible ? (int) lroundf((float) state->cursor.height * drawnScaleY) : 0;
     if (!state->cursor.updated && w == drawnCursorW && h == drawnCursorH)

@@ -75,15 +75,6 @@ public class TouchInputHandler {
     /** Touchscreen mode: press the left button the moment a finger lands (no wait for lift). */
     public static volatile boolean rdInstantTap = false;
     private boolean mRdInstantPressed;
-    /**
-     * RuneDroid "mobile style" (tap mode plus): a quick one-finger swipe outside the marked
-     * interface zones rotates the camera (middle-button drag); press, hold, then drag moves things.
-     */
-    public static volatile boolean rdMobileStyle = false;
-    /** Mobile style: a finger held at least this long before moving drags (left button) instead. */
-    public static volatile long rdHoldDragMs = 250;
-    /** Camera speed setting alone (1 = 100%), for the one-finger camera drag. */
-    public static volatile float rdCameraSpeed = 1f;
     /** Interface zones the player marked: where a touch lands, in game-view coordinates. */
     public interface RdZones { int at(float x, float y); }
     public static final int RD_ZONE_NONE = 0, RD_ZONE_PANEL = 1, RD_ZONE_SCROLL = 2;

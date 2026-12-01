@@ -170,9 +170,8 @@ public interface InputStrategyInterface {
         }
 
         /** RuneDroid: what this one-finger drag turned out to be. */
-        private static final int G_NONE = 0, G_DRAG = 1, G_CAMERA = 2, G_SCROLL = 3;
+        private static final int G_NONE = 0, G_DRAG = 1, G_SCROLL = 2;
         private int mGesture = G_NONE;
-        private long mDownTime;
         private int mZone;
         private float mLastY;
 
@@ -183,7 +182,6 @@ public interface InputStrategyInterface {
                     mDownX = event.getX();
                     mDownY = event.getY();
                     mSingleFinger = true;
-                    mDownTime = event.getEventTime();
                     mZone = TouchInputHandler.rdZoneAt(mDownX, mDownY);
                     mGesture = G_NONE;
                     break;
@@ -207,12 +205,6 @@ public interface InputStrategyInterface {
                                 // like a list on a phone. (Sideways still drags, e.g. sliders.)
                                 mGesture = G_SCROLL;
                                 mLastY = mDownY;
-                            } else if (mZone == TouchInputHandler.RD_ZONE_NONE && TouchInputHandler.rdMobileStyle
-                                    && event.getEventTime() - mDownTime < TouchInputHandler.rdHoldDragMs) {
-                                // Mobile style: a quick swipe on the game world turns the camera with
-                                // the game's own middle-button drag.
-                                onPressAndHold(InputStub.BUTTON_MIDDLE, false);
-                                mGesture = G_CAMERA;
                             } else {
                                 // Presses the left button where the finger landed and drags along with it.
                                 onPressAndHold(InputStub.BUTTON_LEFT, false);
@@ -225,11 +217,6 @@ public interface InputStrategyInterface {
                         case G_DRAG:
                             moveCursorToScreenPoint(x, y);
                             break;
-                        case G_CAMERA: {
-                            float k = TouchInputHandler.rdCameraSpeed;
-                            moveCursorToScreenPoint(mDownX + (x - mDownX) * k, mDownY + (y - mDownY) * k);
-                            break;
-                        }
                         case G_SCROLL: {
                             float d = mLastY - y; // finger up = scroll down, like a phone
                             mLastY = y;
