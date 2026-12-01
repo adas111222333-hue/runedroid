@@ -144,6 +144,25 @@ Locally: Android SDK + the NDK from `lorie/version.gradle`, then
 `git submodule update --init --recursive && scripts/fetch-proot.sh && ./gradlew :runedroid:assembleRelease`.
 The environment builds with `rootfs/build-rootfs.sh` (Docker, arm64).
 
+## Signing
+
+Release APKs are signed with a private key that is never in the repo. GitHub Actions takes it from
+two repository secrets (Settings → Secrets and variables → Actions):
+
+- `RUNEDROID_KEYSTORE_B64`: the keystore file, base64-encoded
+- `RUNEDROID_KEYSTORE_PASSWORD`: its password (the key alias is `runedroid`)
+
+Each release lists the signing certificate's SHA-256 fingerprint, so you can check an APK came
+from this repo. In a fork, make your own key, for example:
+
+```
+keytool -genkeypair -keystore release.jks -storetype PKCS12 -alias runedroid \
+  -keyalg RSA -keysize 4096 -validity 36500 -dname "CN=RuneDroid"
+base64 -w0 release.jks   # paste the output into RUNEDROID_KEYSTORE_B64
+```
+
+Keep the keystore and password safe: without them, new builds can't update the installed app.
+
 ## Credits and licenses
 
 RuneDroid is licensed under the **GPL-3.0** (see `LICENSE`). It builds on:

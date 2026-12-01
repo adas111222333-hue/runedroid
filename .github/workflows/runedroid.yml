@@ -58,8 +58,31 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq patchelf binutils
           scripts/fetch-proot.sh
 
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.RUNEDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Signing key missing: add the RUNEDROID_KEYSTORE_B64 and RUNEDROID_KEYSTORE_PASSWORD secrets (repo Settings → Secrets and variables → Actions). See README → Signing."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RUNEDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Build
+        env:
+          RUNEDROID_KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
         run: ./gradlew --no-daemon :runedroid:assembleRelease
+
+      - name: Signing fingerprint
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          fp=$("$apksigner" verify --print-certs runedroid/build/outputs/apk/release/runedroid-release.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+          [ -n "$fp" ] || { echo "::error::APK isn't signed"; exit 1; }
+          echo "SIGNING_SHA256=$fp" >> "$GITHUB_ENV"
+          echo "Signed with SHA-256 $fp"
+          rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -74,7 +97,10 @@ jobs:
           name: RuneDroid v0.1.${{ github.run_number }}
           prerelease: true
           make_latest: false
-          body: Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
+          body: |
+            Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
+
+            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
           files: runedroid/build/outputs/apk/release/runedroid-release.apk
 
   rootfs:
