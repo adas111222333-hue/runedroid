@@ -93,7 +93,6 @@
     <string name="rd_mobile_tip">Mobile style: a quick swipe turns the camera; press, hold, then drag to move items. Mark your inventory and RuneLite’s sidebar so swipes there don’t turn the camera: hold 📱 → Move buttons → Zones.</string>
     <string name="rd_zones_title">Zones</string>
     <string name="rd_zones_mark_now">Mark them now</string>
-    <string name="rd_later">Later</string>
     <string name="rd_zone_inventory">Inventory</string>
     <string name="rd_zone_minimap">Minimap</string>
     <string name="rd_zone_chat">Chat</string>
