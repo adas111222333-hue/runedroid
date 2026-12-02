@@ -80,6 +80,8 @@ public class GameService extends Service {
         ScreenshotSync shots = null;
         try {
             XFocus.reset();
+            XTiler.swapped = false;
+            XTiler.solo = false;
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
@@ -98,6 +100,7 @@ public class GameService extends Service {
                 shots = new ScreenshotSync(this, new File(p.runeliteHome(), "screenshots"));
                 shots.start();
             }
+            if (s.dualActive()) XTiler.start(new File(p.tmp, ".X11-unix/X0")); // two clients: RuneDroid places them
             if (s.keepRunning()) acquireWakeLock();
 
             float ui = s.startUiScale(this);
@@ -127,7 +130,8 @@ public class GameService extends Service {
                     + " uiScale=" + s.uiScale() + (ui < s.uiScaleValue() - 0.01f
                         ? " (Java at " + Settings.formatScale(ui) + " so RuneLite fits every orientation; render resolution makes up the rest)" : "")
                     + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
-                    + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained() + "\n");
+                    + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained()
+                    + " twoclients=" + s.dualActive() + "\n");
 
             Process proc = pb.start();
             server = proc;
@@ -139,6 +143,7 @@ public class GameService extends Service {
             if (log != null) write(log, "\n== Failed to start: " + e + "\n");
         } finally {
             server = null;
+            XTiler.stop();
             killEverything();
             if (audio != null) audio.stop();
             if (notify != null) notify.stop();
@@ -208,6 +213,7 @@ public class GameService extends Service {
         c.add("RD_PRESENT=" + s.present());
         c.add("RD_UI_SCALE=" + Settings.formatScale(uiScale));
         c.add("RD_HEAP=" + s.heap());
+        c.add("RD_DUAL=" + (s.dualActive() ? "1" : "0"));
         c.add("RD_FAST_START=" + (s.fastStart() ? "1" : "0"));
         c.add("RD_GLTHREAD=" + (s.glThread() ? "1" : "0"));
         c.add("RD_EXTRA_JVM=" + s.extraJvm());

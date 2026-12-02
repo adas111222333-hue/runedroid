@@ -138,7 +138,13 @@ fi
 
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.
-if command -v matchbox-window-manager >/dev/null; then
+# Two clients (Settings → Two clients, with a second character logged in): no window manager;
+# the app places the two windows itself (XTiler) and moves the keyboard to the one you touch.
+dual=0
+if [ "${RD_DUAL:-0}" = 1 ] && [ -s /root/.runelite/credentials-2.properties ]; then
+  dual=1
+  echo "== Two clients: windows placed by RuneDroid"
+elif command -v matchbox-window-manager >/dev/null; then
   matchbox-window-manager -use_titlebar no >/dev/null 2>&1 &
   echo "== Window manager: matchbox"
 else
@@ -242,7 +248,17 @@ export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCA
 #    Java options it normally would, so they're given here (same as in the log's "vmargs" line).
 #  - Java keeps a class cache (CDS archive) of what RuneLite loads and maps it in next time
 #    instead of loading those classes again. It rebuilds itself when RuneLite updates.
-launch=()
+# Two clients always use the one-process mode: the second client's own home folder (below) is
+# set with -Duser.home, which only reaches the game when it runs in the launcher's process.
+reflect=0
+[ "${RD_FAST_START:-1}" = 1 ] && reflect=1
+[ "$dual" = 1 ] && reflect=1
+jflags=()
+cds=0
+if [ "$reflect" = 1 ]; then
+  jflags=(-Xss2m -XX:CompileThreshold=1500
+          --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED)
+fi
 if [ "${RD_FAST_START:-1}" = 1 ]; then
   jhome=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")
   # The class cache builds on Java's own base archive; make it once if this Java has none.
@@ -251,28 +267,83 @@ if [ "${RD_FAST_START:-1}" = 1 ]; then
     java -Xshare:dump >/dev/null 2>&1 || true
   fi
   mkdir -p /root/.cache/runedroid
-  launch=(-Xss2m -XX:CompileThreshold=1500
-          --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED
-          -XX:ErrorFile=/root/.runelite/logs/jvm_crash_pid_%p.log)
-  if [ -f "$jhome/lib/server/classes.jsa" ]; then
-    launch+=(-XX:SharedArchiveFile=/root/.cache/runedroid/runelite.jsa -XX:+AutoCreateSharedArchive)
-  fi
-  echo "== Faster startup: one Java process$([ -f "$jhome/lib/server/classes.jsa" ] && echo ", class cache")"
+  [ -f "$jhome/lib/server/classes.jsa" ] && cds=1
+  echo "== Faster startup: one Java process$([ "$cds" = 1 ] && echo ", class cache")"
 fi
+
+# Java options for client number $1 (1 or 2): its crash log and class cache are its own.
+client_flags() {
+  local home=/root
+  [ "$1" = 2 ] && home=/root/.rd-client2
+  [ ${#jflags[@]} -gt 0 ] && printf '%s\n' "${jflags[@]}"
+  [ "$reflect" = 1 ] && printf '%s\n' "-XX:ErrorFile=$home/.runelite/logs/jvm_crash_pid_%p.log"
+  if [ "$cds" = 1 ]; then
+    if [ "$1" = 2 ]; then printf '%s\n' "-XX:SharedArchiveFile=/root/.cache/runedroid/runelite-2.jsa"
+    else printf '%s\n' "-XX:SharedArchiveFile=/root/.cache/runedroid/runelite.jsa"; fi
+    printf '%s\n' "-XX:+AutoCreateSharedArchive"
+  fi
+}
 
 echo "== Launching RuneLite"
-if [ "${RD_FAST_START:-1}" = 1 ]; then
-  java "${launch[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT
-else
-  java -jar /opt/runelite/RuneLite.jar
-fi
-code=$?
+if [ "$dual" != 1 ]; then
+  if [ "$reflect" = 1 ]; then
+    mapfile -t f1 < <(client_flags 1)
+    java "${f1[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT
+  else
+    java -jar /opt/runelite/RuneLite.jar
+  fi
+  code=$?
 
-# Without faster startup the launcher starts the game as a separate Java process and exits.
-# We're the process the X server watches, so stay alive until the game itself closes.
-sleep 2
-if pgrep -f net.runelite.client.RuneLite >/dev/null; then
-  echo "== Launcher handed off to the game client"
-  while pgrep -f net.runelite.client.RuneLite >/dev/null; do sleep 1; done
+  # Without faster startup the launcher starts the game as a separate Java process and exits.
+  # We're the process the X server watches, so stay alive until the game itself closes.
+  sleep 2
+  if pgrep -f net.runelite.client.RuneLite >/dev/null; then
+    echo "== Launcher handed off to the game client"
+    while pgrep -f net.runelite.client.RuneLite >/dev/null; do sleep 1; done
+  fi
+  echo "== RuneLite closed (launcher exit code $code)"
+  exit 0
 fi
-echo "== RuneLite closed (launcher exit code $code)"
+
+# ---------------------------------------------------------------- two clients
+log1=/root/.runelite/logs/client.log
+lines0=$(wc -l < "$log1" 2>/dev/null || echo 0)
+mapfile -t f1 < <(client_flags 1)
+java "${f1[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+pid1=$!
+
+# Start the second one once the first has finished starting, so the two launchers don't update
+# the same RuneLite files at the same time (up to 5 minutes for a first start that downloads).
+for _ in $(seq 1 300); do
+  kill -0 "$pid1" 2>/dev/null || break
+  tail -n +"$((lines0 + 1))" "$log1" 2>/dev/null | grep -q "Client initialization took" && break
+  sleep 1
+done
+
+if kill -0 "$pid1" 2>/dev/null; then
+  # The second client's own home: everything is shared with the first (plugins, profiles,
+  # downloads, settings) except its login, its logs, and sound (only one client can play into
+  # the app's sound pipe, so the second one is silent).
+  h2=/root/.rd-client2
+  mkdir -p "$h2/.runelite"
+  for f in /root/.runelite/* /root/.runelite/.[!.]*; do
+    [ -e "$f" ] || continue
+    n=$(basename "$f")
+    case "$n" in credentials.properties|credentials-2.properties|logs) continue ;; esac
+    if [ -e "$h2/.runelite/$n" ] && [ ! -L "$h2/.runelite/$n" ]; then continue; fi
+    ln -sfn "$f" "$h2/.runelite/$n"
+  done
+  install -m 600 /root/.runelite/credentials-2.properties "$h2/.runelite/credentials.properties"
+  printf 'pcm.!default {\n    type plug\n    slave.pcm "null"\n}\n' > "$h2/.asoundrc"
+
+  echo "== Starting the second client"
+  mapfile -t f2 < <(client_flags 2)
+  HOME="$h2" java "${f2[@]}" -Duser.home="$h2" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+  pid2=$!
+else
+  echo "!! The first client closed before it finished starting; not starting the second one"
+fi
+
+# Stay until both are closed (closing one leaves the other full screen).
+wait
+echo "== RuneLite closed (both clients)"

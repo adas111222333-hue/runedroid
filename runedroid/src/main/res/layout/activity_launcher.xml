@@ -43,6 +43,15 @@
             android:minHeight="40dp"
             android:textSize="15sp" />
 
+        <Button
+            android:id="@+id/account2"
+            style="?attr/borderlessButtonStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="36dp"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"

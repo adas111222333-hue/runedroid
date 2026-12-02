@@ -55,9 +55,26 @@ public final class Settings {
     public static final String MODE_TAP = "2";
 
     private final SharedPreferences p;
+    private final Context ctx;
 
     public Settings(Context ctx) {
+        this.ctx = ctx.getApplicationContext();
         p = PreferenceManager.getDefaultSharedPreferences(ctx);
+    }
+
+    /** Two RuneLite clients side by side (a second character), placed by RuneDroid. */
+    public static final String DUAL = "rd_dual_clients";
+    public boolean dualClients() { return p.getBoolean(DUAL, false); }
+    /** Two clients will actually start: switched on and a second character is logged in. */
+    public boolean dualActive() { return dualClients() && new Paths(ctx).credentials2().isFile(); }
+
+    /**
+     * The part of a w×h game screen one RuneLite gets: all of it, or with two clients half
+     * (side by side when it's wider than tall, one above the other otherwise).
+     */
+    int[] clientArea(int w, int h) {
+        if (!dualActive()) return new int[]{w, h};
+        return w >= h ? new int[]{w / 2, h} : new int[]{w, h / 2};
     }
 
     public SharedPreferences raw() { return p; }
@@ -207,9 +224,10 @@ public final class Settings {
         String o = p.getString("forceOrientation", "landscape");
         int big = Math.max(screenW, screenH), small = Math.min(screenW, screenH);
         float max;
-        if ("landscape".equals(o) || "reverse landscape".equals(o)) max = maxUiScaleFor(big, small);
-        else if ("portrait".equals(o) || "reverse portrait".equals(o)) max = maxUiScaleFor(small, big);
-        else max = Math.min(maxUiScaleFor(big, small), maxUiScaleFor(small, big));
+        int[] land = clientArea(big, small), port = clientArea(small, big);
+        if ("landscape".equals(o) || "reverse landscape".equals(o)) max = maxUiScaleFor(land[0], land[1]);
+        else if ("portrait".equals(o) || "reverse portrait".equals(o)) max = maxUiScaleFor(port[0], port[1]);
+        else max = Math.min(maxUiScaleFor(land[0], land[1]), maxUiScaleFor(port[0], port[1]));
         return Math.min(uiScaleValue(), max);
     }
 
@@ -247,8 +265,9 @@ public final class Settings {
         int preferred;
         try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
         float u = runningUiScale();
+        int[] area = clientArea(viewW, viewH); // with two clients, each gets half
         // Largest render scale at which RuneLite still fits (the UI scale makes it need more pixels).
-        int fit = (int) Math.floor(Math.min(viewW * 100f / (MIN_GAME_W * u), viewH * 100f / (MIN_GAME_H * u)));
+        int fit = (int) Math.floor(Math.min(area[0] * 100f / (MIN_GAME_W * u), area[1] * 100f / (MIN_GAME_H * u)));
         // Asked for a bigger UI scale than the game could start with: make up the difference here,
         // so the game is as big as fits in every orientation instead of stuck at the lowered scale.
         if (uiScaleValue() > u + 0.01f) preferred = Math.max(preferred, fit);

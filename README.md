@@ -120,6 +120,11 @@ The saved login stays in the app's private storage. It's never included in backu
   keyboard settings. Tap Fn for F1–F12.
 - **Interface zones:** in move mode (hold the mode button → Move buttons → Zones), mark the chat and
   RuneLite's sidebar; in tap mode an up-down drag there scrolls it like a phone list.
+- **Two clients:** Settings → Two clients, then log a second character in from the main screen.
+  Both run side by side (landscape) or one above the other (portrait); the keyboard types into
+  the one you last touched. The mode button's menu can swap them or show only the one you're
+  using. Only the first plays sound. Multi-logging is allowed by Jagex as long as the accounts
+  don't work together to exploit the game.
 - **Move buttons:** hold the mode button → Move buttons. Portrait and landscape keep their own
   layouts.
 - **A real mouse or keyboard** works as-is; the on-screen buttons step aside while one is

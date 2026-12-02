@@ -324,6 +324,12 @@
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
+            app:key="rd_dual_clients"
+            app:title="Two clients"
+            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Touch either one to play it; the keyboard types into the one you last touched. Only the first client plays sound. Uses about twice the memory and battery; each client gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
             app:key="rd_fast_start"
             app:title="Faster startup"
             app:summary="Runs the game in the RuneLite launcher’s own Java process (one start instead of two) and keeps a class cache, so the next starts are quicker. The first start after a RuneLite update builds the cache again. Turn off if RuneLite misbehaves after an update."

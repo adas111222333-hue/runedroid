@@ -59,6 +59,22 @@ public class LauncherActivity extends AppCompatActivity {
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
         findViewById(R.id.check_updates).setOnClickListener(v -> checkForUpdates(true));
         findViewById(R.id.account).setOnClickListener(v -> startActivity(new Intent(this, JagexLoginActivity.class)));
+        // Two clients mode: the second character's login.
+        findViewById(R.id.account2).setOnClickListener(v -> startActivity(new Intent(this, JagexLoginActivity.class)
+                .putExtra(JagexLoginActivity.EXTRA_SLOT, 2)));
+        findViewById(R.id.account2).setOnLongClickListener(v -> {
+            if (!paths.credentials2().isFile()) return false;
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setMessage(R.string.rd_account2_remove)
+                    .setPositiveButton(R.string.rd_remove, (d, w) -> {
+                        //noinspection ResultOfMethodCallIgnored
+                        paths.credentials2().delete();
+                        refresh();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return true;
+        });
     }
 
     @Override
@@ -256,19 +272,28 @@ public class LauncherActivity extends AppCompatActivity {
     /** "Log in with Jagex Account", or who's logged in. */
     private void showAccount() {
         Button b = findViewById(R.id.account);
-        String name = null;
-        java.io.File f = paths.credentials();
-        if (f.isFile()) {
-            java.util.Properties p = new java.util.Properties();
-            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
-                p.load(in);
-                name = p.getProperty("JX_DISPLAY_NAME", "");
-            } catch (Exception ignored) {
-                name = "";
-            }
-            if (name.isEmpty()) name = "?";
-        }
+        String name = displayName(paths.credentials());
         b.setText(name == null ? getString(R.string.rd_account_login) : getString(R.string.rd_account_logged_in, name));
+        Button b2 = findViewById(R.id.account2);
+        boolean dual = new Settings(this).dualClients();
+        b2.setVisibility(dual ? View.VISIBLE : View.GONE);
+        if (dual) {
+            String name2 = displayName(paths.credentials2());
+            b2.setText(name2 == null ? getString(R.string.rd_account2_login) : getString(R.string.rd_account2_logged_in, name2));
+        }
+    }
+
+    /** Character name in a saved login, "?" if it has none, null if there's no login. */
+    private static String displayName(java.io.File f) {
+        if (!f.isFile()) return null;
+        java.util.Properties p = new java.util.Properties();
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            p.load(in);
+            String name = p.getProperty("JX_DISPLAY_NAME", "").trim();
+            return name.isEmpty() || "null".equals(name) ? "?" : name;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private void refresh() {
@@ -313,7 +338,7 @@ public class LauncherActivity extends AppCompatActivity {
         }
         File out = new File(paths.logs, "runedroid-log.txt");
         try {
-            RootfsInstaller.writeText(out, hideName(redact("RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
+            RootfsInstaller.writeText(out, hideName(hideName(redact("RuneDroid " + BuildConfig.VERSION_NAME + " — " + android.os.Build.MANUFACTURER
                     + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE
                     + " (" + GameService.deviceSummary(this) + "), environment " + paths.envBuilt() + "\n\n"
                     + "===== settings =====\n" + settingsSummary() + "\n"
@@ -321,7 +346,7 @@ public class LauncherActivity extends AppCompatActivity {
                             + ") =====\n" + crash + "\n\n")
                     + (gpu.isEmpty() ? "(no GPU check yet)\n" : gpu) + "\n\n===== session log =====\n" + log
                     + "\n\n===== game window connection log =====\n" + (conn.isEmpty() ? "(empty)\n" : conn)
-                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat)), savedDisplayName()));
+                    + "\n\n===== Android log (this app only) =====\n" + (logcat.isEmpty() ? "(empty)\n" : logcat)), savedDisplayName()), secondName()));
         } catch (java.io.IOException e) {
             new AlertDialog.Builder(this).setMessage(e.toString()).setPositiveButton(android.R.string.ok, null).show();
             return;
@@ -345,6 +370,12 @@ public class LauncherActivity extends AppCompatActivity {
                 .replaceAll("(?i)(\"?session_?id\"?\\s*[=:]\\s*\"?)[^\"\\s,&]+", "$1[hidden]")
                 .replaceAll("(?i)\\b((?:code|id_token|access_token|refresh_token|code_verifier|id_token_hint|nonce|state)=)[^&\\s,#]+", "$1[hidden]")
                 .replaceAll("(?i)(Bearer\\s+)\\S+", "$1[hidden]");
+    }
+
+    /** The second client's character name, or "" (two clients mode). */
+    private String secondName() {
+        String n = displayName(paths.credentials2());
+        return n == null || "?".equals(n) ? "" : n;
     }
 
     /** Your character's name from the saved login, or "" if none. */
@@ -384,6 +415,7 @@ public class LauncherActivity extends AppCompatActivity {
         android.content.SharedPreferences p = s.raw();
         return "controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
                 + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained()
+                + " twoclients=" + s.dualActive()
                 + " instantTap=" + s.instantTap() + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
                 + " twoFingerCamera=" + s.twoFingerRotate() + " pinchZoom=" + s.pinchZoom() + "\n"
                 + "keyboard=" + p.getString(Settings.KEYBOARD_MODE, "system") + " keepOpen=" + s.keyboardLocked()

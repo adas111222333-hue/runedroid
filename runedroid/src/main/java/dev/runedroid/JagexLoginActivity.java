@@ -63,6 +63,9 @@ public class JagexLoginActivity extends AppCompatActivity {
 
     /** Login state survives the app being closed while you're in the browser. */
     private static final String K_VERIFIER = "rd_jx_verifier", K_STATE = "rd_jx_state", K_NONCE = "rd_jx_nonce";
+    /** Which login this is: 1 = the game, 2 = the second client (two clients mode). */
+    public static final String EXTRA_SLOT = "dev.runedroid.LOGIN_SLOT";
+    private static final String K_SLOT = "rd_jx_slot";
 
     private static ServerSocket localhost; // listening on 127.0.0.1:80, if Android allows it
 
@@ -103,7 +106,8 @@ public class JagexLoginActivity extends AppCompatActivity {
     /** Step 1: open Jagex's login in the browser. */
     private void startLogin() {
         String verifier = token(32), state = token(16);
-        prefs.edit().putString(K_VERIFIER, verifier).putString(K_STATE, state).remove(K_NONCE).commit();
+        prefs.edit().putString(K_VERIFIER, verifier).putString(K_STATE, state).remove(K_NONCE)
+                .putInt(K_SLOT, getIntent().getIntExtra(EXTRA_SLOT, 1)).commit();
         status.setText(R.string.rd_jagex_login_in_browser);
         openBrowser(ORIGIN + "/oauth2/auth?auth_method=&login_type=&flow=launcher&response_type=code"
                 + "&client_id=" + enc(CLIENT_ID) + "&redirect_uri=" + enc(REDIRECT)
@@ -309,7 +313,8 @@ public class JagexLoginActivity extends AppCompatActivity {
             p.setProperty("JX_DISPLAY_NAME", "null".equals(dn) ? "" : dn);
             p.setProperty("JX_REFRESH_TOKEN", "");
             p.setProperty("JX_ACCESS_TOKEN", "");
-            File out = new Paths(this).credentials();
+            boolean second = prefs.getInt(K_SLOT, 1) == 2;
+            File out = second ? new Paths(this).credentials2() : new Paths(this).credentials();
             File dir = out.getParentFile();
             if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("can't create " + dir);
             File tmp = new File(out.getPath() + ".tmp");

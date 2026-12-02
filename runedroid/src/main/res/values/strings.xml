@@ -97,4 +97,11 @@
     <string name="rd_kb_reset_done">Keyboard size and position reset</string>
     <string name="rd_account_login">Log in with Jagex Account</string>
     <string name="rd_account_logged_in">Jagex Account: %1$s (tap to switch)</string>
+    <string name="rd_account2_login">Second client: log in a character</string>
+    <string name="rd_account2_logged_in">Second client: %1$s (tap to switch, hold to remove)</string>
+    <string name="rd_account2_remove">Remove the second client\'s login? The game then starts with one client.</string>
+    <string name="rd_remove">Remove</string>
+    <string name="rd_menu_dual_solo">Show only the client you\'re using</string>
+    <string name="rd_menu_dual_both">Show both clients</string>
+    <string name="rd_menu_dual_swap">Swap the two clients</string>
 </resources>

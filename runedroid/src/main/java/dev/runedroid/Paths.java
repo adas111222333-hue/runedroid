@@ -35,6 +35,8 @@ public final class Paths {
     public File startScript() { return new File(rootfs, "opt/runedroid/start-runelite.sh"); }
     public File runeliteHome() { return new File(rootfs, "root/.runelite"); }
     public File credentials() { return new File(runeliteHome(), "credentials.properties"); }
+    /** Login for the second client (two clients mode); never in backups or shared logs. */
+    public File credentials2() { return new File(runeliteHome(), "credentials-2.properties"); }
     public File sessionLog() { return new File(logs, "session.log"); }
 
     /** "built=" from the environment's /etc/runedroid-release, e.g. 2026-11-30T04:47Z ("" if unknown). */

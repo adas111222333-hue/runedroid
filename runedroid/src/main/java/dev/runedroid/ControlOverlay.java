@@ -776,6 +776,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), modeBtn);
             m.getMenu().add(0, 1, 0, R.string.rd_menu_launcher);
             m.getMenu().add(0, 2, 1, R.string.rd_menu_keyboard);
+            if (XTiler.active) { // two clients running
+                m.getMenu().add(0, 7, 2, XTiler.solo ? R.string.rd_menu_dual_both : R.string.rd_menu_dual_solo);
+                m.getMenu().add(0, 8, 2, R.string.rd_menu_dual_swap);
+            }
             m.getMenu().add(0, 4, 3, R.string.rd_menu_move);
             m.getMenu().add(0, 5, 4, R.string.rd_settings);
             m.getMenu().add(0, 6, 5, R.string.rd_menu_stop);
@@ -795,6 +799,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         break;
                     case 6:
                         a.startService(new Intent(a, GameService.class).setAction(GameService.ACTION_STOP));
+                        break;
+                    case 7:
+                        XTiler.solo = !XTiler.solo; // the client you're using full screen / both
+                        break;
+                    case 8:
+                        XTiler.swapped = !XTiler.swapped;
                         break;
                 }
                 return true;
@@ -1113,7 +1123,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     /** Game window back on screen: RuneLite gets its focus back (if the battery saver took it). */
     @Override
     public void onActivityStarted(Activity a) {
-        if (a instanceof MainActivity) XFocus.restore(xSocket(a));
+        if (a instanceof MainActivity) {
+            XTiler.gameVisible = true;
+            XFocus.restore(xSocket(a));
+        }
     }
 
     /**
@@ -1122,6 +1135,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
      */
     @Override
     public void onActivityStopped(Activity a) {
+        if (a instanceof MainActivity) XTiler.gameVisible = false;
         if (a instanceof MainActivity && GameService.running && new Settings(a).batterySaver())
             XFocus.blur(xSocket(a));
     }

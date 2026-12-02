@@ -38,6 +38,8 @@ final class RuneLiteBackup {
             "cache", "logs", "repository2", "repository", "screenshots", "plugin-hub", "jagexcache"));
     /** The login: not put into backups (import it again from Settings → Account). */
     static final String LOGIN = "credentials.properties";
+    /** The second client's login (two clients mode): not in backups either. */
+    static final String LOGIN2 = "credentials-2.properties";
     /** RuneDroid's own settings inside the zip (next to RuneLite's files, never written to disk). */
     static final String APP_SETTINGS = "runedroid-settings.json";
 
@@ -157,7 +159,7 @@ final class RuneLiteBackup {
 
     private static boolean keepFile(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
-        return !name.equals(LOGIN) && !lower.endsWith(".log") && !lower.startsWith("jvm_crash")
+        return !name.equals(LOGIN) && !name.equals(LOGIN2) && !lower.endsWith(".log") && !lower.startsWith("jvm_crash")
                 && !lower.endsWith(".tmp") && !lower.endsWith(".lock");
     }
 
