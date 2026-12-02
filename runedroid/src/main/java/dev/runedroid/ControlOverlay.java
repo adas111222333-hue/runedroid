@@ -128,6 +128,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }, null);
     }
 
+    /** Told this game that two clients don't quite fit (RuneLite's minimum size). */
+    static boolean toldTooSmall;
+
     /** The controller handler of the overlay on screen. */
     private static Gamepad gamepad;
 
@@ -1078,6 +1081,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
          */
         void tilerChanged() {
             if (root == null) return;
+            if (XTiler.tooSmall && !toldTooSmall) {
+                toldTooSmall = true; // once per game
+                Toast.makeText(a, R.string.rd_two_too_small, Toast.LENGTH_LONG).show();
+            }
             if (XTiler.split && XTiler.focusedClient != lastFocused) flashFrame();
             lastFocused = XTiler.focusedClient;
             root.invalidate();

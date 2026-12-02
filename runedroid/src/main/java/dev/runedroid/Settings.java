@@ -349,9 +349,16 @@ public final class Settings {
         int preferred;
         try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
         float u = runningUiScale();
-        // Two clients side by side: each gets half. One (or "only the one you're using"): all of it.
+        // Two clients: side by side when the window is wider than tall, one above the other when
+        // it's taller, unless RuneLite only fits the other way round (a short split-screen window
+        // is wide but has no room for two RuneLites next to each other).
+        float sideFit = Math.min((viewW / 2f) / (MIN_GAME_W * u), viewH / (MIN_GAME_H * u));
+        float stackFit = Math.min(viewW / (MIN_GAME_W * u), (viewH / 2f) / (MIN_GAME_H * u));
+        boolean side = viewW >= viewH ? !(sideFit < 1f && stackFit > sideFit) : (stackFit < 1f && sideFit > stackFit);
+        XTiler.sideBySide = side ? 1 : 0;
+        // Each gets half while both are on screen. One (or "only the one you're using"): all of it.
         int[] area = !XTiler.split ? new int[]{viewW, viewH}
-                : viewW >= viewH ? new int[]{viewW / 2, viewH} : new int[]{viewW, viewH / 2};
+                : side ? new int[]{viewW / 2, viewH} : new int[]{viewW, viewH / 2};
         // Largest render scale at which RuneLite still fits (the UI scale makes it need more pixels).
         int fit = (int) Math.floor(Math.min(area[0] * 100f / (MIN_GAME_W * u), area[1] * 100f / (MIN_GAME_H * u)));
         // Asked for a bigger UI scale than the game could start with: make up the difference here,

@@ -42,6 +42,10 @@ final class XTiler {
     static volatile int running, starting;
     /** Both clients on screen side by side (not "only the one you're using"). */
     static volatile boolean split;
+    /** Two clients go side by side (1) or one above the other (0); -1 = by the screen's shape. */
+    static volatile int sideBySide = -1;
+    /** A client couldn't go as small as its share of the screen (RuneLite's minimum size). */
+    static volatile boolean tooSmall;
     /** Where each client is, as fractions of the screen {x, y, w, h}; [1] and [2], null = not shown. */
     static volatile float[][] rects = new float[3][];
     /** Called (on the tiler's thread) when any of the above changes. */
@@ -81,6 +85,7 @@ final class XTiler {
         focusedClient = 0;
         running = starting = 0;
         split = false;
+        tooSmall = false;
         rects = new float[3][];
         XTiler.socket = socket;
         tmp = socket.getParentFile().getParentFile(); // <rootfs>/tmp/.X11-unix/X0
@@ -207,6 +212,9 @@ final class XTiler {
         private int seq;
         private int root;
         private int netWmName, wmProtocols, wmTakeFocus;
+        /** The screen size this tick, and the last size asked of each window. */
+        private int screenW, screenH;
+        private final java.util.Map<Integer, int[]> askedSize = new java.util.HashMap<>();
         /** The last window asked to take the keyboard, and when (so it isn't asked every tick). */
         private int asked;
         private long askedAt;
@@ -244,6 +252,8 @@ final class XTiler {
             int[] rg = geometry(root);
             if (rg == null) return;
             int sw = rg[2], sh = rg[3];
+            screenW = sw;
+            screenH = sh;
 
             // The RuneLite main windows: mapped, normal (not menus/tooltips, not dialogs), titled
             // "RuneLite…" but not the launcher's splash screen, and big enough to be the game.
@@ -274,27 +284,27 @@ final class XTiler {
                 lastRawFocus = rawFocus;
                 note("keyboard on " + describe(focusTop, rawFocus));
             }
+            // Where each one really is (a client that can't go as small as its half keeps its own
+            // size), as fractions of the screen: for the frame and for picking by touch.
             float[][] r = new float[3][];
             if (clients.size() == 1) {
-                place(clients.get(0), 0, 0, sw, sh, -1);
-                r[number(clients.get(0))] = new float[]{0, 0, 1, 1};
+                r[number(clients.get(0))] = frac(place(clients.get(0), 0, 0, sw, sh, -1), sw, sh);
             } else if (clients.size() >= 2) {
                 int a = clients.get(0), b = clients.get(1);
+                // Side by side or one above the other: whichever RuneLite fits better in (worked out
+                // with the render resolution, see Settings.applyRenderScaleFor).
+                int dir = sideBySide;
+                boolean side = dir < 0 ? sw >= sh : dir == 1;
                 if (solo) {
                     int shown = focusTop == b ? b : a;
-                    place(shown, 0, 0, sw, sh, 0);                         // on top
-                    place(shown == a ? b : a, 0, 0, sw, sh, 1);            // behind
-                    r[number(shown)] = new float[]{0, 0, 1, 1};
-                } else if (sw >= sh) {
-                    place(a, 0, 0, sw / 2, sh, -1);
-                    place(b, sw / 2, 0, sw - sw / 2, sh, -1);
-                    r[number(a)] = new float[]{0, 0, 0.5f, 1};
-                    r[number(b)] = new float[]{0.5f, 0, 0.5f, 1};
+                    r[number(shown)] = frac(place(shown, 0, 0, sw, sh, 0), sw, sh);   // on top
+                    place(shown == a ? b : a, 0, 0, sw, sh, 1);                       // behind
+                } else if (side) {
+                    r[number(a)] = frac(place(a, 0, 0, sw / 2, sh, -1), sw, sh);
+                    r[number(b)] = frac(place(b, sw / 2, 0, sw - sw / 2, sh, -1), sw, sh);
                 } else {
-                    place(a, 0, 0, sw, sh / 2, -1);
-                    place(b, 0, sh / 2, sw, sh - sh / 2, -1);
-                    r[number(a)] = new float[]{0, 0, 1, 0.5f};
-                    r[number(b)] = new float[]{0, 0.5f, 1, 0.5f};
+                    r[number(a)] = frac(place(a, 0, 0, sw, sh / 2, -1), sw, sh);
+                    r[number(b)] = frac(place(b, 0, sh / 2, sw, sh - sh / 2, -1), sw, sh);
                 }
             }
             boolean nowSplit = clients.size() >= 2 && !solo;
@@ -362,14 +372,38 @@ final class XTiler {
         }
 
         /** Moves/resizes a window if it isn't there yet; stack: 0 = on top, 1 = to the bottom, -1 = leave. */
-        private void place(int w, int x, int y, int width, int height, int stack) throws IOException {
+        /**
+         * Puts a window at (x, y) with that size. RuneLite has a minimum size: if it was already
+         * asked for this size and grew back, it keeps its own size and is only moved so it stays on
+         * screen (asking again every tick made it jump). Returns {x, y, width, height} where it is.
+         */
+        private int[] place(int w, int x, int y, int width, int height, int stack) throws IOException {
             int[] g = geometry(w);
-            if (g == null) return;
+            if (g == null) return null;
+            int[] want = {x, y, width, height};
+            int[] before = askedSize.put(w, want);
+            boolean refused = before != null && java.util.Arrays.equals(before, want)
+                    && (g[2] > width || g[3] > height);
+            if (refused) {
+                tooSmall = true;
+                width = Math.max(width, g[2]);
+                height = Math.max(height, g[3]);
+                x = Math.max(0, Math.min(x, screenW - width));
+                y = Math.max(0, Math.min(y, screenH - height));
+                if (g[0] != x || g[1] != y) configure(w, x, y, -1, -1, stack);
+                else if (stack >= 0) configure(w, -1, -1, -1, -1, stack);
+                return new int[]{x, y, g[2], g[3]};
+            }
             boolean moved = g[0] != x || g[1] != y || g[2] != width || g[3] != height || g[4] != 0;
-            if (!moved && stack < 0) return;
             if (moved && stack >= 0) configure(w, x, y, width, height, stack);
             else if (moved) configure(w, x, y, width, height, -1);
-            else configure(w, -1, -1, -1, -1, stack);
+            else if (stack >= 0) configure(w, -1, -1, -1, -1, stack);
+            return new int[]{x, y, width, height};
+        }
+
+        private static float[] frac(int[] p, int sw, int sh) {
+            if (p == null || sw <= 0 || sh <= 0) return null;
+            return new float[]{p[0] / (float) sw, p[1] / (float) sh, p[2] / (float) sw, p[3] / (float) sh};
         }
 
         /** The top-level window (child of the root) that window w is inside; w itself for 0 / 1. */
