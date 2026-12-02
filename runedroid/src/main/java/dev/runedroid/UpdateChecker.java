@@ -26,7 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Looks at the repo's apk-latest / rootfs-latest releases and tells the launcher whether
+ * Looks at the repo's Latest release (the newest app) and rootfs-latest and tells the launcher whether
  * there's something newer than what's installed. Also downloads + opens the new APK.
  */
 final class UpdateChecker {
@@ -53,8 +53,14 @@ final class UpdateChecker {
         if (repo == null) return null;
         try {
             Result r = new Result();
-            JSONObject apkRelease = release(repo, "apk-latest");
+            // Each version has its own release (the one marked Latest); apk-latest is the old
+            // single release, still kept up to date, used if there's no Latest one.
+            JSONObject apkRelease = get("https://api.github.com/repos/" + repo + "/releases/latest");
             JSONObject apk = asset(apkRelease, ".apk");
+            if (apk == null) {
+                apkRelease = release(repo, "apk-latest");
+                apk = asset(apkRelease, ".apk");
+            }
             if (apk != null) {
                 // The release notes say "Built from <commit>". Same commit as this build = up to date.
                 String notes = apkRelease.optString("body", "");
@@ -80,7 +86,11 @@ final class UpdateChecker {
     }
 
     private static JSONObject release(String repo, String tag) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/" + repo + "/releases/tags/" + tag).openConnection();
+        return get("https://api.github.com/repos/" + repo + "/releases/tags/" + tag);
+    }
+
+    private static JSONObject get(String url) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(10000);
         c.setReadTimeout(10000);
         c.setRequestProperty("Accept", "application/vnd.github+json");

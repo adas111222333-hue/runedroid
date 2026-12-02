@@ -89,16 +89,38 @@ jobs:
           name: runedroid-apk
           path: runedroid/build/outputs/apk/release/runedroid-release.apk
 
-      - name: Publish "apk-latest" release
+      # Every version gets its own release (marked Latest), so its download count is kept;
+      # replacing one file each time would reset the count to zero.
+      - name: Publish this version's release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: RuneDroid v0.1.${{ github.run_number }}
+          prerelease: false
+          make_latest: true
+          body: |
+            Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
+
+            Download `runedroid-release.apk` below and install it. Already have RuneDroid? It finds this update by itself.
+
+            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
+          files: runedroid/build/outputs/apk/release/runedroid-release.apk
+
+      # Copies installed before versioned releases look here for updates: keep it current.
+      - name: Update "apk-latest" (for older versions' update check)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
-          name: RuneDroid v0.1.${{ github.run_number }}
+          name: RuneDroid v0.1.${{ github.run_number }} (old update link)
           prerelease: true
           make_latest: false
           body: |
             Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
+
+            Kept up to date so older versions of the app can still update. To download the app, use the Latest release instead.
 
             Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
           files: runedroid/build/outputs/apk/release/runedroid-release.apk
@@ -141,6 +163,21 @@ jobs:
           MESA_VERSION: ${{ inputs.mesa_version || 'latest' }}
         run: rootfs/build-rootfs.sh rootfs-arm64.tar.xz
 
+      # Replacing the files resets their download counts: carry the old counts over in the notes.
+      - name: Count earlier downloads
+        if: steps.check.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          total=0
+          if rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/rootfs-latest" 2>/dev/null); then
+            before=$(printf '%s' "$rel" | jq -r '.body' | sed -n 's/.*Downloads before this build: \([0-9]*\).*/\1/p' | head -1)
+            now=$(printf '%s' "$rel" | jq '[.assets[].download_count] | add // 0')
+            total=$(( ${before:-0} + now ))
+          fi
+          echo "EARLIER_DOWNLOADS=$total" >> "$GITHUB_ENV"
+          echo "Downloads before this build: $total"
+
       - name: Publish "rootfs-latest" release
         if: steps.check.outputs.build == 'true'
         uses: softprops/action-gh-release@v2
@@ -149,7 +186,10 @@ jobs:
           name: RuneDroid Linux environment
           prerelease: true
           make_latest: false
-          body: Debian arm64 + OpenJDK 21 + Mesa Turnip/Zink + RuneLite launcher. Built from ${{ github.sha }}
+          body: |
+            Debian arm64 + OpenJDK 21 + Mesa Turnip/Zink + RuneLite launcher. Built from ${{ github.sha }}
+
+            Downloads before this build: ${{ env.EARLIER_DOWNLOADS }}
           files: |
             rootfs-arm64.tar.zst
             rootfs-arm64.tar.xz

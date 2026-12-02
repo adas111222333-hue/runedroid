@@ -1,5 +1,8 @@
 # RuneDroid
 
+[![Latest version](https://img.shields.io/github/v/release/adas111222333-hue/runedroid?label=latest)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/adas111222333-hue/runedroid/total)](../../releases)
+
 ## ⚠️ Use at your own risk
 
 RuneDroid is **unofficial**. It isn't made, endorsed or supported by Jagex or RuneLite. By using
@@ -67,9 +70,8 @@ and a keyboard; your touches arrive as normal mouse clicks and key presses.
 
 ## Install
 
-1. Download `runedroid-release.apk` from the
-   [`apk-latest` release](../../releases/tag/apk-latest) and install it (allow installing apps from
-   your browser when asked).
+1. Download `runedroid-release.apk` from the [Latest release](../../releases/latest) and install
+   it (allow installing apps from your browser when asked).
 2. Open RuneDroid → **Install & play**. It downloads the Linux environment (~200 MB) once.
 3. Tap **Play**. The first start takes a little longer while RuneLite downloads the game client.
 
@@ -190,9 +192,12 @@ Mesa knobs (`TU_DEBUG=…`, `ZINK_DEBUG=…`) go into Settings → Extra environ
 Everything builds on GitHub Actions: fork the repo, enable Actions, and push to the `runedroid`
 branch.
 
-- **Build APK** compiles the app (about 15 minutes) and publishes the `apk-latest` release.
+- **Build APK** compiles the app (about 15 minutes) and publishes it as its own release
+  (`v0.1.<run number>`, marked Latest, so each version keeps its download count). It also updates
+  `apk-latest`, where versions before 0.1.82 look for updates.
 - **Build Linux environment** builds the Debian arm64 environment with the newest Mesa (on GitHub's
-  arm64 runner) and publishes `rootfs-latest`. It reruns when `rootfs/` changes, or by hand.
+  arm64 runner) and publishes `rootfs-latest`. It reruns when `rootfs/` changes, or by hand. Its
+  notes carry the earlier download count over, since replacing the files resets it.
 
 Locally: Android SDK + the NDK from `lorie/version.gradle`, then
 `git submodule update --init --recursive && scripts/fetch-proot.sh && ./gradlew :runedroid:assembleRelease`.
