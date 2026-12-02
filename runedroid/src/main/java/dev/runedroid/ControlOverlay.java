@@ -868,10 +868,34 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         // ------------------------------------------------------------------ quick settings
 
+        /** Opens quick settings; if they're already open, redraws them where you were scrolled to. */
         void showQuick() {
+            showQuick(quickScroll());
+        }
+
+        void showQuick(int scrollY) {
             if (editing || root == null) return;
             closeQuick();
-            root.addView(QuickSettings.build(a, s, quickHost, root.getWidth(), root.getHeight()));
+            View panel = QuickSettings.build(a, s, quickHost, root.getWidth(), root.getHeight());
+            root.addView(panel);
+            View sv = panel.findViewWithTag(QuickSettings.SCROLL_TAG);
+            if (sv != null && scrollY > 0) {
+                // Before the first frame, so it never shows the top first.
+                sv.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                    @Override public boolean onPreDraw() {
+                        sv.getViewTreeObserver().removeOnPreDrawListener(this);
+                        sv.scrollTo(0, scrollY);
+                        return true;
+                    }
+                });
+            }
+        }
+
+        /** How far the open quick settings are scrolled (0 if closed). */
+        int quickScroll() {
+            View old = root == null ? null : root.findViewWithTag(QuickSettings.TAG);
+            View sv = old == null ? null : old.findViewWithTag(QuickSettings.SCROLL_TAG);
+            return sv == null ? 0 : sv.getScrollY();
         }
 
         void closeQuick() {
@@ -884,8 +908,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             @Override public boolean isOpen() { return root != null && root.findViewWithTag(QuickSettings.TAG) != null; }
             @Override public void reopen() { showQuick(); }
             @Override public void rebuildButtons() {
+                int y = quickScroll();
                 attach();
-                root.post(Overlay.this::showQuick); // once the new layout has its size
+                root.post(() -> showQuick(y)); // once the new layout has its size
             }
             @Override public void touchModeChanged() { if (modeBtn != null) modeBtn.setText(modeLabel()); }
             @Override public void toggleKeyboard() { Overlay.this.toggleKeyboard(); }

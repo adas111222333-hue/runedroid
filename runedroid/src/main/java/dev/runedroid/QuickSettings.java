@@ -27,7 +27,7 @@ import java.util.List;
  * change mid-game, each one tap, applied right away. Everything else is in the full settings.
  */
 final class QuickSettings {
-    static final String TAG = "rd_quick";
+    static final String TAG = "rd_quick", SCROLL_TAG = "rd_quick_scroll";
 
     /** What the panel needs from the on-screen buttons. */
     interface Host {
@@ -108,6 +108,7 @@ final class QuickSettings {
         panel.addView(bar);
 
         ScrollView scroll = new ScrollView(a);
+        scroll.setTag(SCROLL_TAG); // redrawing the panel keeps its scroll position
         scroll.setVerticalScrollBarEnabled(true);
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
