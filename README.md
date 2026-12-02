@@ -104,6 +104,10 @@ The saved login stays in the app's private storage. It's never included in backu
 
 ## Controls
 
+- **⚙ Quick settings:** tap ⚙ (or long-press the mode button) while playing: sound on/off (or
+  whose sound with two clients), touch mode, long-press right click, camera style, pinch and
+  rotate, vibration, hide / move / resize the buttons, keyboard, sharpness, steady performance,
+  and the way out to the full settings, main screen or stop. Changes apply right away.
 - **🖱 Mouse cursor mode:** drag like a trackpad, tap = left click, long-press = hold (drag items),
   **tap a second finger = right click**.
 - **👆 Tap to click mode:** clicks right where you tap, long-press = right click. Tap the mode
@@ -118,14 +122,14 @@ The saved login stays in the app's private storage. It's never included in backu
   double-tap = caps lock), key preview, brown or dark colours. **Hold Fn ⚙** for its menu: full
   width, split, one-handed or floating style, resize / move it, move the on-screen buttons, and
   keyboard settings. Tap Fn for F1–F12.
-- **Interface zones:** in move mode (hold the mode button → Move buttons → Zones), mark the chat and
+- **Interface zones:** in move mode (⚙ → Move them → Zones), mark the chat and
   RuneLite's sidebar; in tap mode an up-down drag there scrolls it like a phone list.
 - **Two clients:** Settings → Two clients, then log a second character in from the main screen.
   Both run side by side (landscape) or one above the other (portrait); the keyboard types into
-  the one you last touched. The mode button's menu can swap them or show only the one you're
-  using. Only the first plays sound. Multi-logging is allowed by Jagex as long as the accounts
-  don't work together to exploit the game.
-- **Move buttons:** hold the mode button → Move buttons. Portrait and landscape keep their own
+  the one you last touched. Quick settings can swap them, show only the one you're using, and
+  pick whose sound you hear: the one you're using, either one, both, or none. Multi-logging is
+  allowed by Jagex as long as the accounts don't work together to exploit the game.
+- **Move buttons:** ⚙ → On-screen buttons: Move them. Portrait and landscape keep their own
   layouts.
 - **A real mouse or keyboard** works as-is; the on-screen buttons step aside while one is
   connected.

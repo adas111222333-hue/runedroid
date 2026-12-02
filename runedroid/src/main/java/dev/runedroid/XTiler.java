@@ -36,6 +36,11 @@ final class XTiler {
     static volatile boolean gameVisible = true;
     /** A two clients session is running (the menu shows its options). */
     static volatile boolean active;
+    /** The client you're using (has the keyboard): 1, 2, or 0 = not known yet. */
+    static volatile int focusedClient;
+    /** Window id → client number. The first game window to show up is client 1 (client 2 is only
+     *  started once client 1 has finished loading); kept across reconnects. */
+    private static final java.util.Map<Integer, Integer> numbers = new java.util.HashMap<>();
 
     private static ScheduledExecutorService timer;
     private static Conn conn;
@@ -44,6 +49,8 @@ final class XTiler {
 
     static synchronized void start(File socket) {
         stop();
+        synchronized (numbers) { numbers.clear(); }
+        focusedClient = 0;
         active = true;
         timer = Executors.newSingleThreadScheduledExecutor();
         timer.scheduleWithFixedDelay(() -> tick(socket), 1, 400, TimeUnit.MILLISECONDS);
@@ -132,10 +139,17 @@ final class XTiler {
                 clients.add(w);
             }
             if (clients.isEmpty()) return;
-            Collections.sort(clients); // the first client to start has the lower window id
+            synchronized (numbers) {
+                numbers.keySet().retainAll(clients);
+                Collections.sort(clients); // two new at once (not expected): lower id first
+                for (int w : clients)
+                    if (!numbers.containsKey(w)) numbers.put(w, numbers.containsValue(1) ? 2 : 1);
+                clients.sort((x, y) -> Integer.compare(numbers.get(x), numbers.get(y)));
+            }
             if (swapped) Collections.reverse(clients);
 
             int focusTop = topLevel(focus());
+            noteFocused(focusTop);
             if (clients.size() == 1) {
                 place(clients.get(0), 0, 0, sw, sh, -1);
             } else {
@@ -162,8 +176,16 @@ final class XTiler {
             boolean noFocus = focusTop == 0 || focusTop == 1; // None / PointerRoot
             if ((focusOnClient || noFocus) && focusTop != under) {
                 setInputFocus(under);
+                noteFocused(under);
                 if (solo) place(under, 0, 0, sw, sh, 0);
             }
+        }
+
+        /** Remembers which client has the keyboard (for sound that follows the one you're using). */
+        private void noteFocused(int w) {
+            Integer n;
+            synchronized (numbers) { n = numbers.get(w); }
+            if (n != null) focusedClient = n;
         }
 
         /** Moves/resizes a window if it isn't there yet; stack: 0 = on top, 1 = to the bottom, -1 = leave. */

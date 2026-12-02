@@ -74,7 +74,7 @@ public class GameService extends Service {
         Paths p = new Paths(this);
         Settings s = new Settings(this);
         OutputStream log = null;
-        AudioBridge audio = null;
+        AudioBridge audio = null, audio2 = null;
         NotificationBridge notify = null;
         LinkBridge links = null;
         ScreenshotSync shots = null;
@@ -88,9 +88,16 @@ public class GameService extends Service {
             //noinspection ResultOfMethodCallIgnored
             new File(p.logs, "conn.log").delete(); // connection log starts fresh with each game session
             cleanStaleXLocks(p);
+            AudioBridge.from = s.soundFrom();
+            //noinspection ResultOfMethodCallIgnored
+            new File(p.tmp, "runedroid-audio-2.fifo").delete(); // never a stale pipe nobody reads
             if (s.sound()) {
-                audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"));
+                audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"), 1);
                 audio.start();
+                if (s.dualActive()) { // the second client gets its own pipe (see start-runelite.sh)
+                    audio2 = new AudioBridge(new File(p.tmp, "runedroid-audio-2.fifo"), 2);
+                    audio2.start();
+                }
             }
             notify = new NotificationBridge(this, new File(p.tmp, "rd-notify"));
             notify.start();
@@ -146,6 +153,7 @@ public class GameService extends Service {
             XTiler.stop();
             killEverything();
             if (audio != null) audio.stop();
+            if (audio2 != null) audio2.stop();
             if (notify != null) notify.stop();
             if (links != null) links.stop();
             if (shots != null) shots.stop();

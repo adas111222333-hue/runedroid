@@ -1,0 +1,398 @@
+package dev.runedroid;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
+
+import com.termux.x11.input.TouchInputHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The quick settings panel over the game (⚙ button, or long-press 🖱): the things you'd want to
+ * change mid-game, each one tap, applied right away. Everything else is in the full settings.
+ */
+final class QuickSettings {
+    static final String TAG = "rd_quick";
+
+    /** What the panel needs from the on-screen buttons. */
+    interface Host {
+        void close();
+        boolean isOpen();
+        /** Something changed: draw the panel again. */
+        void reopen();
+        /** The buttons changed (size, camera style, keyboard type): rebuild them, panel stays open. */
+        void rebuildButtons();
+        void touchModeChanged();
+        void toggleKeyboard();
+        void moveButtons();
+        void applyVisibility();
+        void applyDisplay();
+        void applySustained();
+    }
+
+    private final Activity a;
+    private final Settings s;
+    private final Host h;
+    private final float d;
+    private final int cols;
+
+    /** "Stop game" asks for a second tap; this is when the first one was. */
+    private static long stopArmedAt;
+
+    private QuickSettings(Activity a, Settings s, Host h, int cols) {
+        this.a = a;
+        this.s = s;
+        this.h = h;
+        this.d = a.getResources().getDisplayMetrics().density;
+        this.cols = cols;
+    }
+
+    /** The panel on a dimmed backdrop filling the overlay; tapping the backdrop closes it. */
+    static View build(Activity a, Settings s, Host h, int viewW, int viewH) {
+        float d = a.getResources().getDisplayMetrics().density;
+        int pw = Math.min(viewW - Math.round(24 * d), Math.round(640 * d));
+        int cols = pw >= 520 * d ? 4 : 3;
+        return new QuickSettings(a, s, h, cols).backdrop(pw);
+    }
+
+    private View backdrop(int pw) {
+        FrameLayout scrim = new FrameLayout(a);
+        scrim.setTag(TAG);
+        scrim.setBackgroundColor(0x99000000);
+        scrim.setClickable(true);
+        scrim.setOnClickListener(v -> h.close());
+        scrim.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Stone panel with a black edge, like a game interface.
+        FrameLayout frame = new FrameLayout(a);
+        frame.setBackground(new OsrsStyle.Bevel(a, false));
+        int e = dp(3);
+        frame.setPadding(e, e, e, e);
+        frame.setClickable(true); // taps on the panel don't close it
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(pw, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        flp.setMargins(0, dp(12), 0, dp(12));
+        scrim.addView(frame, flp);
+
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        Drawable stone = ContextCompat.getDrawable(a, R.drawable.rd_bg_window);
+        panel.setBackground(stone);
+        panel.setPadding(dp(12), dp(8), dp(12), dp(12));
+        frame.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Title bar: name on the left, ✕ on the right.
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = new TextView(a);
+        title.setText(R.string.rd_qs_title);
+        OsrsStyle.text(title, OsrsStyle.ORANGE);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView close = new TextView(a);
+        close.setText("✕"); // ✕
+        close.setGravity(Gravity.CENTER);
+        OsrsStyle.text(close, OsrsStyle.ORANGE);
+        close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        close.setBackground(new OsrsStyle.Bevel(a, false));
+        close.setOnClickListener(v -> { buzz(v); h.close(); });
+        bar.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        panel.addView(bar);
+
+        ScrollView scroll = new ScrollView(a);
+        scroll.setVerticalScrollBarEnabled(true);
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(body);
+        panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        sound(body);
+        if (XTiler.active) twoClients(body);
+        controls(body);
+        keyboard(body);
+        display(body);
+        game(body);
+        return scrim;
+    }
+
+    // ------------------------------------------------------------------ sections
+
+    private void sound(LinearLayout body) {
+        header(body, R.string.rd_qs_sound);
+        List<View> t = new ArrayList<>();
+        if (!s.sound()) {
+            t.add(tile("", str(R.string.rd_qs_sound_master_off), false, () -> {
+                s.setSound(true);
+                Toast.makeText(a, R.string.rd_qs_sound_next_start, Toast.LENGTH_LONG).show();
+                h.reopen();
+            }));
+            grid(body, t, 1);
+            return;
+        }
+        String from = s.soundFrom();
+        if (XTiler.active) { // two clients: whose sound
+            Paths p = new Paths(a);
+            t.add(choice(str(R.string.rd_qs_sound_follow_label), str(R.string.rd_qs_sound_follow), from, Settings.SOUND_FOLLOW));
+            t.add(choice(str(R.string.rd_qs_client1), name(p.credentials(), R.string.rd_qs_client1), from, "1"));
+            t.add(choice(str(R.string.rd_qs_client2), name(p.credentials2(), R.string.rd_qs_client2), from, "2"));
+            t.add(choice("", str(R.string.rd_qs_sound_both), from, Settings.SOUND_BOTH));
+            t.add(choice("", str(R.string.rd_qs_off), from, Settings.SOUND_OFF));
+            grid(body, t, Math.min(cols, 3));
+        } else {
+            boolean on = !Settings.SOUND_OFF.equals(from);
+            t.add(tile("", str(R.string.rd_qs_on), on, () -> { if (!on) s.setSoundFrom(s.soundFromLast()); h.reopen(); }));
+            t.add(tile("", str(R.string.rd_qs_off), !on, () -> { s.setSoundFrom(Settings.SOUND_OFF); h.reopen(); }));
+            grid(body, t, 2);
+        }
+    }
+
+    private View choice(String label, String value, String current, String mine) {
+        return tile(label, value, mine.equals(current), () -> { s.setSoundFrom(mine); h.reopen(); });
+    }
+
+    private void twoClients(LinearLayout body) {
+        header(body, R.string.rd_qs_two);
+        List<View> t = new ArrayList<>();
+        t.add(tile(str(R.string.rd_qs_screen), str(XTiler.solo ? R.string.rd_qs_solo : R.string.rd_qs_both_clients), XTiler.solo, () -> {
+            XTiler.solo = !XTiler.solo;
+            h.reopen();
+        }));
+        t.add(tile("", str(R.string.rd_qs_swap), false, () -> {
+            XTiler.swapped = !XTiler.swapped;
+            Toast.makeText(a, R.string.rd_qs_swapped, Toast.LENGTH_SHORT).show();
+        }));
+        grid(body, t, Math.min(cols, 3));
+    }
+
+    private void controls(LinearLayout body) {
+        header(body, R.string.rd_qs_controls);
+        List<View> t = new ArrayList<>();
+        boolean cursor = Settings.MODE_CURSOR.equals(s.touchMode());
+        t.add(tile(str(R.string.rd_qs_touch), str(cursor ? R.string.rd_qs_touch_cursor : R.string.rd_qs_touch_tap), false, () -> {
+            s.setTouchMode(cursor ? Settings.MODE_TAP : Settings.MODE_CURSOR);
+            h.touchModeChanged();
+            h.reopen();
+        }));
+
+        int lp = s.longPressRightMode();
+        int[] lpNames = {R.string.rd_qs_off, R.string.rd_qs_lp_tap, R.string.rd_qs_lp_both};
+        t.add(tile(str(R.string.rd_qs_longpress), str(lpNames[lp]), lp > 0, () -> {
+            String[] v = {"off", "tap", "both"};
+            s.setString(Settings.LONGPRESS_RIGHT, v[(lp + 1) % 3]);
+            TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
+            h.reopen();
+        }));
+
+        if (s.showCameraButton()) {
+            boolean stick = s.cameraStick();
+            t.add(tile(str(R.string.rd_qs_camera), str(stick ? R.string.rd_qs_camera_stick : R.string.rd_qs_camera_mouse), false, () -> {
+                s.setString(Settings.CAMERA_STYLE, stick ? "mouse" : "stick");
+                h.rebuildButtons();
+            }));
+        }
+
+        boolean pinch = s.pinchZoom();
+        t.add(toggle(R.string.rd_qs_pinch, pinch, () -> {
+            s.setBool(Settings.PINCH_ZOOM, !pinch);
+            TouchInputHandler.rdPinchToWheel = !pinch;
+        }));
+        boolean rotate = s.twoFingerRotate();
+        t.add(toggle(R.string.rd_qs_rotate, rotate, () -> {
+            s.setBool(Settings.TWO_FINGER_ROTATE, !rotate);
+            TouchInputHandler.rdTwoFingerRotate = !rotate;
+        }));
+        boolean buzz = s.haptics();
+        t.add(toggle(R.string.rd_qs_haptics, buzz, () -> s.setBool(Settings.HAPTICS, !buzz)));
+
+        boolean hidden = ControlOverlay.buttonsHidden;
+        t.add(tile(str(R.string.rd_qs_buttons), str(hidden ? R.string.rd_qs_hidden : R.string.rd_qs_shown), hidden, () -> {
+            ControlOverlay.buttonsHidden = !hidden;
+            h.applyVisibility();
+            h.reopen();
+        }));
+        t.add(tile(str(R.string.rd_qs_buttons), str(R.string.rd_qs_move), false, () -> { h.close(); h.moveButtons(); }));
+
+        int[] sizes = {40, 48, 60, 72};
+        int[] sizeNames = {R.string.rd_qs_size_s, R.string.rd_qs_size_m, R.string.rd_qs_size_l, R.string.rd_qs_size_xl};
+        int si = nearest(sizes, s.buttonSize());
+        t.add(tile(str(R.string.rd_qs_button_size), str(sizeNames[si]), false, () -> {
+            s.setInt(Settings.BUTTON_SIZE, sizes[(si + 1) % sizes.length]);
+            h.rebuildButtons();
+        }));
+        int[] opac = {35, 55, 75, 100};
+        int oi = nearest(opac, s.buttonOpacity());
+        t.add(tile(str(R.string.rd_qs_button_opacity), opac[oi] + "%", false, () -> {
+            s.setInt(Settings.BUTTON_OPACITY, opac[(oi + 1) % opac.length]);
+            h.rebuildButtons();
+        }));
+        grid(body, t, cols);
+    }
+
+    private void keyboard(LinearLayout body) {
+        header(body, R.string.rd_qs_keyboard);
+        List<View> t = new ArrayList<>();
+        t.add(tile("", str(R.string.rd_qs_kb_show), false, () -> { h.close(); h.toggleKeyboard(); }));
+        boolean builtin = s.builtinKeyboard();
+        t.add(tile(str(R.string.rd_qs_kb_type), str(builtin ? R.string.rd_qs_kb_builtin : R.string.rd_qs_kb_android), false, () -> {
+            s.setString(Settings.KEYBOARD_MODE, builtin ? "system" : "builtin");
+            if (builtin) ControlOverlay.builtinKeyboardShown = false;
+            h.rebuildButtons();
+        }));
+        grid(body, t, Math.min(cols, 3));
+    }
+
+    private void display(LinearLayout body) {
+        header(body, R.string.rd_qs_display);
+        List<View> t = new ArrayList<>();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean portrait = dm.heightPixels > dm.widthPixels;
+        String key = portrait ? Settings.RENDER_SCALE_PORTRAIT : Settings.RENDER_SCALE;
+        String[] values = {"auto", "100", "133", "200", "250"};
+        int[] names = {R.string.rd_qs_sharp_auto, R.string.rd_qs_sharp_native, R.string.rd_qs_sharp_75,
+                R.string.rd_qs_sharp_50, R.string.rd_qs_sharp_40};
+        String cur = s.raw().getString(key, portrait ? "auto" : "200");
+        int ci = 0;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) ci = i;
+        final int at = ci;
+        t.add(tile(str(portrait ? R.string.rd_qs_sharp_port : R.string.rd_qs_sharp_land), str(names[at]), false, () -> {
+            s.setString(key, values[(at + 1) % values.length]);
+            h.applyDisplay();
+            h.reopen();
+        }));
+
+        android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
+        if (pm != null && pm.isSustainedPerformanceModeSupported()) {
+            boolean steady = s.sustained();
+            t.add(toggle(R.string.rd_qs_steady, steady, () -> {
+                s.setBool(Settings.SUSTAINED, !steady);
+                h.applySustained();
+            }));
+        }
+        grid(body, t, Math.min(cols, 3));
+    }
+
+    private void game(LinearLayout body) {
+        header(body, R.string.rd_qs_game);
+        List<View> t = new ArrayList<>();
+        t.add(tile("", str(R.string.rd_qs_all_settings), false, () -> {
+            h.close();
+            a.startActivity(new Intent(a, SettingsActivity.class));
+        }));
+        t.add(tile("", str(R.string.rd_qs_main_screen), false, () -> {
+            h.close();
+            a.startActivity(new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        }));
+        long left = 3000 - (System.currentTimeMillis() - stopArmedAt);
+        boolean armed = left > 0;
+        if (armed) // back to plain "Stop game" when the 3 s are up
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (h.isOpen()) h.reopen(); }, left + 50);
+        t.add(tile("", str(armed ? R.string.rd_qs_stop_again : R.string.rd_qs_stop), armed, () -> {
+            if (System.currentTimeMillis() - stopArmedAt < 3000) {
+                stopArmedAt = 0;
+                h.close();
+                a.startService(new Intent(a, GameService.class).setAction(GameService.ACTION_STOP));
+            } else {
+                stopArmedAt = System.currentTimeMillis(); // one more tap within 3 s stops the game
+                h.reopen();
+            }
+        }));
+        grid(body, t, Math.min(cols, 3));
+    }
+
+    // ------------------------------------------------------------------ pieces
+
+    private void header(LinearLayout body, int text) {
+        TextView t = new TextView(a);
+        t.setText(text);
+        OsrsStyle.text(t, OsrsStyle.YELLOW);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(2), dp(12), 0, dp(4));
+        body.addView(t, lp);
+    }
+
+    private View toggle(int label, boolean on, Runnable flip) {
+        return tile(str(label), str(on ? R.string.rd_qs_on : R.string.rd_qs_off), on, () -> { flip.run(); h.reopen(); });
+    }
+
+    /**
+     * One tile: a small label over the value. "On" / selected ones are the red stone of a
+     * selected side-panel tab with yellow text.
+     */
+    private TextView tile(String label, String value, boolean on, Runnable click) {
+        TextView t = new TextView(a);
+        OsrsStyle.text(t, on ? OsrsStyle.YELLOW : OsrsStyle.ORANGE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setGravity(Gravity.CENTER);
+        SpannableStringBuilder b = new SpannableStringBuilder();
+        if (!label.isEmpty()) {
+            b.append(label);
+            b.setSpan(new ForegroundColorSpan(0xFFB5A27A), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setSpan(new RelativeSizeSpan(0.8f), 0, b.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.append('\n');
+        }
+        b.append(value);
+        t.setText(b);
+        t.setMinHeight(dp(58));
+        t.setPadding(dp(6), dp(6), dp(6), dp(6));
+        OsrsStyle.Bevel bg = new OsrsStyle.Bevel(a, false);
+        bg.set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, on);
+        t.setBackground(bg);
+        t.setOnClickListener(v -> { buzz(v); click.run(); });
+        return t;
+    }
+
+    /** Tiles in rows of n, all the same width. */
+    private void grid(LinearLayout body, List<View> tiles, int n) {
+        for (int i = 0; i < tiles.size(); i += n) {
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int k = 0; k < n; k++) {
+                View v = i + k < tiles.size() ? tiles.get(i + k) : new View(a); // fill the last row
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                row.addView(v, lp);
+            }
+            body.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+    }
+
+    private void buzz(View v) {
+        if (s.haptics()) v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+    }
+
+    /** A character's name from its saved login, or the fallback text. */
+    private String name(java.io.File credentials, int fallback) {
+        String n = LauncherActivity.displayName(credentials);
+        return n == null || "?".equals(n) ? str(fallback) : n;
+    }
+
+    private static int nearest(int[] options, int v) {
+        int best = 0;
+        for (int i = 1; i < options.length; i++)
+            if (Math.abs(options[i] - v) < Math.abs(options[best] - v)) best = i;
+        return best;
+    }
+
+    private String str(int id) { return a.getString(id); }
+
+    private int dp(float v) { return Math.round(v * d); }
+}

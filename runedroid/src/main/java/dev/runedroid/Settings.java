@@ -79,6 +79,26 @@ public final class Settings {
 
     public SharedPreferences raw() { return p; }
 
+    /** What you hear (quick settings → Sound): the client you're using, client 1, client 2, both, or nothing. */
+    public static final String SOUND_FROM = "rd_sound_from";
+    public static final String SOUND_FOLLOW = "follow", SOUND_BOTH = "both", SOUND_OFF = "off";
+    public String soundFrom() { return p.getString(SOUND_FROM, SOUND_FOLLOW); }
+    public void setSoundFrom(String v) {
+        SharedPreferences.Editor e = p.edit().putString(SOUND_FROM, v);
+        if (!SOUND_OFF.equals(v)) e.putString(SOUND_FROM + "_last", v); // what "on" goes back to
+        e.apply();
+        AudioBridge.from = v;
+    }
+    public String soundFromLast() { return p.getString(SOUND_FROM + "_last", SOUND_FOLLOW); }
+
+    /** The ⚙ quick settings button on the game screen (long-press 🖱 opens them too). */
+    public static final String SHOW_QUICK = "rd_show_quick";
+    public boolean showQuickButton() { return p.getBoolean(SHOW_QUICK, true); }
+    public void setSound(boolean on) { p.edit().putBoolean(SOUND, on).apply(); }
+    public void setBool(String key, boolean v) { p.edit().putBoolean(key, v).apply(); }
+    public void setString(String key, String v) { p.edit().putString(key, v).apply(); }
+    public void setInt(String key, int v) { p.edit().putInt(key, v).apply(); }
+
     public String touchMode() { return p.getString(TOUCH_MODE, MODE_CURSOR); }
     public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }

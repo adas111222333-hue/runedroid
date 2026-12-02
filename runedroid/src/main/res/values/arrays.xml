@@ -92,6 +92,21 @@
         <item>250</item>
     </string-array>
 
+    <string-array name="rd_sound_from_entries">
+        <item>The client you\'re using (with two clients)</item>
+        <item>Client 1</item>
+        <item>Client 2</item>
+        <item>Both clients</item>
+        <item>Off (muted)</item>
+    </string-array>
+    <string-array name="rd_sound_from_values">
+        <item>follow</item>
+        <item>1</item>
+        <item>2</item>
+        <item>both</item>
+        <item>off</item>
+    </string-array>
+
     <string-array name="rd_camera_style_entries">
         <item>Hold = middle mouse: drag off it (or another finger) to rotate</item>
         <item>Joystick: push it to rotate (holds the arrow keys, the mouse stays put)</item>

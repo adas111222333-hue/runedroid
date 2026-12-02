@@ -194,7 +194,13 @@
         <SwitchPreferenceCompat
             app:key="rd_hide_with_peripherals"
             app:title="Hide buttons when a mouse or keyboard is plugged in"
-            app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. 🖱 stays, for its menu."
+            app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_show_quick"
+            app:title="Quick settings button ⚙"
+            app:summary="Sound, controls, keyboard, sharpness and more, one tap away while you play. Long-press 🖱 opens them too."
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
@@ -223,12 +229,12 @@
         <Preference
             app:key="rd_move_buttons"
             app:title="Move buttons"
-            app:summary="Drag any button, the arrow pad or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also: long-press 🖱 in game → Move buttons"
+            app:summary="Drag any button or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also in the game: ⚙ → Move them"
             app:iconSpaceReserved="false" />
         <Preference
             app:key="rd_zones_help"
             app:title="Interface zones (inventory, minimap, chat, sidebar)"
-            app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). Inventory and minimap are kept for later. In the game: hold the mode button → Move buttons → Zones. Tap here to start."
+            app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). Inventory and minimap are kept for later. In the game: ⚙ → Move them → Zones. Tap here to start."
             app:iconSpaceReserved="false" />
         <Preference
             app:key="rd_zones_reset"
@@ -326,7 +332,7 @@
         <SwitchPreferenceCompat
             app:key="rd_dual_clients"
             app:title="Two clients"
-            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Touch either one to play it; the keyboard types into the one you last touched. Only the first client plays sound. Uses about twice the memory and battery; each client gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
+            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Touch either one to play it; the keyboard types into the one you last touched. Pick whose sound you hear in quick settings ⚙. Uses about twice the memory and battery; each client gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
             app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
@@ -352,8 +358,16 @@
         <SwitchPreferenceCompat
             app:key="rd_sound"
             app:title="Game sound"
-            app:summary="Applies next time the game starts"
+            app:summary="Applies next time the game starts. To mute while playing, use quick settings ⚙ → Sound."
             app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="rd_sound_from"
+            app:title="Sound comes from"
+            app:defaultValue="follow"
+            app:entries="@array/rd_sound_from_entries"
+            app:entryValues="@array/rd_sound_from_values"
+            app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
     </PreferenceCategory>
 

@@ -322,8 +322,8 @@ done
 
 if kill -0 "$pid1" 2>/dev/null; then
   # The second client's own home: everything is shared with the first (plugins, profiles,
-  # downloads, settings) except its login, its logs, and sound (only one client can play into
-  # the app's sound pipe, so the second one is silent).
+  # downloads, settings) except its login, its logs, and its sound, which goes into its own pipe
+  # (the app plays both pipes; quick settings → Sound picks which ones you hear).
   h2=/root/.rd-client2
   mkdir -p "$h2/.runelite"
   for f in /root/.runelite/* /root/.runelite/.[!.]*; do
@@ -334,7 +334,27 @@ if kill -0 "$pid1" 2>/dev/null; then
     ln -sfn "$f" "$h2/.runelite/$n"
   done
   install -m 600 /root/.runelite/credentials-2.properties "$h2/.runelite/credentials.properties"
-  printf 'pcm.!default {\n    type plug\n    slave.pcm "null"\n}\n' > "$h2/.asoundrc"
+  if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio-2.fifo ]; then
+    cat > "$h2/.asoundrc" <<'ASOUND'
+pcm.!default {
+    type plug
+    slave {
+        pcm "runedroid2"
+        format S16_LE
+        rate 48000
+        channels 2
+    }
+}
+pcm.runedroid2 {
+    type file
+    slave.pcm "null"
+    file "/tmp/runedroid-audio-2.fifo"
+    format "raw"
+}
+ASOUND
+  else
+    printf 'pcm.!default {\n    type plug\n    slave.pcm "null"\n}\n' > "$h2/.asoundrc"
+  fi
 
   echo "== Starting the second client"
   mapfile -t f2 < <(client_flags 2)

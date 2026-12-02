@@ -30,7 +30,8 @@ import java.util.Set;
 /**
  * On-screen buttons drawn over the game window (Termux:X11's MainActivity):
  *
- *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = menu
+ *   ⚙     quick settings  sound, controls, keyboard, sharpness, two clients… (QuickSettings)
+ *   🖱/👆  control mode   tap = switch cursor / tap-to-click, long-press = quick settings too
  *   ⌨     keyboard        tap = show/hide the soft keyboard
  *   R     right click     tap to arm: the next tap on the game is a right click
  *   ⇧     shift           tap to latch Shift (shift-click drop), tap again to release
@@ -43,7 +44,7 @@ import java.util.Set;
  * While a finger holds any other button (an arrow key, a key on the bar or keyboard), a second
  * finger on the game still reaches the game: the overlay passes it on (see Root).
  *
- * "Move buttons" in the menu lets you drag them anywhere; positions are saved as screen fractions.
+ * "Move buttons" in quick settings lets you drag them anywhere; positions are saved as screen fractions.
  */
 public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     private static final String TAG = "runedroid_overlay";
@@ -52,6 +53,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     static final Set<Integer> latched = new HashSet<>();
     /** Built-in keyboard currently open (survives the overlay being rebuilt). */
     static boolean builtinKeyboardShown;
+    /** Quick settings → "On-screen buttons: Hidden": everything but ⚙ (or 🖱 without it) steps aside. */
+    static boolean buttonsHidden;
 
     /** True while the game window is on screen (used to skip notifications you'd see anyway). */
     static volatile boolean gameVisible;
@@ -65,6 +68,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         if (activity instanceof MainActivity) {
             gameVisible = true;
             applySustained(activity);
+            AudioBridge.from = new Settings(activity).soundFrom(); // may have changed in the full settings
             Overlay o = new Overlay((MainActivity) activity);
             current = o;
             watchDevices(activity);
@@ -139,7 +143,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         final SharedPreferences p;
         final float density;
         FrameLayout root;
-        TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn, scrollBtn;
+        TextView modeBtn, kbdBtn, camBtn, rightBtn, shiftBtn, scrollBtn, quickBtn;
         LinearLayout keybar;
         TextView doneChip, zonesChip;
         LinearLayout editBar;
@@ -180,8 +184,19 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             modeBtn = button(modeLabel(), size);
             modeBtn.setOnClickListener(v -> toggleMode());
-            modeBtn.setOnLongClickListener(v -> { showMenu(); return true; });
+            modeBtn.setOnLongClickListener(v -> { showQuick(); return true; });
             add(modeBtn, "mode", 0.03f, 0.38f);
+
+            quickBtn = null;
+            if (s.showQuickButton()) {
+                quickBtn = button("\u2699", size); // ⚙
+                quickBtn.setOnClickListener(v -> { if (!editing) showQuick(); });
+                add(quickBtn, "quick", 0.03f, 0.14f);
+                if (!p.getBoolean("rd_qs_tip", false)) {
+                    p.edit().putBoolean("rd_qs_tip", true).apply();
+                    Toast.makeText(a, R.string.rd_qs_tip, Toast.LENGTH_LONG).show();
+                }
+            }
 
             if (s.showKeyboardButton()) {
                 kbdBtn = button("⌨", size); // ⌨
@@ -273,6 +288,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     }
                     applyVisibility();
                     TouchInputHandler.rdCameraFactor = cameraFactor();
+                    if (quickHost.isOpen()) root.post(this::showQuick); // redrawn for the new shape
                 }
             });
             root.post(() -> {
@@ -286,16 +302,20 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         /**
          * Picture-in-picture is view-only: everything hidden. With a real mouse or keyboard
-         * plugged in (and the setting on), the on-screen buttons step aside; 🖱 stays for its menu.
+         * plugged in (and the setting on), the on-screen buttons step aside; 🖱 and ⚙ stay.
+         * Quick settings can hide them all, except ⚙ (or 🖱 if ⚙ is turned off) to bring them back.
          */
         void applyVisibility() {
             if (root == null) return;
             boolean pip = a.isInPictureInPictureMode();
             boolean hide = !editing && s.hideWithPeripherals() && peripheralConnected();
+            boolean hideAll = !editing && buttonsHidden;
+            String keep = quickBtn != null ? "quick" : "mode";
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 Object id = v.getTag(R.id.rd_overlay_id);
-                boolean gone = pip || (hide && id != null && !"mode".equals(id));
+                boolean gone = pip || (id != null && !keep.equals(id)
+                        && (hideAll || (hide && !"mode".equals(id) && !"quick".equals(id))));
                 v.setVisibility(gone ? (pip ? View.INVISIBLE : View.GONE) : View.VISIBLE);
             }
         }
@@ -771,46 +791,37 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             };
         }
 
-        void showMenu() {
-            if (editing) return;
-            PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), modeBtn);
-            m.getMenu().add(0, 1, 0, R.string.rd_menu_launcher);
-            m.getMenu().add(0, 2, 1, R.string.rd_menu_keyboard);
-            if (XTiler.active) { // two clients running
-                m.getMenu().add(0, 7, 2, XTiler.solo ? R.string.rd_menu_dual_both : R.string.rd_menu_dual_solo);
-                m.getMenu().add(0, 8, 2, R.string.rd_menu_dual_swap);
-            }
-            m.getMenu().add(0, 4, 3, R.string.rd_menu_move);
-            m.getMenu().add(0, 5, 4, R.string.rd_settings);
-            m.getMenu().add(0, 6, 5, R.string.rd_menu_stop);
-            m.setOnMenuItemClickListener(item -> {
-                switch (item.getItemId()) {
-                    case 1:
-                        a.startActivity(new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                        break;
-                    case 2:
-                        toggleKeyboard();
-                        break;
-                    case 4:
-                        startEditing();
-                        break;
-                    case 5:
-                        a.startActivity(new Intent(a, SettingsActivity.class));
-                        break;
-                    case 6:
-                        a.startService(new Intent(a, GameService.class).setAction(GameService.ACTION_STOP));
-                        break;
-                    case 7:
-                        XTiler.solo = !XTiler.solo; // the client you're using full screen / both
-                        break;
-                    case 8:
-                        XTiler.swapped = !XTiler.swapped;
-                        break;
-                }
-                return true;
-            });
-            m.show();
+        // ------------------------------------------------------------------ quick settings
+
+        void showQuick() {
+            if (editing || root == null) return;
+            closeQuick();
+            root.addView(QuickSettings.build(a, s, quickHost, root.getWidth(), root.getHeight()));
         }
+
+        void closeQuick() {
+            View old = root.findViewWithTag(QuickSettings.TAG);
+            if (old != null) root.removeView(old);
+        }
+
+        final QuickSettings.Host quickHost = new QuickSettings.Host() {
+            @Override public void close() { closeQuick(); }
+            @Override public boolean isOpen() { return root != null && root.findViewWithTag(QuickSettings.TAG) != null; }
+            @Override public void reopen() { showQuick(); }
+            @Override public void rebuildButtons() {
+                attach();
+                root.post(Overlay.this::showQuick); // once the new layout has its size
+            }
+            @Override public void touchModeChanged() { if (modeBtn != null) modeBtn.setText(modeLabel()); }
+            @Override public void toggleKeyboard() { Overlay.this.toggleKeyboard(); }
+            @Override public void moveButtons() { startEditing(); }
+            @Override public void applyVisibility() { Overlay.this.applyVisibility(); }
+            @Override public void applyDisplay() {
+                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                TouchInputHandler.rdCameraFactor = cameraFactor();
+            }
+            @Override public void applySustained() { ControlOverlay.applySustained(a); }
+        };
 
         // ------------------------------------------------------------------ moving buttons
 

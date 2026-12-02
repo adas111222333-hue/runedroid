@@ -17,17 +17,42 @@ import java.io.InputStream;
  * Game sound: inside the environment ALSA's "file" plugin writes raw 48 kHz stereo 16-bit PCM
  * into a named pipe (see start-runelite.sh); this reads the pipe and plays it with AudioTrack.
  * The pipe also paces Java's audio: if we're not reading, it waits instead of racing ahead.
+ *
+ * With two clients each has its own pipe and its own AudioTrack (Android mixes them). Which ones
+ * you hear (quick settings → Sound) is just the track's volume, so it switches instantly and the
+ * game never notices: a muted client keeps playing into its pipe at normal speed.
  */
 final class AudioBridge {
     static final int RATE = 48000;
     private static final String TAG = "RuneDroidAudio";
 
+    /** What you hear: "follow" (the client you're using), "1", "2", "both" or "off". */
+    static volatile String from = Settings.SOUND_FOLLOW;
+
     private final File fifo;
+    private final int client;
     private volatile boolean running;
     private Thread thread;
 
-    AudioBridge(File fifo) {
+    AudioBridge(File fifo, int client) {
         this.fifo = fifo;
+        this.client = client;
+    }
+
+    /** Should client 1 or 2 be heard right now. */
+    static boolean audible(int client) {
+        String f = from;
+        if (Settings.SOUND_OFF.equals(f)) return false;
+        if (!XTiler.active) return client == 1; // one client: on or off
+        switch (f) {
+            case Settings.SOUND_BOTH: return true;
+            case "1": return client == 1;
+            case "2": return client == 2;
+            default: {
+                int using = XTiler.focusedClient;
+                return client == (using == 0 ? 1 : using);
+            }
+        }
     }
 
     void start() throws IOException {
@@ -39,7 +64,7 @@ final class AudioBridge {
             throw new IOException("mkfifo " + fifo + ": " + e);
         }
         running = true;
-        thread = new Thread(this::loop, "runedroid-audio");
+        thread = new Thread(this::loop, "runedroid-audio-" + client);
         thread.start();
     }
 
@@ -60,6 +85,8 @@ final class AudioBridge {
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .build();
         track.play();
+        boolean on = audible(client);
+        track.setVolume(on ? 1f : 0f);
         byte[] buf = new byte[4096];
         try {
             while (running) {
@@ -70,6 +97,11 @@ final class AudioBridge {
                     while (running && (n = in.read(buf, have, buf.length - have)) > 0) {
                         have += n;
                         int whole = have & ~3;
+                        boolean now = audible(client);
+                        if (now != on) {
+                            on = now;
+                            track.setVolume(on ? 1f : 0f); // still written: keeps the game's pace
+                        }
                         if (whole > 0) track.write(buf, 0, whole);
                         if (have > whole) System.arraycopy(buf, whole, buf, 0, have - whole);
                         have -= whole;

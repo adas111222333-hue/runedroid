@@ -284,7 +284,7 @@ public class LauncherActivity extends AppCompatActivity {
     }
 
     /** Character name in a saved login, "?" if it has none, null if there's no login. */
-    private static String displayName(java.io.File f) {
+    static String displayName(java.io.File f) {
         if (!f.isFile()) return null;
         java.util.Properties p = new java.util.Properties();
         try (java.io.InputStream in = new java.io.FileInputStream(f)) {
