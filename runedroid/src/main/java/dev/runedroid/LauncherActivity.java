@@ -179,6 +179,34 @@ public class LauncherActivity extends AppCompatActivity {
         checkForUpdates(false);
         updateShortcuts();
         offerReopen();
+        showWhatsNew();
+    }
+
+    /** First start of a new version (after an update, not a fresh install): what's new in it. */
+    private void showWhatsNew() {
+        android.content.SharedPreferences sp = new Settings(this).raw();
+        String seen = sp.getString("rd_whats_new_seen", null);
+        if (BuildConfig.VERSION_NAME.equals(seen)) return;
+        sp.edit().putString("rd_whats_new_seen", BuildConfig.VERSION_NAME).apply();
+        // Fresh install: nothing to compare with. (Before this version nothing was stored, so
+        // an installed environment means it's an update.)
+        if (seen == null && !paths.rootfsInstalled()) return;
+        String notes;
+        try (java.io.InputStream in = getAssets().open("whats-new.txt")) {
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            int n;
+            while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            notes = new String(o.toByteArray(), StandardCharsets.UTF_8).trim();
+        } catch (java.io.IOException e) {
+            return; // built without notes (a local build)
+        }
+        if (notes.isEmpty()) return;
+        new AlertDialog.Builder(this)
+                .setTitle(getString(R.string.rd_whats_new_in, BuildConfig.VERSION_NAME))
+                .setMessage(UpdateChecker.asList(notes))
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     /** Asks GitHub whether apk-latest / rootfs-latest are newer than what's installed (max every 10 min). */
@@ -220,6 +248,16 @@ public class LauncherActivity extends AppCompatActivity {
                     ? getString(R.string.rd_update_app_available_v, r.apkVersion, BuildConfig.VERSION_NAME)
                     : getString(R.string.rd_update_app_available);
             text.setText(avail);
+            if (r.apkNotes != null) { // "What's new ›": the new version's notes before updating
+                text.setText(avail + "\n" + getString(R.string.rd_whats_new_link));
+                text.setOnClickListener(v -> new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.rd_whats_new_in, r.apkVersion != null ? r.apkVersion : "?"))
+                        .setMessage(UpdateChecker.asList(r.apkNotes))
+                        .setPositiveButton(android.R.string.ok, null)
+                        .show());
+            } else {
+                text.setOnClickListener(null);
+            }
             button.setOnClickListener(v -> {
                 button.setEnabled(false);
                 text.setText(R.string.rd_update_downloading);
@@ -228,7 +266,7 @@ public class LauncherActivity extends AppCompatActivity {
                         File apk = UpdateChecker.downloadApk(this, r.apkUrl);
                         ui.post(() -> {
                             button.setEnabled(true);
-                            text.setText(avail);
+                            text.setText(r.apkNotes != null ? avail + "\n" + getString(R.string.rd_whats_new_link) : avail);
                             UpdateChecker.install(this, apk);
                         });
                     } catch (Exception e) {
@@ -240,6 +278,7 @@ public class LauncherActivity extends AppCompatActivity {
                 }, "runedroid-apk-download").start();
             });
         } else {
+            text.setOnClickListener(null);
             text.setText(R.string.rd_update_env_available);
             button.setOnClickListener(v -> confirmInstall());
             android.content.SharedPreferences sp = new Settings(this).raw();

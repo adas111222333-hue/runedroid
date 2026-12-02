@@ -57,6 +57,8 @@
     <string name="rd_check_updates">Check for updates</string>
     <string name="rd_version_line">App v%1$s · Environment %2$s</string>
     <string name="rd_env_none">not installed</string>
+    <string name="rd_whats_new_link">What\'s new ›</string>
+    <string name="rd_whats_new_in">What\'s new in v%1$s</string>
     <string name="rd_update_app_available_v">RuneDroid v%1$s is available (you have v%2$s).</string>
     <string name="rd_unknown">unknown</string>
     <string name="rd_no_browser">No app on this device can open web links.</string>

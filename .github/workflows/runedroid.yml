@@ -30,7 +30,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0 # history and tags: what's new since the previous version
+
+      # What's new: the points added to CHANGELOG.md since the previous version. Goes into the
+      # release notes and into the app (shown once after updating).
+      - name: What's new
+        run: |
+          python3 scripts/whats-new.py > "$RUNNER_TEMP/whats-new.md"
+          cat "$RUNNER_TEMP/whats-new.md"
+          mkdir -p runedroid/src/main/assets
+          cp "$RUNNER_TEMP/whats-new.md" runedroid/src/main/assets/whats-new.txt
+          { echo 'WHATS_NEW<<WHATS_NEW_END'; cat "$RUNNER_TEMP/whats-new.md"; echo 'WHATS_NEW_END'; } >> "$GITHUB_ENV"
 
       - name: Fetch Termux:X11 submodules
         run: git submodule update --init --recursive --jobs 8 --depth 1
@@ -103,6 +113,9 @@ jobs:
           body: |
             Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
 
+            What's new:
+            ${{ env.WHATS_NEW }}
+
             Download `runedroid-release.apk` below and install it. Already have RuneDroid? It finds this update by itself.
 
             Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
@@ -119,6 +132,9 @@ jobs:
           make_latest: false
           body: |
             Version 0.1.${{ github.run_number }}. Built from ${{ github.sha }}
+
+            What's new:
+            ${{ env.WHATS_NEW }}
 
             Kept up to date so older versions of the app can still update. To download the app, use the Latest release instead.
 

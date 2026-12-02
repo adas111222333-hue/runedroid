@@ -35,6 +35,7 @@ final class UpdateChecker {
     static final class Result {
         String apkUrl;          // non-null = newer APK available
         String apkVersion;      // e.g. "0.1.58" (from the release notes), or null
+        String apkNotes;        // that version's "What's new" points, or null
         boolean envNewer;       // newer Linux environment than the installed one
         long envTime;           // upload time of that environment (to remember "Later")
     }
@@ -69,6 +70,7 @@ final class UpdateChecker {
                     r.apkUrl = apk.getString("browser_download_url");
                     Matcher v = Pattern.compile("Version (\\S+?)\\.?\\s").matcher(notes + " ");
                     if (v.find()) r.apkVersion = v.group(1);
+                    r.apkNotes = whatsNew(notes);
                 }
             }
             JSONObject envRelease = release(repo, "rootfs-latest");
@@ -83,6 +85,36 @@ final class UpdateChecker {
             Log.w(TAG, "update check failed", e);
             return null;
         }
+    }
+
+    /** The "- " points under "What's new:" in release notes, or null. */
+    static String whatsNew(String notes) {
+        StringBuilder b = new StringBuilder();
+        boolean in = false;
+        for (String line : notes.replace("\r", "").split("\n")) {
+            if (!in) {
+                in = line.trim().equalsIgnoreCase("What's new:");
+                continue;
+            }
+            if (!line.trim().startsWith("- ")) {
+                if (b.length() > 0) break;
+                continue;
+            }
+            b.append(line).append('\n');
+        }
+        return b.length() == 0 ? null : b.toString().trim();
+    }
+
+    /** "- " points as a list to read in a dialog. */
+    static String asList(String points) {
+        StringBuilder b = new StringBuilder();
+        for (String line : points.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty()) continue;
+            if (b.length() > 0) b.append("\n\n");
+            b.append(line.startsWith("  ") ? "    \u25E6 " : "\u2022 ").append(t.startsWith("- ") ? t.substring(2) : t);
+        }
+        return b.toString();
     }
 
     private static JSONObject release(String repo, String tag) throws Exception {

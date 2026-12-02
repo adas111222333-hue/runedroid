@@ -1,0 +1,17 @@
+# What's new
+
+Newest first. Every app update shows the points added here since the version before it.
+
+## 2 December 2026
+
+- Every update now tells you what's new, on the update banner and the first time you open the
+  new version.
+- No more black band above the Android keyboard.
+- Hold Fn on the built-in keyboard for its menu: keyboard style, resize, dark keys, key pop-up,
+  move buttons and all keyboard settings.
+- Settings opened from inside the game take you back to the game when you close them.
+- Back closes whatever panel is open first, then opens or closes the keyboard.
+- RuneLite still fits on screen while a keyboard is open.
+- Shift, R and buttons you're holding stay bright when the others fade.
+- The zones list in move mode is now an in-game panel too.
+- A controller lets go of held buttons when you leave the game.

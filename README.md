@@ -76,7 +76,8 @@ and a keyboard; your touches arrive as normal mouse clicks and key presses.
 3. Tap **Play**. The first start takes a little longer while RuneLite downloads the game client.
 
 The main screen shows the app and environment versions and checks for updates by itself (or tap
-**Check for updates**). Updates keep your settings and login.
+**Check for updates**). Updates keep your settings and login. What changed in each version is in
+[CHANGELOG.md](CHANGELOG.md), on each release, and in the app after updating.
 
 ## Logging in
 
