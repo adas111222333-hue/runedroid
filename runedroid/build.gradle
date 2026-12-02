@@ -95,7 +95,7 @@ dependencies {
     implementation project(':lorie')
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.preference:preference:1.2.1'
-    implementation 'androidx.recyclerview:recyclerview:1.3.2' // settings cards (ItemDecoration)
+    implementation 'androidx.recyclerview:recyclerview:1.4.0' // settings cards (ItemDecoration)
     implementation 'org.apache.commons:commons-compress:1.26.2'
     implementation 'org.tukaani:xz:1.9'
     // zstd for the Linux environment download (unpacks much faster than xz); Android build with
