@@ -6,4 +6,5 @@
     <item name="rd_key_shape" type="id" />
     <item name="rd_key_name" type="id" />
     <item name="rd_kb_dock" type="id" />
+    <item name="rd_base_alpha" type="id" />
 </resources>

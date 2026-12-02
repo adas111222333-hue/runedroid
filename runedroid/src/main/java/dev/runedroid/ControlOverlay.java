@@ -72,6 +72,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             Overlay o = new Overlay((MainActivity) activity);
             current = o;
             watchDevices(activity);
+            watchBattery(activity);
             o.attach();
             if (editRequested) {
                 editRequested = false;
@@ -90,6 +91,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         // Never leave Shift/Ctrl stuck down in the game while we're not looking.
         if (activity instanceof MainActivity) {
             gameVisible = false;
+            Gamepad g = gamepad;
+            if (g != null) g.release(); // nothing stays held while we're away
             for (int code : latched)
                 ((MainActivity) activity).getLorieView().sendKeyEvent(0, code, false);
             latched.clear();
@@ -124,8 +127,85 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }, null);
     }
 
-    /** A real (not on-screen) mouse or alphabetic keyboard is connected. */
+    /** The controller handler of the overlay on screen. */
+    private static Gamepad gamepad;
+
+    // ------------------------------------------------------------------ battery and heat
+
+    /** Battery level (%), charging, temperature (°C), as last reported. */
+    static volatile int batteryLevel = -1;
+    static volatile boolean charging;
+    static volatile float temperature = Float.NaN;
+    private static boolean watchingBattery;
+    private static long lastHotWarning;
+
+    /** Keeps battery and temperature up to date for quick settings, battery mode and the heat warning. */
+    private static void watchBattery(Activity a) {
+        if (watchingBattery) return;
+        watchingBattery = true;
+        android.content.Context app = a.getApplicationContext();
+        app.registerReceiver(new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(android.content.Context c, android.content.Intent i) {
+                int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+                int scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+                int status = i.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+                int temp = i.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+                batteryLevel = level < 0 || scale <= 0 ? -1 : Math.round(level * 100f / scale);
+                charging = status == android.os.BatteryManager.BATTERY_STATUS_CHARGING
+                        || status == android.os.BatteryManager.BATTERY_STATUS_FULL;
+                temperature = temp == Integer.MIN_VALUE ? Float.NaN : temp / 10f;
+                batteryChanged(c);
+            }
+        }, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+    }
+
+    private static void batteryChanged(android.content.Context c) {
+        if (!GameService.running) return;
+        Settings s = new Settings(c);
+        // Battery mode: on at 20% and below while not charging, off when charging or back at 25%.
+        boolean low = Settings.lowBatteryNow;
+        if (!low && !charging && batteryLevel >= 0 && batteryLevel <= 20) low = true;
+        else if (low && (charging || batteryLevel >= 25)) low = false;
+        if (low != Settings.lowBatteryNow) {
+            Settings.lowBatteryNow = low;
+            final boolean nowLow = low;
+            Overlay o = current;
+            if (s.lowBatteryMode() && o != null && o.root != null) {
+                o.root.post(() -> {
+                    if (!o.a.isInPictureInPictureMode()) o.s.applyRenderScaleFor(o.root.getWidth(), o.root.getHeight());
+                    TouchInputHandler.rdCameraFactor = o.cameraFactor();
+                    Toast.makeText(o.a, nowLow ? R.string.rd_battery_mode_on : R.string.rd_battery_mode_off, Toast.LENGTH_LONG).show();
+                });
+            }
+        }
+        // Getting hot: a heads-up at most every 10 minutes while you're playing.
+        boolean hot = temperature >= 45f;
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+            if (pm != null && pm.getCurrentThermalStatus() >= android.os.PowerManager.THERMAL_STATUS_SEVERE) hot = true;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (hot && gameVisible && now - lastHotWarning > 10 * 60_000L) {
+            lastHotWarning = now;
+            Overlay o = current;
+            if (o != null && o.root != null)
+                o.root.post(() -> Toast.makeText(o.a, o.a.getString(R.string.rd_hot_warning, formatTemp(temperature)), Toast.LENGTH_LONG).show());
+        }
+    }
+
+    /** "38°C", or "100°F" where people use Fahrenheit. */
+    static String formatTemp(float c) {
+        if (Float.isNaN(c)) return "?";
+        String country = java.util.Locale.getDefault().getCountry();
+        if ("US".equals(country) || "LR".equals(country) || "MM".equals(country))
+            return Math.round(c * 9 / 5 + 32) + "\u00B0F";
+        return Math.round(c) + "\u00B0C";
+    }
+
+    /** A real (not on-screen) mouse, alphabetic keyboard or game controller is connected. */
     static boolean peripheralConnected() {
+        if (Gamepad.connected()) return true;
         for (int id : android.view.InputDevice.getDeviceIds()) {
             android.view.InputDevice d = android.view.InputDevice.getDevice(id);
             if (d == null || d.isVirtual()) continue;
@@ -157,6 +237,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         /** The frame shows clearly for a moment after you switch clients, then fades to faint. */
         int frameAlpha = FRAME_REST, lastFocused;
         android.animation.ValueAnimator frameFade;
+        /** Buttons dimmed after a few seconds without being touched. */
+        boolean faded;
+        final Runnable fadeTask = this::fadeOut;
 
         Overlay(MainActivity a) {
             this.a = a;
@@ -191,6 +274,15 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             // The game picture moves / shrinks when a keyboard opens or closes: the frame follows it.
             LorieView.rdOnViewport = () -> { FrameLayout rt = root; if (rt != null) rt.postInvalidate(); };
 
+            TouchInputHandler.rdStylusMouse = s.stylusMouse();
+            gamepad = new Gamepad(a, s, new Gamepad.Actions() {
+                @Override public void quickSettings() { if (quickHost.isOpen()) closeQuick(); else showQuick(); }
+                @Override public void keyboard() { toggleKeyboard(); }
+            });
+            MainActivity.rdGamepad = gamepad;
+            XTiler.onClientLost = n -> { FrameLayout r = root; if (r != null) r.post(() -> showClientLost(n)); };
+            faded = false;
+
             int size = dp(s.buttonSize());
 
             modeBtn = button(modeLabel(), size);
@@ -203,10 +295,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 quickBtn = button("\u2699", size); // ⚙
                 quickBtn.setOnClickListener(v -> { if (!editing) showQuick(); });
                 add(quickBtn, "quick", 0.03f, 0.14f);
-                if (!p.getBoolean("rd_qs_tip", false)) {
-                    p.edit().putBoolean("rd_qs_tip", true).apply();
-                    Toast.makeText(a, R.string.rd_qs_tip, Toast.LENGTH_LONG).show();
-                }
+            }
+            if (!p.getBoolean(Settings.HOWTO_SEEN, false)) {
+                // First game: the controls on one card (also in quick settings → How to play).
+                p.edit().putBoolean(Settings.HOWTO_SEEN, true).putBoolean("rd_qs_tip", true).apply();
+                root.post(this::showHowTo);
             }
 
             if (s.showKeyboardButton()) {
@@ -305,6 +398,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.post(() -> {
                 applyVisibility();
                 placeAll();
+                scheduleFade();
                 // Settings or the running UI scale may have changed while we were away.
                 if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
                 TouchInputHandler.rdCameraFactor = cameraFactor();
@@ -381,6 +475,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     int i = e.getActionIndex();
                     if (hitsControl(e.getX(i), e.getY(i)))
                         performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                }
+                if (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN) {
+                    int i = e.getActionIndex();
+                    if (nearControl(e.getX(i), e.getY(i))) wake(); // faded buttons come back
                 }
                 if (editing) return super.dispatchTouchEvent(e);
 
@@ -523,6 +621,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
 
         void add(View v, String id, float defX, float defY) {
+            v.setTag(R.id.rd_base_alpha, v.getAlpha());
             v.setTag(R.id.rd_overlay_id, id);
             v.setTag(R.id.rd_overlay_default, new float[]{defX, defY});
             root.addView(v);
@@ -605,6 +704,111 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             int displayScale = p.getInt("displayScale", 100);
             boolean scaled = "scaled".equals(p.getString("displayResolutionMode", "native"));
             return (scaled ? 100f / displayScale : 1f) * s.cameraSpeed() / 100f;
+        }
+
+        // ------------------------------------------------------------------ fading when idle
+
+        /** (Re)starts the countdown to dimming the buttons. */
+        void scheduleFade() {
+            if (root == null) return;
+            root.removeCallbacks(fadeTask);
+            if (s.fadeIdle() && !editing) root.postDelayed(fadeTask, 5000);
+        }
+
+        void fadeOut() {
+            if (editing || !s.fadeIdle() || root == null) return;
+            faded = true;
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                Object base = v.getTag(R.id.rd_base_alpha);
+                if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float)
+                    v.animate().alpha((Float) base * 0.3f).setDuration(600).start();
+            }
+        }
+
+        /** A touch on or near a button: all of them back to full, and the countdown starts again. */
+        void wake() {
+            if (root == null) return;
+            if (faded) {
+                faded = false;
+                for (int i = 0; i < root.getChildCount(); i++) {
+                    View v = root.getChildAt(i);
+                    Object base = v.getTag(R.id.rd_base_alpha);
+                    if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float)
+                        v.animate().alpha((Float) base).setDuration(120).start();
+                }
+            }
+            scheduleFade();
+        }
+
+        /** On a button or within a thumb's width of one. */
+        boolean nearControl(float x, float y) {
+            float m = dp(32);
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View v = root.getChildAt(i);
+                if (v.getVisibility() != View.VISIBLE || v.getTag(R.id.rd_overlay_id) == null) continue;
+                if (x >= v.getX() - m && x < v.getX() + v.getWidth() + m && y >= v.getY() - m && y < v.getY() + v.getHeight() + m)
+                    return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ how to play, lost client
+
+        void showHowTo() {
+            if (root == null) return;
+            View old = root.findViewWithTag(HowToPlay.TAG);
+            if (old != null) root.removeView(old);
+            root.addView(HowToPlay.build(a, s, root.getWidth(), root.getHeight(), () -> {
+                View v = root.findViewWithTag(HowToPlay.TAG);
+                if (v != null) root.removeView(v);
+            }));
+        }
+
+        /** Two clients: one closed by itself (not from quick settings): offer to open it again. */
+        void showClientLost(int n) {
+            if (root == null) return;
+            View old = root.findViewWithTag("rd_lost");
+            if (old != null) root.removeView(old);
+            Paths paths = new Paths(a);
+            String name = LauncherActivity.displayName(n == 1 ? paths.credentials() : paths.credentials2());
+            if (name == null || "?".equals(name)) name = a.getString(n == 1 ? R.string.rd_qs_client1 : R.string.rd_qs_client2);
+
+            LinearLayout bar = new LinearLayout(a);
+            bar.setTag("rd_lost");
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            bar.setBackground(OsrsStyle.panel(a));
+            bar.setPadding(dp(14), dp(8), dp(8), dp(8));
+            bar.setClickable(true);
+            TextView t = new TextView(a);
+            t.setText(a.getString(R.string.rd_client_lost, name));
+            OsrsStyle.text(t, OsrsStyle.ORANGE);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView reopen = new TextView(a);
+            reopen.setText(R.string.rd_reopen);
+            reopen.setGravity(Gravity.CENTER);
+            OsrsStyle.text(reopen, OsrsStyle.YELLOW);
+            reopen.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            OsrsStyle.Bevel rb = new OsrsStyle.Bevel(a, false);
+            rb.set(OsrsStyle.ACTIVE, false);
+            reopen.setBackground(rb);
+            reopen.setPadding(dp(16), dp(8), dp(16), dp(8));
+            final String who = name;
+            reopen.setOnClickListener(v -> {
+                String want = XTiler.wanted();
+                String other = String.valueOf(3 - n);
+                XTiler.setWanted(want.contains(other) || (XTiler.running & 1 << (3 - n)) != 0 ? "12" : String.valueOf(n));
+                Toast.makeText(a, a.getString(R.string.rd_qs_client_opening, who), Toast.LENGTH_SHORT).show();
+                root.removeView(bar);
+            });
+            bar.addView(reopen);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(root.getWidth() - dp(24), dp(520)),
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            lp.topMargin = dp(16);
+            root.addView(bar, lp);
+            root.postDelayed(() -> { if (bar.getParent() != null) root.removeView(bar); }, 15000);
         }
 
         /** True if (x, y) in overlay coordinates is on one of our buttons/bars/keyboard. */
@@ -921,12 +1125,15 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 TouchInputHandler.rdCameraFactor = cameraFactor();
             }
             @Override public void applySustained() { ControlOverlay.applySustained(a); }
+            @Override public void howTo() { closeQuick(); showHowTo(); }
         };
 
         // ------------------------------------------------------------------ moving buttons
 
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
+            wake();
+            root.removeCallbacks(fadeTask);
             editing = true; // the built-in keyboard stays open: buttons are placed above it
             applyVisibility(); // hidden buttons (mouse plugged in) come back while moving
             // Top of the screen: "Zones" (mark the inventory / minimap / chat / sidebar) and "Done".

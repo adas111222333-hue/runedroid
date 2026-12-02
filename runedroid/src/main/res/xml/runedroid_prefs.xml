@@ -89,10 +89,79 @@
                 app:title="Reset interface zones"
                 app:iconSpaceReserved="false" />
         </PreferenceCategory>
+        <PreferenceCategory app:key="tab_controls_9" app:title="Controller and pen" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_pad_help"
+                app:title="Game controller"
+                app:summary="Pair a Bluetooth controller (or use a handheld's own). Left stick: cursor. A: left click. B: right click. Right stick or D-pad: camera. L1 / R1: zoom. Press the left stick: middle mouse button. Start: quick settings. Select: keyboard. Each press is one input."
+                app:selectable="false"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_pad_speed"
+                app:title="Controller cursor speed (%)"
+                app:defaultValue="100"
+                app:min="30"
+                android:max="300"
+                app:seekBarIncrement="10"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_pad_x"
+                app:title="X button"
+                app:defaultValue="space"
+                app:entries="@array/rd_pad_button_entries"
+                app:entryValues="@array/rd_pad_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_pad_y"
+                app:title="Y button"
+                app:defaultValue="esc"
+                app:entries="@array/rd_pad_button_entries"
+                app:entryValues="@array/rd_pad_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_pad_l2"
+                app:title="L2 / left trigger"
+                app:defaultValue="shift"
+                app:entries="@array/rd_pad_button_entries"
+                app:entryValues="@array/rd_pad_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_pad_r2"
+                app:title="R2 / right trigger"
+                app:defaultValue="ctrl"
+                app:entries="@array/rd_pad_button_entries"
+                app:entryValues="@array/rd_pad_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_pad_r3"
+                app:title="Press the right stick"
+                app:defaultValue="enter"
+                app:entries="@array/rd_pad_button_entries"
+                app:entryValues="@array/rd_pad_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_stylus_mouse"
+                app:title="Pen as a mouse"
+                app:summary="Hovering the pen moves the cursor, touching clicks, the pen’s button right-clicks."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
     <PreferenceCategory app:key="tab_buttons" app:title="Buttons" app:iconSpaceReserved="false">
         <PreferenceCategory app:key="tab_buttons_0" app:title="Which buttons" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_fade_idle"
+                app:title="Fade buttons when idle"
+                app:summary="After a few seconds without being touched, the on-screen buttons dim. A touch on or near one brings them all back."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
                 app:key="rd_show_quick"
                 app:title="Quick settings button ⚙"
@@ -192,7 +261,7 @@
             <SwitchPreferenceCompat
                 app:key="rd_hide_with_peripherals"
                 app:title="Hide buttons when a mouse or keyboard is plugged in"
-                app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
+                app:summary="The on-screen buttons step aside while a real mouse, keyboard or game controller is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
@@ -303,6 +372,12 @@
                 app:title="Steady performance"
                 app:summary="Asks Android for steady clock speeds instead of short bursts: fewer fps drops from heat in long sessions, but a slightly lower top speed. Some phones ignore it."
                 app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_low_battery"
+                app:title="Battery mode when low"
+                app:summary="At 20% battery and below (not charging), the render resolution drops to 40% to make the battery last. Back to normal when you charge."
+                app:defaultValue="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
                 app:key="rd_fast_start"

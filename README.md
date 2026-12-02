@@ -104,10 +104,13 @@ The saved login stays in the app's private storage. It's never included in backu
 
 ## Controls
 
-- **⚙ Quick settings:** tap ⚙ (or long-press the mode button) while playing: sound on/off (or
-  whose sound with two clients), touch mode, long-press right click, camera style, pinch and
-  rotate, vibration, hide / move / resize the buttons, keyboard, sharpness, steady performance,
-  and the way out to the full settings, main screen or stop. Changes apply right away.
+- **How to play:** the first game start shows the controls on one card; quick settings →
+  How to play shows it again.
+- **⚙ Quick settings:** tap ⚙ (or long-press the mode button) while playing: battery and
+  temperature, sound on/off (or whose sound with two clients) and game volume, button layouts,
+  touch mode, long-press right click, camera style, pinch and rotate, vibration, hide / move /
+  resize / fade the buttons, keyboard, sharpness, battery mode, steady performance, and the way
+  out to the full settings, main screen or stop. Changes apply right away.
 - **🖱 Mouse cursor mode:** drag like a trackpad, tap = left click, long-press = hold (drag items),
   **tap a second finger = right click**.
 - **👆 Tap to click mode:** clicks right where you tap, long-press = right click. Tap the mode
@@ -132,9 +135,20 @@ The saved login stays in the app's private storage. It's never included in backu
   yellow frame shows which one you're on), so you never click by accident. Multi-logging is
   allowed by Jagex as long as the accounts don't work together to exploit the game.
 - **Move buttons:** ⚙ → On-screen buttons: Move them. Portrait and landscape keep their own
-  layouts.
-- **A real mouse or keyboard** works as-is; the on-screen buttons step aside while one is
-  connected.
+  layouts. Buttons dim after a few seconds untouched and come back when you touch near them.
+- **Button layouts:** three saved sets of buttons (which ones, size, positions), e.g. one for
+  skilling and one for bossing; switch in quick settings, hold one to rename it.
+- **Game controller:** left stick = cursor, A = left click, B = right click, right stick or D-pad
+  = camera, L1/R1 = zoom, press the left stick = middle mouse, Start = quick settings, Select =
+  keyboard; X, Y, L2, R2 and R3 are yours to set (Settings → Controls). One press = one input.
+- **Pen / stylus:** hover moves the cursor, touching clicks, the pen's button right-clicks.
+- **A real mouse or keyboard** works as-is; the on-screen buttons step aside while one (or a
+  controller) is connected.
+- **Shortcuts:** long-press the RuneDroid icon for Play (or Play each character / both).
+- **If RuneLite closes by itself**, the main screen offers to reopen it (with two clients, a
+  banner in the game reopens the one that closed).
+- **Battery mode:** at 20% battery and below (not charging) the resolution drops to 40% until
+  you charge; you get a heads-up if the device gets hot.
 
 ## Also
 

@@ -46,6 +46,8 @@ public class GameService extends Service {
     private static final int NOTIFICATION_ID = 4711;
 
     public static volatile boolean running;
+    /** When the last game ended by itself (not with Stop), for "Reopen" on the main screen. */
+    static final String CLOSED_BY_ITSELF = "rd_closed_by_itself";
     /** Stop was pressed and the game is shutting down (running is still true until it's done). */
     public static volatile boolean stopping;
     private static volatile Process server;
@@ -91,6 +93,8 @@ public class GameService extends Service {
             new File(p.logs, "conn.log").delete(); // connection log starts fresh with each game session
             cleanStaleXLocks(p);
             AudioBridge.from = s.soundFrom();
+            AudioBridge.setVolume(1, s.gameVolume(1) / 100f);
+            AudioBridge.setVolume(2, s.gameVolume(2) / 100f);
             //noinspection ResultOfMethodCallIgnored
             new File(p.tmp, "runedroid-audio-2.fifo").delete(); // never a stale pipe nobody reads
             for (String f : new String[]{"rd-clients-want", "rd-clients-running"}) // the last session's
@@ -165,6 +169,10 @@ public class GameService extends Service {
             if (shots != null) shots.stop();
             releaseWakeLock();
             if (log != null) try { log.close(); } catch (IOException ignored) {}
+            // Ended without anyone pressing Stop: RuneLite closed by itself (crash, out of memory…).
+            // The main screen offers to open it again.
+            if (!stopping)
+                new Settings(this).raw().edit().putLong(CLOSED_BY_ITSELF, System.currentTimeMillis()).apply();
             running = false;
             stopping = false;
             // Close the game window if it's still open.

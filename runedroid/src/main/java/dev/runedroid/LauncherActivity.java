@@ -88,6 +88,71 @@ public class LauncherActivity extends AppCompatActivity {
             intent.removeExtra(EXTRA_INSTALL_ENV);
             ui.post(this::confirmInstall);
         }
+        // Home-screen shortcut: "Play <character>" / "Play both" straight from the launcher icon.
+        if (intent != null && ACTION_PLAY.equals(intent.getAction())) {
+            String start = intent.getStringExtra(EXTRA_START);
+            intent.setAction(Intent.ACTION_MAIN);
+            ui.post(() -> {
+                if (start != null && !GameService.running && new Settings(this).dualActive()) {
+                    new Settings(this).setStartClients(start);
+                    shortcutStart = true;
+                }
+                onPlay();
+            });
+        }
+    }
+
+    static final String ACTION_PLAY = "dev.runedroid.PLAY", EXTRA_START = "dev.runedroid.START_CLIENTS";
+    /** Play came from a shortcut that already says who plays: don't ask. */
+    private boolean shortcutStart;
+
+    /** Long-press the app icon: Play (one character), or Play each character / both (two clients). */
+    private void updateShortcuts() {
+        android.content.pm.ShortcutManager sm = getSystemService(android.content.pm.ShortcutManager.class);
+        if (sm == null) return;
+        java.util.List<android.content.pm.ShortcutInfo> list = new java.util.ArrayList<>();
+        android.graphics.drawable.Icon icon = android.graphics.drawable.Icon.createWithResource(this, R.mipmap.rd_launcher);
+        Settings s = new Settings(this);
+        if (s.dualActive()) {
+            String n1 = displayName(paths.credentials()), n2 = displayName(paths.credentials2());
+            list.add(shortcut("play1", getString(R.string.rd_shortcut_play, n1 == null || "?".equals(n1) ? getString(R.string.rd_qs_client1) : n1), "1", icon));
+            list.add(shortcut("play2", getString(R.string.rd_shortcut_play, n2 == null || "?".equals(n2) ? getString(R.string.rd_qs_client2) : n2), "2", icon));
+            list.add(shortcut("play12", getString(R.string.rd_shortcut_both), "12", icon));
+        } else if (paths.credentials().isFile()) {
+            list.add(shortcut("play", getString(R.string.rd_shortcut_play_one), null, icon));
+        }
+        try {
+            sm.setDynamicShortcuts(list);
+        } catch (RuntimeException ignored) {
+            // rate-limited or not allowed by the launcher: no shortcuts this time
+        }
+    }
+
+    private android.content.pm.ShortcutInfo shortcut(String id, String label, String start, android.graphics.drawable.Icon icon) {
+        Intent i = new Intent(this, LauncherActivity.class).setAction(ACTION_PLAY);
+        if (start != null) i.putExtra(EXTRA_START, start);
+        return new android.content.pm.ShortcutInfo.Builder(this, id)
+                .setShortLabel(label.length() > 25 ? label.substring(0, 25) : label)
+                .setLongLabel(label)
+                .setIcon(icon)
+                .setIntent(i)
+                .build();
+    }
+
+    /** The last game ended by itself (within the last 10 minutes): offer to open it again. */
+    private void offerReopen() {
+        android.content.SharedPreferences p = new Settings(this).raw();
+        long at = p.getLong(GameService.CLOSED_BY_ITSELF, 0);
+        if (at == 0 || GameService.running) return;
+        p.edit().remove(GameService.CLOSED_BY_ITSELF).apply();
+        if (System.currentTimeMillis() - at > 10 * 60_000L) return;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rd_closed_title)
+                .setMessage(R.string.rd_closed_text)
+                .setPositiveButton(R.string.rd_reopen, (d, w) -> { shortcutStart = true; onPlay(); })
+                .setNeutralButton(R.string.rd_share_log, (d, w) -> shareLog())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private static long lastUpdateCheck;
@@ -112,6 +177,8 @@ public class LauncherActivity extends AppCompatActivity {
         ui.post(ticker);
         promptIfEnvRequired();
         checkForUpdates(false);
+        updateShortcuts();
+        offerReopen();
     }
 
     /** Asks GitHub whether apk-latest / rootfs-latest are newer than what's installed (max every 10 min). */
@@ -219,7 +286,9 @@ public class LauncherActivity extends AppCompatActivity {
             return;
         }
         Settings s = new Settings(this);
-        if (!GameService.running && s.dualActive()) {
+        boolean askWho = !shortcutStart;
+        shortcutStart = false;
+        if (!GameService.running && s.dualActive() && askWho) {
             // Two characters logged in: play one of them, or both side by side. The other one can
             // be opened or closed later from quick settings.
             String n1 = displayName(paths.credentials()), n2 = displayName(paths.credentials2());

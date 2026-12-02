@@ -92,6 +92,49 @@ public final class Settings {
     }
     public String soundFromLast() { return p.getString(SOUND_FROM + "_last", SOUND_FOLLOW); }
 
+    // ------------------------------------------------------------ controller, stylus, extras
+
+    /** Controller: left-stick cursor speed (%). */
+    public static final String PAD_SPEED = "rd_pad_speed";
+    public int padSpeed() { return p.getInt(PAD_SPEED, 100); }
+    /** Controller: what X, Y, L2, R2 and R3 do ("space", "esc", "shift", "f1", "middle", "keyboard"…). */
+    public String padButton(String which) {
+        String def;
+        switch (which) {
+            case "x": def = "space"; break;
+            case "y": def = "esc"; break;
+            case "l2": def = "shift"; break;
+            case "r2": def = "ctrl"; break;
+            case "r3": def = "enter"; break;
+            default: def = "none";
+        }
+        return p.getString("rd_pad_" + which, def);
+    }
+
+    /** A stylus works as a mouse: hover moves the cursor, touching clicks, the pen button right-clicks. */
+    public static final String STYLUS_MOUSE = "rd_stylus_mouse";
+    public boolean stylusMouse() { return p.getBoolean(STYLUS_MOUSE, true); }
+
+    /** On-screen buttons fade when you haven't touched them for a few seconds. */
+    public static final String FADE_IDLE = "rd_fade_idle";
+    public boolean fadeIdle() { return p.getBoolean(FADE_IDLE, true); }
+
+    /** Game volume per client (%), on top of the device volume. */
+    public int gameVolume(int client) { return p.getInt("rd_volume_" + client, 100); }
+    public void setGameVolume(int client, int percent) {
+        p.edit().putInt("rd_volume_" + client, percent).apply();
+        AudioBridge.setVolume(client, percent / 100f);
+    }
+
+    /** Battery mode: below 20% and not charging, the render resolution drops to save power. */
+    public static final String LOW_BATTERY = "rd_low_battery";
+    public boolean lowBatteryMode() { return p.getBoolean(LOW_BATTERY, true); }
+    /** Battery mode is on right now (kept up to date while the game runs). */
+    public static volatile boolean lowBatteryNow;
+
+    /** A one-time "How to play" card was shown. */
+    public static final String HOWTO_SEEN = "rd_howto_seen";
+
     /** The ⚙ quick settings button on the game screen (long-press 🖱 opens them too). */
     public static final String SHOW_QUICK = "rd_show_quick";
     public boolean showQuickButton() { return p.getBoolean(SHOW_QUICK, true); }
@@ -304,6 +347,7 @@ public final class Settings {
         // Asked for a bigger UI scale than the game could start with: make up the difference here,
         // so the game is as big as fits in every orientation instead of stuck at the lowered scale.
         if (auto && uiScaleValue() > u + 0.01f) preferred = Math.max(preferred, fit);
+        if (lowBatteryNow && lowBatteryMode()) preferred = Math.max(preferred, 250); // battery mode: 40%
         int scale = Math.max(100, Math.min(preferred, fit));
         String mode = scale == 100 ? "native" : "scaled";
         if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))

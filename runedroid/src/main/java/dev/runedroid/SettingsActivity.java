@@ -106,6 +106,11 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("rd_jagex_login", "account login sign in");
             KEYWORDS.put("rd_show_quick", "quick settings gear");
             KEYWORDS.put("rd_pinch_zoom", "zoom camera");
+            for (String k : new String[]{"rd_pad_help", "rd_pad_speed", "rd_pad_x", "rd_pad_y", "rd_pad_l2", "rd_pad_r2", "rd_pad_r3"})
+                KEYWORDS.put(k, "controller gamepad joystick bluetooth handheld xbox playstation");
+            KEYWORDS.put("rd_stylus_mouse", "stylus pen s-pen pencil");
+            KEYWORDS.put("rd_fade_idle", "fade hide transparent dim");
+            KEYWORDS.put("rd_low_battery", "battery power saving low");
         }
 
         @Override

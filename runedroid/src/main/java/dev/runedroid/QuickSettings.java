@@ -43,6 +43,7 @@ final class QuickSettings {
         void applyVisibility();
         void applyDisplay();
         void applySustained();
+        void howTo();
     }
 
     private final Activity a;
@@ -107,6 +108,14 @@ final class QuickSettings {
         bar.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
         panel.addView(bar);
 
+        // Battery and temperature (and battery mode when it's on).
+        TextView status = new TextView(a);
+        status.setText(statusLine());
+        OsrsStyle.text(status, ControlOverlay.temperature >= 43f ? 0xFFFF6A3D : OsrsStyle.DIM);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        status.setPadding(dp(2), 0, 0, dp(2));
+        panel.addView(status);
+
         ScrollView scroll = new ScrollView(a);
         scroll.setTag(SCROLL_TAG); // redrawing the panel keeps its scroll position
         scroll.setVerticalScrollBarEnabled(true);
@@ -116,6 +125,7 @@ final class QuickSettings {
         panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         sound(body);
+        layouts(body);
         if (XTiler.active) twoClients(body);
         controls(body);
         keyboard(body);
@@ -139,6 +149,13 @@ final class QuickSettings {
             return;
         }
         String from = s.soundFrom();
+        if (XTiler.active) {
+            Paths vp = new Paths(a);
+            body.addView(slider(name(vp.credentials(), R.string.rd_qs_client1), s.gameVolume(1), v -> s.setGameVolume(1, v)));
+            body.addView(slider(name(vp.credentials2(), R.string.rd_qs_client2), s.gameVolume(2), v -> s.setGameVolume(2, v)));
+        } else {
+            body.addView(slider(str(R.string.rd_qs_volume), s.gameVolume(1), v -> s.setGameVolume(1, v)));
+        }
         if (XTiler.active) { // two clients: whose sound
             Paths p = new Paths(a);
             t.add(choice(str(R.string.rd_qs_sound_follow_label), str(R.string.rd_qs_sound_follow), from, Settings.SOUND_FOLLOW));
@@ -153,6 +170,92 @@ final class QuickSettings {
             t.add(tile("", str(R.string.rd_qs_off), !on, () -> { s.setSoundFrom(Settings.SOUND_OFF); h.reopen(); }));
             grid(body, t, 2);
         }
+    }
+
+    /** Button layouts: three saved sets of buttons; tap to switch, hold to rename. */
+    private void layouts(LinearLayout body) {
+        header(body, R.string.rd_qs_layouts);
+        android.content.SharedPreferences p = s.raw();
+        int active = ButtonLayouts.active(p);
+        List<View> t = new ArrayList<>();
+        for (int n = 1; n <= ButtonLayouts.SLOTS; n++) {
+            final int slot = n;
+            String nm = ButtonLayouts.name(p, n, a.getString(R.string.rd_qs_layout_n, n));
+            View tile = tile("", nm, n == active, () -> {
+                if (slot == ButtonLayouts.active(p)) return;
+                ButtonLayouts.switchTo(p, slot);
+                h.rebuildButtons();
+            });
+            tile.setOnLongClickListener(v -> { rename(slot, nm); return true; });
+            t.add(tile);
+        }
+        grid(body, t, 3);
+        hint(body, R.string.rd_qs_layouts_hint);
+    }
+
+    private void rename(int slot, String current) {
+        android.widget.EditText e = new android.widget.EditText(a);
+        e.setText(current);
+        e.setSingleLine(true);
+        e.setSelectAllOnFocus(true);
+        new androidx.appcompat.app.AlertDialog.Builder(a)
+                .setTitle(R.string.rd_qs_layout_rename)
+                .setView(e)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    ButtonLayouts.rename(s.raw(), slot, e.getText().toString());
+                    h.reopen();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** A volume slider: name, the game's sunken groove with a green orb, percent. */
+    private View slider(String label, int value, java.util.function.IntConsumer set) {
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(4), dp(4), dp(4), dp(4));
+        TextView name = new TextView(a);
+        name.setText(label);
+        OsrsStyle.text(name, OsrsStyle.ORANGE);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(name, new LinearLayout.LayoutParams(dp(110), ViewGroup.LayoutParams.WRAP_CONTENT));
+        android.widget.SeekBar bar = new android.widget.SeekBar(a);
+        bar.setMax(100);
+        bar.setProgress(value);
+        bar.setProgressDrawable(androidx.core.content.ContextCompat.getDrawable(a, R.drawable.rd_slider_track));
+        bar.setThumb(androidx.core.content.ContextCompat.getDrawable(a, R.drawable.rd_slider_orb));
+        bar.setSplitTrack(false);
+        row.addView(bar, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        TextView pct = new TextView(a);
+        pct.setText(value + "%");
+        OsrsStyle.text(pct, OsrsStyle.YELLOW);
+        pct.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        pct.setGravity(Gravity.END);
+        row.addView(pct, new LinearLayout.LayoutParams(dp(52), ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) {
+                pct.setText(v + "%");
+                if (user) set.accept(v);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) {}
+        });
+        return row;
+    }
+
+    /** "🔋 76% · charging · 38°C · battery mode". */
+    private String statusLine() {
+        StringBuilder b = new StringBuilder("\uD83D\uDD0B ");
+        int level = ControlOverlay.batteryLevel;
+        b.append(level >= 0 ? level + "%" : "?");
+        if (ControlOverlay.charging) b.append("  \u00B7  ").append(str(R.string.rd_qs_charging));
+        if (!Float.isNaN(ControlOverlay.temperature))
+            b.append("  \u00B7  \uD83C\uDF21 ").append(ControlOverlay.formatTemp(ControlOverlay.temperature));
+        if (Settings.lowBatteryNow && s.lowBatteryMode()) b.append("  \u00B7  ").append(str(R.string.rd_qs_battery_mode_active));
+        return b.toString();
     }
 
     private View choice(String label, String value, String current, String mine) {
@@ -265,6 +368,8 @@ final class QuickSettings {
             h.reopen();
         }));
         t.add(tile(str(R.string.rd_qs_buttons), str(R.string.rd_qs_move), false, () -> { h.close(); h.moveButtons(); }));
+        boolean fade = s.fadeIdle();
+        t.add(toggle(R.string.rd_qs_fade, fade, () -> { s.setBool(Settings.FADE_IDLE, !fade); h.rebuildButtons(); }));
 
         int[] sizes = {40, 48, 60, 72};
         int[] sizeNames = {R.string.rd_qs_size_s, R.string.rd_qs_size_m, R.string.rd_qs_size_l, R.string.rd_qs_size_xl};
@@ -318,6 +423,13 @@ final class QuickSettings {
             h.reopen();
         }));
 
+        boolean low = s.lowBatteryMode();
+        t.add(tile(str(R.string.rd_qs_battery_mode), str(low ? (Settings.lowBatteryNow ? R.string.rd_qs_battery_mode_active : R.string.rd_qs_on) : R.string.rd_qs_off), low, () -> {
+            s.setBool(Settings.LOW_BATTERY, !low);
+            h.applyDisplay();
+            h.reopen();
+        }));
+
         android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
         if (pm != null && pm.isSustainedPerformanceModeSupported()) {
             boolean steady = s.sustained();
@@ -332,6 +444,7 @@ final class QuickSettings {
     private void game(LinearLayout body) {
         header(body, R.string.rd_qs_game);
         List<View> t = new ArrayList<>();
+        t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
         t.add(tile("", str(R.string.rd_qs_all_settings), false, () -> {
             h.close();
             a.startActivity(new Intent(a, SettingsActivity.class));

@@ -82,6 +82,9 @@ public class TouchInputHandler {
     /** Finger pixels per mouse-wheel notch when a one-finger drag scrolls (set from the density). */
     public static volatile float rdScrollPxPerNotch = 96f;
 
+    /** RuneDroid: a stylus works as a mouse (hover moves the cursor, touch clicks, pen button right-clicks). */
+    public static volatile boolean rdStylusMouse = false;
+
     /** RuneDroid, two clients side by side: true if a touch here (fractions of the X screen)
      *  should only pick that client. */
     public interface RdTapGate { boolean pickOnly(float x, float y); }
@@ -1324,6 +1327,13 @@ public class TouchInputHandler {
         }
 
         int extractButtons(MotionEvent e) {
+            if (rdStylusMouse) {
+                // RuneDroid: the pen is a mouse. Touching = left button; the pen's button = right
+                // (touching or hovering); its second button = middle.
+                if (hasButton(e, MotionEvent.BUTTON_STYLUS_PRIMARY)) return (1 << 2);
+                if (hasButton(e, MotionEvent.BUTTON_STYLUS_SECONDARY)) return (1 << 1);
+                return e.getPressure() > 0 ? 1 : 0;
+            }
             if (mInjector.stylusButtonContactModifierMode) {
                 if (e.getPressure() > 0) {
                     if (hasButton(e, MotionEvent.BUTTON_STYLUS_SECONDARY))
@@ -1387,7 +1397,7 @@ public class TouchInputHandler {
                     convertOrientation(orientation),
                     buttons = newButtons,
                     e.getToolType(e.getActionIndex()) == MotionEvent.TOOL_TYPE_ERASER,
-                    mInjector.stylusIsMouse);
+                    mInjector.stylusIsMouse || rdStylusMouse);
 
             return true;
         }

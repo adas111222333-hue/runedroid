@@ -1018,6 +1018,27 @@ public class MainActivity extends AppCompatActivity {
     /** RuneDroid: if set, "toggle soft keyboard" (Back button, menus) runs this instead. */
     public static volatile Runnable rdKeyboardToggleOverride = null;
 
+    /** RuneDroid: game controllers (buttons and sticks) are handled before anything else sees them. */
+    public interface RdInputHook {
+        boolean onKey(KeyEvent e);
+        boolean onMotion(MotionEvent e);
+    }
+    public static volatile RdInputHook rdGamepad = null;
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        RdInputHook h = rdGamepad;
+        if (h != null && h.onKey(e)) return true;
+        return super.dispatchKeyEvent(e);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        RdInputHook h = rdGamepad;
+        if (h != null && h.onMotion(e)) return true;
+        return super.dispatchGenericMotionEvent(e);
+    }
+
     /** RuneDroid: raw Android keyboard toggle, bypassing rdKeyboardToggleOverride. */
     public void rdToggleSystemKeyboard() {
         Runnable o = rdKeyboardToggleOverride;

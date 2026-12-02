@@ -54,6 +54,11 @@ final class XTiler {
         java.util.function.Consumer<String> l = log;
         if (l != null) l.accept(line);
     }
+    /** Called (on the tiler's thread) when a client closed without being asked to (crashed). */
+    static volatile java.util.function.IntConsumer onClientLost;
+    /** Clients you closed from quick settings (so their closing isn't reported as a crash). */
+    private static final boolean[] closeAsked = new boolean[3];
+
     /** A touch just picked this client: it gets the keyboard even if the cursor isn't there yet. */
     private static volatile int picked;
     private static volatile long pickedAt;
@@ -71,6 +76,7 @@ final class XTiler {
     static synchronized void start(File socket) {
         stop();
         synchronized (numbers) { numbers.clear(); }
+        closeAsked[1] = closeAsked[2] = false;
         lastRawFocus = -1;
         focusedClient = 0;
         running = starting = 0;
@@ -105,6 +111,7 @@ final class XTiler {
     static void setWanted(String clients) {
         File t = tmp;
         if (t == null) return;
+        for (int n = 1; n <= 2; n++) closeAsked[n] = !clients.contains(String.valueOf(n));
         File f = new File(t, "rd-clients-want"), part = new File(t, "rd-clients-want.part");
         try (java.io.FileOutputStream o = new java.io.FileOutputStream(part)) {
             o.write((clients + "\n").getBytes(StandardCharsets.US_ASCII));
@@ -130,8 +137,15 @@ final class XTiler {
             // not written yet
         }
         boolean changed = run != running || st != starting;
+        int gone = running & ~run;
         running = run;
         starting = st;
+        for (int n = 1; n <= 2; n++) {
+            if ((gone & 1 << n) != 0 && !closeAsked[n]) {
+                java.util.function.IntConsumer c = onClientLost;
+                if (c != null) c.accept(n);
+            }
+        }
         return changed;
     }
 

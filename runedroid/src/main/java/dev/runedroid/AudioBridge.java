@@ -28,6 +28,12 @@ final class AudioBridge {
 
     /** What you hear: "follow" (the client you're using), "1", "2", "both" or "off". */
     static volatile String from = Settings.SOUND_FOLLOW;
+    /** Game volume per client (0..1), quick settings → Sound. */
+    private static final float[] volume = {1f, 1f, 1f};
+
+    static void setVolume(int client, float v) {
+        if (client >= 1 && client <= 2) volume[client] = Math.max(0f, Math.min(1f, v));
+    }
 
     private final File fifo;
     private final int client;
@@ -85,8 +91,8 @@ final class AudioBridge {
                 .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
                 .build();
         track.play();
-        boolean on = audible(client);
-        track.setVolume(on ? 1f : 0f);
+        float level = audible(client) ? volume[client] : 0f;
+        track.setVolume(level);
         byte[] buf = new byte[4096];
         try {
             while (running) {
@@ -97,10 +103,10 @@ final class AudioBridge {
                     while (running && (n = in.read(buf, have, buf.length - have)) > 0) {
                         have += n;
                         int whole = have & ~3;
-                        boolean now = audible(client);
-                        if (now != on) {
-                            on = now;
-                            track.setVolume(on ? 1f : 0f); // still written: keeps the game's pace
+                        float now = audible(client) ? volume[client] : 0f;
+                        if (now != level) {
+                            level = now;
+                            track.setVolume(level); // muted is still written: keeps the game's pace
                         }
                         if (whole > 0) track.write(buf, 0, whole);
                         if (have > whole) System.arraycopy(buf, whole, buf, 0, have - whole);
