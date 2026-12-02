@@ -95,6 +95,12 @@ public class SettingsActivity extends AppCompatActivity {
                 File f = new Paths(requireContext()).credentials();
                 toast(f.delete() ? R.string.rd_credentials_removed : R.string.rd_credentials_none);
             });
+            Preference sustained = findPreference(Settings.SUSTAINED);
+            android.os.PowerManager pm = requireContext().getSystemService(android.os.PowerManager.class);
+            if (sustained != null && (pm == null || !pm.isSustainedPerformanceModeSupported())) {
+                sustained.setEnabled(false);
+                sustained.setSummary(R.string.rd_sustained_unsupported);
+            }
             click("rd_zones_help", () -> {
                 if (!GameService.running) {
                     toast(R.string.rd_move_start_game);

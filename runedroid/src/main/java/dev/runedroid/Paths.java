@@ -20,7 +20,7 @@ public final class Paths {
         files = ctx.getFilesDir();
         rootfs = new File(files, "rootfs");
         rootfsStaging = new File(files, "rootfs-new");
-        download = new File(files, "rootfs-download.tar.xz");
+        download = new File(files, "rootfs-download"); // .tar.zst or .tar.xz
         tmp = new File(rootfs, "tmp");
         prootTmp = new File(files, "proot-tmp");
         logs = new File(files, "logs");

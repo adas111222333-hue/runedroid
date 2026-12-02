@@ -65,7 +65,9 @@ final class UpdateChecker {
                     if (v.find()) r.apkVersion = v.group(1);
                 }
             }
-            JSONObject env = asset(release(repo, "rootfs-latest"), ".tar.xz");
+            JSONObject envRelease = release(repo, "rootfs-latest");
+            JSONObject env = asset(envRelease, ".tar.zst"); // newer releases; older ones only have .tar.xz
+            if (env == null) env = asset(envRelease, ".tar.xz");
             if (env != null && p.rootfsInstalled()) {
                 r.envTime = parseTime(env.getString("updated_at"));
                 r.envNewer = r.envTime > p.installedMarker().lastModified();

@@ -34,6 +34,15 @@ printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' | $SUDO tee "$stage/etc/resolv
 printf '127.0.0.1 localhost\n::1 localhost ip6-localhost ip6-loopback\n' | $SUDO tee "$stage/etc/hosts" >/dev/null
 echo runedroid | $SUDO tee "$stage/etc/hostname" >/dev/null
 
+# Two copies: .tar.zst (unpacks several times faster on the phone; used by current app versions)
+# and .tar.xz (what older app versions download).
+command -v zstd >/dev/null || { $SUDO apt-get update -qq && $SUDO apt-get install -y -qq zstd; }
+tarball=$(mktemp)
+$SUDO tar -C "$stage" --numeric-owner -cf - . > "$tarball"
 echo ">> Compressing to $out"
-$SUDO tar -C "$stage" --numeric-owner -cf - . | xz -T0 -6 > "$out"
-ls -lh "$out"
+xz -T0 -6 < "$tarball" > "$out"
+zst="${out%.tar.xz}.tar.zst"
+echo ">> Compressing to $zst"
+zstd -q -T0 -19 -f "$tarball" -o "$zst"
+rm -f "$tarball"
+ls -lh "$out" "$zst"

@@ -9,6 +9,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
 
+import com.github.luben.zstd.ZstdInputStream;
+
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -40,7 +42,15 @@ public final class RootfsInstaller {
             throw new IOException("No environment download URL set. Put one in Settings → Environment URL.");
         running = true;
         try {
-            download(url, p.download, l);
+            //noinspection ResultOfMethodCallIgnored
+            new File(p.download.getParentFile(), "rootfs-download.tar.xz").delete(); // older versions' name
+            try {
+                download(url, p.download, l);
+            } catch (NotFound e) {
+                // A .tar.zst link before that environment release has one: the .tar.xz is there.
+                if (!url.endsWith(".tar.zst")) throw e;
+                download(url.substring(0, url.length() - 4) + ".xz", p.download, l);
+            }
             l.onProgress("Unpacking…", 0, 1);
             deleteRecursive(p.rootfsStaging);
             extract(p.download, p.rootfsStaging, l);
@@ -89,6 +99,10 @@ public final class RootfsInstaller {
         c.setConnectTimeout(20000);
         c.setReadTimeout(60000);
         int code = c.getResponseCode();
+        if (code == 404) {
+            c.disconnect();
+            throw new NotFound("Download failed: HTTP 404 for " + url);
+        }
         if (code != 200)
             throw new IOException("Download failed: HTTP " + code + " for " + url);
         long total = c.getContentLengthLong();
@@ -111,6 +125,25 @@ public final class RootfsInstaller {
             throw new IOException("Download was cut off (" + done + " of " + total + " bytes)");
     }
 
+    private static final class NotFound extends IOException {
+        NotFound(String message) { super(message); }
+    }
+
+    /** zstd (current environment releases) or xz (older ones), told apart by the first bytes. */
+    private static InputStream decompress(File archive, InputStream in) throws IOException {
+        byte[] magic = new byte[4];
+        int n;
+        try (InputStream peek = new FileInputStream(archive)) {
+            n = peek.read(magic);
+        }
+        if (n == 4 && (magic[0] & 0xFF) == 0x28 && (magic[1] & 0xFF) == 0xB5
+                && (magic[2] & 0xFF) == 0x2F && (magic[3] & 0xFF) == 0xFD)
+            return new ZstdInputStream(in);
+        if (n == 4 && (magic[0] & 0xFF) == 0xFD && magic[1] == '7' && magic[2] == 'z' && magic[3] == 'X')
+            return new XZCompressorInputStream(in);
+        throw new IOException("The environment download isn't a .tar.zst or .tar.xz file");
+    }
+
     private static void extract(File archive, File dest, Listener l) throws IOException {
         mkdirs(dest);
         long total = archive.length();
@@ -119,7 +152,7 @@ public final class RootfsInstaller {
         byte[] buf = new byte[1 << 16];
 
         try (TarArchiveInputStream tar = new TarArchiveInputStream(
-                new XZCompressorInputStream(new BufferedInputStream(counted, 1 << 20)))) {
+                new BufferedInputStream(decompress(archive, new BufferedInputStream(counted, 1 << 20)), 1 << 16))) {
             TarArchiveEntry e;
             while ((e = tar.getNextEntry()) != null) {
                 String name = e.getName();

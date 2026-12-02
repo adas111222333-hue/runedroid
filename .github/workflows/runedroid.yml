@@ -150,4 +150,6 @@ jobs:
           prerelease: true
           make_latest: false
           body: Debian arm64 + OpenJDK 21 + Mesa Turnip/Zink + RuneLite launcher. Built from ${{ github.sha }}
-          files: rootfs-arm64.tar.xz
+          files: |
+            rootfs-arm64.tar.zst
+            rootfs-arm64.tar.xz

@@ -97,6 +97,10 @@ The saved login stays in the app's private storage. It's never included in backu
 4. **Settings → RuneLite UI scale**: bigger, sharp text and panels.
 5. **Settings → Java memory**: 1 GB is enough for plain RuneLite; give 117 HD or lots of plugins
    2–4 GB.
+6. **Settings → GL threading** (experimental): can add fps when the CPU is the limit (117 HD);
+   compare on and off. **Steady performance** trades a little top speed for fewer heat drops.
+7. **Settings → Faster startup** (on by default): one Java process instead of two, plus a class
+   cache, so starts are quicker after the first one.
 
 ## Controls
 

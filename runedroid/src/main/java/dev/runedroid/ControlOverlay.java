@@ -64,6 +64,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     public void onActivityResumed(Activity activity) {
         if (activity instanceof MainActivity) {
             gameVisible = true;
+            applySustained(activity);
             Overlay o = new Overlay((MainActivity) activity);
             current = o;
             watchDevices(activity);
@@ -89,6 +90,13 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 ((MainActivity) activity).getLorieView().sendKeyEvent(0, code, false);
             latched.clear();
         }
+    }
+
+    /** Settings → Steady performance: ask for sustained clocks while the game is on screen. */
+    private static void applySustained(Activity a) {
+        android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
+        if (pm == null || !pm.isSustainedPerformanceModeSupported()) return;
+        a.getWindow().setSustainedPerformanceMode(new Settings(a).sustained());
     }
 
     /** The overlay on screen now (for the plugged-in mouse/keyboard watcher). */

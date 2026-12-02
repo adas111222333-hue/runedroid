@@ -36,6 +36,9 @@ if [ $use_gpu = 1 ]; then
   export TU_DEBUG=${TU_DEBUG:-noconform}   # expose everything the Adreno can do
   export MESA_NO_ERROR=1
   export vblank_mode=0                     # RuneLite's own FPS target does the limiting
+  if [ "${RD_GLTHREAD:-0}" = 1 ]; then
+    export mesa_glthread=true              # Settings → GL threading: GL calls on their own thread
+  fi
   if [ "${RD_PRESENT:-compat}" = compat ]; then
     export MESA_VK_WSI_DEBUG=sw            # copy frames via X11 instead of DRI3 buffers
   fi
@@ -232,11 +235,40 @@ export JAVA_TOOL_OPTIONS="-Xmx${RD_HEAP:-1024m} -Dsun.java2d.uiScale=${RD_UI_SCA
 
 [ -f /root/.runelite/credentials.properties ] && echo "== Using saved Jagex Account login"
 
+# ---------------------------------------------------------------- faster startup
+# Settings → Faster startup (on by default):
+#  - The launcher runs the game in its own Java process (--launch-mode=REFLECT, an official
+#    launcher option) instead of starting a second one. In that mode it can't hand the game the
+#    Java options it normally would, so they're given here (same as in the log's "vmargs" line).
+#  - Java keeps a class cache (CDS archive) of what RuneLite loads and maps it in next time
+#    instead of loading those classes again. It rebuilds itself when RuneLite updates.
+launch=()
+if [ "${RD_FAST_START:-1}" = 1 ]; then
+  jhome=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")
+  # The class cache builds on Java's own base archive; make it once if this Java has none.
+  if [ ! -f "$jhome/lib/server/classes.jsa" ]; then
+    echo "== Preparing Java's class cache (only once)"
+    java -Xshare:dump >/dev/null 2>&1 || true
+  fi
+  mkdir -p /root/.cache/runedroid
+  launch=(-Xss2m -XX:CompileThreshold=1500
+          --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED
+          -XX:ErrorFile=/root/.runelite/logs/jvm_crash_pid_%p.log)
+  if [ -f "$jhome/lib/server/classes.jsa" ]; then
+    launch+=(-XX:SharedArchiveFile=/root/.cache/runedroid/runelite.jsa -XX:+AutoCreateSharedArchive)
+  fi
+  echo "== Faster startup: one Java process$([ -f "$jhome/lib/server/classes.jsa" ] && echo ", class cache")"
+fi
+
 echo "== Launching RuneLite"
-java -jar /opt/runelite/RuneLite.jar
+if [ "${RD_FAST_START:-1}" = 1 ]; then
+  java "${launch[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT
+else
+  java -jar /opt/runelite/RuneLite.jar
+fi
 code=$?
 
-# The launcher starts the actual game as a separate Java process and then exits.
+# Without faster startup the launcher starts the game as a separate Java process and exits.
 # We're the process the X server watches, so stay alive until the game itself closes.
 sleep 2
 if pgrep -f net.runelite.client.RuneLite >/dev/null; then

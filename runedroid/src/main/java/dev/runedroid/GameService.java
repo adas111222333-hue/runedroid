@@ -126,7 +126,8 @@ public class GameService extends Service {
             write(log, "== renderer=" + s.renderer() + " present=" + s.present() + " heap=" + s.heap()
                     + " uiScale=" + s.uiScale() + (ui < s.uiScaleValue() - 0.01f
                         ? " (Java at " + Settings.formatScale(ui) + " so RuneLite fits every orientation; render resolution makes up the rest)" : "")
-                    + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap") + "\n");
+                    + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
+                    + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained() + "\n");
 
             Process proc = pb.start();
             server = proc;
@@ -207,6 +208,8 @@ public class GameService extends Service {
         c.add("RD_PRESENT=" + s.present());
         c.add("RD_UI_SCALE=" + Settings.formatScale(uiScale));
         c.add("RD_HEAP=" + s.heap());
+        c.add("RD_FAST_START=" + (s.fastStart() ? "1" : "0"));
+        c.add("RD_GLTHREAD=" + (s.glThread() ? "1" : "0"));
         c.add("RD_EXTRA_JVM=" + s.extraJvm());
         c.add("RD_DEBUG=" + (s.debugLog() ? "1" : "0"));
         c.add("RD_SOUND=" + (s.sound() ? "1" : "0"));

@@ -250,6 +250,18 @@
             app:entryValues="@array/rd_renderer_values"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_glthread"
+            app:title="GL threading (experimental)"
+            app:summary="Runs the graphics driver’s work on its own CPU thread. Can give more fps when the CPU is what holds it back (117 HD, busy areas); doesn’t help every setup, so compare with it on and off. Applies when the game starts."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_sustained"
+            app:title="Steady performance"
+            app:summary="Asks Android for steady clock speeds instead of short bursts: fewer fps drops from heat in long sessions, but a slightly lower top speed. Some phones ignore it."
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
         <ListPreference
             app:key="rd_present"
             app:title="Frame presentation"
@@ -309,6 +321,12 @@
             app:key="rd_background"
             app:title="Keep running with the screen off"
             app:summary="For AFK skilling. Uses more battery while the screen is off."
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="rd_fast_start"
+            app:title="Faster startup"
+            app:summary="Runs the game in the RuneLite launcher’s own Java process (one start instead of two) and keeps a class cache, so the next starts are quicker. The first start after a RuneLite update builds the cache again. Turn off if RuneLite misbehaves after an update."
             app:defaultValue="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat

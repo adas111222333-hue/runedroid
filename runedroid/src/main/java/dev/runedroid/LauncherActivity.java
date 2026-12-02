@@ -335,7 +335,6 @@ public class LauncherActivity extends AppCompatActivity {
         startActivity(Intent.createChooser(send, getString(R.string.rd_share_log)));
     }
 
-    /** The settings that matter when reading a log (nothing personal). */
     /**
      * Safety net for shared logs: blanks anything that looks like a login secret (Jagex session,
      * tokens, login codes), in case some program ever prints one. Nothing is known to.
@@ -379,10 +378,12 @@ public class LauncherActivity extends AppCompatActivity {
         return text.replaceAll(re.toString(), "[you]");
     }
 
+    /** The settings that matter when reading a log (nothing personal). */
     private String settingsSummary() {
         Settings s = new Settings(this);
         android.content.SharedPreferences p = s.raw();
         return "controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
+                + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained()
                 + " instantTap=" + s.instantTap() + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
                 + " twoFingerCamera=" + s.twoFingerRotate() + " pinchZoom=" + s.pinchZoom() + "\n"
                 + "keyboard=" + p.getString(Settings.KEYBOARD_MODE, "system") + " keepOpen=" + s.keyboardLocked()

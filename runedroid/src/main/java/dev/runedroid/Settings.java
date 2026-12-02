@@ -100,6 +100,12 @@ public final class Settings {
     public static final String KB_SIDE = "rd_kb_side";
     public static final String KB_FLOAT_OPACITY = "rd_kb_float_opacity";
     public static final String[] KB_STYLES = {"full", "split", "one", "float"};
+    public static final String FAST_START = "rd_fast_start";
+    public static final String GL_THREAD = "rd_glthread";
+    public static final String SUSTAINED = "rd_sustained";
+    public boolean fastStart() { return p.getBoolean(FAST_START, true); }
+    public boolean glThread() { return p.getBoolean(GL_THREAD, false); }
+    public boolean sustained() { return p.getBoolean(SUSTAINED, false); }
     public static final String STICK_DEAD_ZONE = "rd_stick_dead_zone";
     /** Joystick centre square (does nothing), as % of the radius. */
     public int stickDeadZone() { return p.getInt(STICK_DEAD_ZONE, 35); }
