@@ -1073,9 +1073,7 @@ public class MainActivity extends AppCompatActivity {
                 pos == PAGER_POSITION_TOP ? ekbarContentInset : 0,
                 pos == PAGER_POSITION_RIGHT ? ekbarContentInset : 0,
                 imeContentInset + (pos == PAGER_POSITION_BOTTOM ? ekbarContentInset : 0) + rdExtraBottomInset);
-        // RuneDroid: the space it reserves above the keyboard itself (rdExtraBottomInset) isn't
-        // covered by anything; counting it as covered too pushed the picture up and left a black gap.
-        getLorieView().setObscuredBottom(Math.max(0, imeHeight - imeContentInset - rdExtraBottomInset));
+        getLorieView().setObscuredBottom(Math.max(0, imeHeight - imeContentInset));
 
         ViewPager pager = getTerminalToolbarViewPager();
         ViewGroup.MarginLayoutParams pagerParams = (ViewGroup.MarginLayoutParams) pager.getLayoutParams();

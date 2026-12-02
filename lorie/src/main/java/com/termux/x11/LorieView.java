@@ -640,7 +640,11 @@ public class LorieView extends FrameLayout implements InputStub {
 
         // The picture keeps its size when the soft keyboard covers the bottom, it is just centered
         // in what is left visible, and only what still does not fit there is left to be scrolled.
-        int visibleH = Math.max(0, availableH - obscuredBottom);
+        // RuneDroid: the room it reserves for the keyboard (part of the insets) is not covered by
+        // the keyboard any more; counting it twice pushed the picture up and left a black band.
+        // (A floating window ignores the insets, so there the keyboard still covers the picture.)
+        int covered = Math.max(0, obscuredBottom - (dimensionsFrozen ? 0 : MainActivity.rdExtraBottomInset));
+        int visibleH = Math.max(0, availableH - covered);
         int left = availableLeft + (availableW - drawW) / 2;
         int top = availableTop + Math.max(0, (visibleH - drawH) / 2);
 
