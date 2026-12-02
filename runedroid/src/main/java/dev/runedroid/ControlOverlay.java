@@ -67,6 +67,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     public void onActivityResumed(Activity activity) {
         if (activity instanceof MainActivity) {
             gameVisible = true;
+            fahrenheit = new Settings(activity).fahrenheit();
             applySustained(activity);
             AudioBridge.from = new Settings(activity).soundFrom(); // may have changed in the full settings
             Overlay o = new Overlay((MainActivity) activity);
@@ -194,13 +195,50 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /** "38°C", or "100°F" where people use Fahrenheit. */
+    /** Temperatures in Fahrenheit (Settings → Temperature in; Auto follows the device's region). */
+    static volatile boolean fahrenheit;
+
+    /** "38°C" or "100°F". */
     static String formatTemp(float c) {
         if (Float.isNaN(c)) return "?";
-        String country = java.util.Locale.getDefault().getCountry();
-        if ("US".equals(country) || "LR".equals(country) || "MM".equals(country))
-            return Math.round(c * 9 / 5 + 32) + "\u00B0F";
+        if (fahrenheit) return Math.round(c * 9 / 5 + 32) + "\u00B0F";
         return Math.round(c) + "\u00B0C";
+    }
+
+    /**
+     * The device's own temperature, where Android lets apps read it: the skin / case sensor if
+     * there is one, otherwise the hottest CPU sensor. {label, °C}, or null if none is readable.
+     */
+    static Object[] deviceTemperature() {
+        java.io.File[] zones = new java.io.File("/sys/class/thermal").listFiles();
+        if (zones == null) return null;
+        float skin = Float.NaN, cpu = Float.NaN;
+        for (java.io.File z : zones) {
+            if (!z.getName().startsWith("thermal_zone")) continue;
+            String type = readLine(new java.io.File(z, "type"));
+            String raw = readLine(new java.io.File(z, "temp"));
+            if (type == null || raw == null) continue;
+            float t;
+            try { t = Float.parseFloat(raw.trim()); } catch (NumberFormatException e) { continue; }
+            if (Math.abs(t) > 1000) t /= 1000f; // most report millidegrees
+            if (t <= 0 || t > 150) continue;
+            type = type.toLowerCase(java.util.Locale.ROOT);
+            if (type.contains("skin") || type.contains("shell") || type.contains("case") || type.contains("quiet-therm"))
+                skin = Float.isNaN(skin) ? t : Math.max(skin, t);
+            else if (type.contains("cpu") || type.contains("tsens") || type.contains("soc"))
+                cpu = Float.isNaN(cpu) ? t : Math.max(cpu, t);
+        }
+        if (!Float.isNaN(skin)) return new Object[]{"device", skin};
+        if (!Float.isNaN(cpu)) return new Object[]{"cpu", cpu};
+        return null;
+    }
+
+    private static String readLine(java.io.File f) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(f))) {
+            return r.readLine();
+        } catch (Exception e) {
+            return null; // not allowed or not there
+        }
     }
 
     /** A real (not on-screen) mouse, alphabetic keyboard or game controller is connected. */

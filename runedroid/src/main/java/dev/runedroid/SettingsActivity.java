@@ -111,6 +111,7 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("rd_stylus_mouse", "stylus pen s-pen pencil");
             KEYWORDS.put("rd_fade_idle", "fade hide transparent dim");
             KEYWORDS.put("rd_low_battery", "battery power saving low");
+            KEYWORDS.put("rd_temp_unit", "temperature celsius fahrenheit heat");
         }
 
         @Override

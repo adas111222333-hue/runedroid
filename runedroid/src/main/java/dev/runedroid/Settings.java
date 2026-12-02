@@ -132,6 +132,16 @@ public final class Settings {
     /** Battery mode is on right now (kept up to date while the game runs). */
     public static volatile boolean lowBatteryNow;
 
+    /** Temperatures in: "auto" (the device's region), "c" or "f". */
+    public static final String TEMP_UNIT = "rd_temp_unit";
+    public boolean fahrenheit() {
+        String u = p.getString(TEMP_UNIT, "auto");
+        if ("c".equals(u)) return false;
+        if ("f".equals(u)) return true;
+        String country = java.util.Locale.getDefault().getCountry();
+        return "US".equals(country) || "LR".equals(country) || "MM".equals(country);
+    }
+
     /** A one-time "How to play" card was shown. */
     public static final String HOWTO_SEEN = "rd_howto_seen";
 

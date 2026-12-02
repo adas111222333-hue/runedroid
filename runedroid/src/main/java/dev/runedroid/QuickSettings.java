@@ -109,11 +109,20 @@ final class QuickSettings {
         panel.addView(bar);
 
         // Battery and temperature (and battery mode when it's on).
+        // Tap it to switch between °C and °F.
+        Object[] dev = ControlOverlay.deviceTemperature();
+        float devC = dev == null ? Float.NaN : (Float) dev[1];
         TextView status = new TextView(a);
-        status.setText(statusLine());
-        OsrsStyle.text(status, ControlOverlay.temperature >= 43f ? 0xFFFF6A3D : OsrsStyle.DIM);
+        status.setText(statusLine(dev));
+        boolean warm = ControlOverlay.temperature >= 43f || devC >= 48f;
+        OsrsStyle.text(status, warm ? 0xFFFF6A3D : OsrsStyle.DIM);
         status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         status.setPadding(dp(2), 0, 0, dp(2));
+        status.setOnClickListener(v -> {
+            ControlOverlay.fahrenheit = !ControlOverlay.fahrenheit;
+            s.setString(Settings.TEMP_UNIT, ControlOverlay.fahrenheit ? "f" : "c");
+            h.reopen();
+        });
         panel.addView(status);
 
         ScrollView scroll = new ScrollView(a);
@@ -246,14 +255,25 @@ final class QuickSettings {
         return row;
     }
 
-    /** "🔋 76% · charging · 38°C · battery mode". */
-    private String statusLine() {
+    /** "🔋 76% · charging · battery 34°C · device 41°C · battery mode". */
+    private String statusLine(Object[] dev) {
         StringBuilder b = new StringBuilder("\uD83D\uDD0B ");
         int level = ControlOverlay.batteryLevel;
         b.append(level >= 0 ? level + "%" : "?");
         if (ControlOverlay.charging) b.append("  \u00B7  ").append(str(R.string.rd_qs_charging));
         if (!Float.isNaN(ControlOverlay.temperature))
-            b.append("  \u00B7  \uD83C\uDF21 ").append(ControlOverlay.formatTemp(ControlOverlay.temperature));
+            b.append("  \u00B7  ").append(a.getString(R.string.rd_qs_temp_battery, ControlOverlay.formatTemp(ControlOverlay.temperature)));
+        if (dev != null)
+            b.append("  \u00B7  ").append(a.getString("cpu".equals(dev[0]) ? R.string.rd_qs_temp_cpu : R.string.rd_qs_temp_device,
+                    ControlOverlay.formatTemp((Float) dev[1])));
+        else if (android.os.Build.VERSION.SDK_INT >= 29) {
+            // No readable sensor: Android's own heat level instead.
+            android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
+            int t = pm == null ? 0 : pm.getCurrentThermalStatus();
+            int[] names = {R.string.rd_qs_heat_0, R.string.rd_qs_heat_1, R.string.rd_qs_heat_2, R.string.rd_qs_heat_3,
+                    R.string.rd_qs_heat_4, R.string.rd_qs_heat_4, R.string.rd_qs_heat_4};
+            b.append("  \u00B7  ").append(a.getString(R.string.rd_qs_heat, str(names[Math.max(0, Math.min(6, t))])));
+        }
         if (Settings.lowBatteryNow && s.lowBatteryMode()) b.append("  \u00B7  ").append(str(R.string.rd_qs_battery_mode_active));
         return b.toString();
     }

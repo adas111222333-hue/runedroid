@@ -163,6 +163,17 @@
         <item>f12</item>
     </string-array>
 
+    <string-array name="rd_temp_unit_entries">
+        <item>Automatic (your region)</item>
+        <item>Celsius (°C)</item>
+        <item>Fahrenheit (°F)</item>
+    </string-array>
+    <string-array name="rd_temp_unit_values">
+        <item>auto</item>
+        <item>c</item>
+        <item>f</item>
+    </string-array>
+
     <string-array name="rd_sound_from_entries">
         <item>The client you\'re using (with two clients)</item>
         <item>Client 1</item>

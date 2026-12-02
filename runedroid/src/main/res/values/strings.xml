@@ -126,6 +126,15 @@
     <string name="rd_qs_howto">How to play</string>
     <string name="rd_qs_volume">Game volume</string>
     <string name="rd_qs_charging">charging</string>
+    <string name="rd_qs_temp_battery">battery %1$s</string>
+    <string name="rd_qs_temp_device">device %1$s</string>
+    <string name="rd_qs_temp_cpu">CPU %1$s</string>
+    <string name="rd_qs_heat">heat: %1$s</string>
+    <string name="rd_qs_heat_0">normal</string>
+    <string name="rd_qs_heat_1">warm</string>
+    <string name="rd_qs_heat_2">getting hot</string>
+    <string name="rd_qs_heat_3">hot</string>
+    <string name="rd_qs_heat_4">very hot</string>
     <string name="rd_qs_battery_mode">Battery mode when low</string>
     <string name="rd_qs_battery_mode_active">battery mode</string>
     <string name="rd_qs_fade">Fade when idle</string>

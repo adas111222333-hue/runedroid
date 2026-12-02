@@ -379,6 +379,14 @@
                 app:summary="At 20% battery and below (not charging), the render resolution drops to 40% to make the battery last. Back to normal when you charge."
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_temp_unit"
+                app:title="Temperature in"
+                app:defaultValue="auto"
+                app:entries="@array/rd_temp_unit_entries"
+                app:entryValues="@array/rd_temp_unit_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
                 app:key="rd_fast_start"
                 app:title="Faster startup"
