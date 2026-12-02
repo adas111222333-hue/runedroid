@@ -93,7 +93,7 @@ preBuild.dependsOn copyStartScript
 
 dependencies {
     implementation project(':lorie')
-    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'androidx.recyclerview:recyclerview:1.3.2' // settings cards (ItemDecoration)
     implementation 'org.apache.commons:commons-compress:1.26.2'
