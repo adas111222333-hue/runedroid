@@ -16,9 +16,13 @@ it you accept these risks:
   targets an older Android version (the Linux environment needs that); that warning is expected.
 - **It's experimental.** It can break after Android, RuneLite or game updates, and you could lose
   settings. Use **Settings → Back up settings** now and then.
-- **Your device.** Playing at 60 fps heats the phone up and uses a lot of battery.
+- **Your device.** High frame rates heat the phone up and use a lot of battery.
 - **No official support.** Don't report RuneDroid problems to Jagex or RuneLite; open an issue
   here instead.
+
+**I can't see any of your information.** RuneDroid has no servers, accounts, analytics or crash
+reporting. Your password only goes into Jagex's own page in your browser, and your login stays on
+your device. Nothing is sent to me or anyone else.
 
 Every input is one physical action from you: one tap = one click, one key press = one key. There
 are no macros, auto-repeat, timers or screen reading, and there won't be.
@@ -29,8 +33,8 @@ developers. Please don't call this "RuneLite for Android".
 ## What it is
 
 Play Old School RuneScape with the official, unmodified **RuneLite** on Android, with real GPU
-rendering (60+ fps on Snapdragon phones and tablets), a touch-friendly overlay, a built-in game
-keyboard and portrait mode.
+rendering (the GPU plugin and 117 HD, with high frame rates on Snapdragon phones and tablets), a
+touch-friendly overlay, a built-in game keyboard and portrait mode.
 
 ## How it works
 
@@ -53,8 +57,10 @@ and a keyboard; your touches arrive as normal mouse clicks and key presses.
 ## Requirements
 
 - Android 8 or newer, 64-bit ARM (arm64).
-- **GPU rendering needs a Snapdragon (Adreno) GPU.** Other phones (Exynos, Tensor, MediaTek) fall
-  back to CPU rendering, which works but is slow.
+- **Best on Snapdragon (Adreno GPU).** That's all it has been tested on. Other phones (Exynos,
+  Tensor, MediaTek) currently fall back to CPU rendering, which works but is slow. Their GPUs could
+  work too, but that needs testers with those phones: if you have one, please open an issue with
+  your log (Share log).
 - About 1.5 GB free space; 6 GB+ RAM recommended for 117 HD.
 
 ## Install
@@ -80,10 +86,10 @@ The main screen shows the app and environment versions and checks for updates by
 
 The saved login stays in the app's private storage. It's never included in backups or shared logs.
 
-## Getting 60+ fps
+## Getting high fps
 
 1. In RuneLite, turn on the **GPU** plugin (or **117 HD**), enable **Unlock FPS** and set the
-   **FPS target** to 60 or 120.
+   **FPS target** (your screen's refresh rate, or higher). Your phone's performance mode helps too.
 2. The log on the main screen should show `zink Vulkan … Adreno … (MESA_TURNIP)`. If it says
    `llvmpipe`, it fell back to the CPU; the lines above say why.
 3. **Settings → Render resolution**: lower is faster and makes everything bigger. Portrait and
@@ -128,7 +134,8 @@ The saved login stays in the app's private storage. It's never included in backu
 
 ## Privacy
 
-RuneDroid has no accounts, ads, analytics or crash reporting, and sends nothing anywhere. It only
+RuneDroid has no accounts, ads, analytics or crash reporting, and sends nothing anywhere: the
+developer never sees your password, login, characters or anything else. It only
 connects to GitHub (updates and the environment download), Jagex (login) and whatever RuneLite
 itself connects to. The log stays on the phone until you tap **Share log**; shared logs have login
 secrets and your character name blanked out.
@@ -139,7 +146,7 @@ secrets and your character name blanked out.
 |---|---|
 | Black screen, log stops after "Launching RuneLite" | Wait: the first start downloads the client. Still nothing: Settings → Legacy drawing |
 | Black screen with the GPU on | Settings → Frame presentation → Compatible |
-| `/dev/kgsl-3d0 not found` | Not a Snapdragon device, so only CPU rendering works |
+| `/dev/kgsl-3d0 not found` | Not a Snapdragon device, so only CPU rendering works for now (testers wanted) |
 | Game says "Failed to login" | Log in again (main screen → Jagex Account) |
 | Crashes / out of memory | Settings → Java memory 2 GB or more |
 | Something broke in the environment | Settings → Reinstall environment |
