@@ -19,6 +19,8 @@ it you accept these risks:
 - **Your device.** High frame rates heat the phone up and use a lot of battery.
 - **No official support.** Don't report RuneDroid problems to Jagex or RuneLite; open an issue
   here instead.
+- **You're responsible for your own account.** I'm not responsible for any bans, lost accounts or
+  anything else that happens to yours.
 
 **I can't see any of your information.** RuneDroid has no servers, accounts, analytics or crash
 reporting. Your password only goes into Jagex's own page in your browser, and your login stays on
