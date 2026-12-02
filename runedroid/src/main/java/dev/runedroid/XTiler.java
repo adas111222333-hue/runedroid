@@ -215,6 +215,8 @@ final class XTiler {
         /** The screen size this tick, and the last size asked of each window. */
         private int screenW, screenH;
         private final java.util.Map<Integer, int[]> askedSize = new java.util.HashMap<>();
+        /** How many ticks in a row a window has come back bigger than asked. */
+        private final java.util.Map<Integer, Integer> regrown = new java.util.HashMap<>();
         /** The last window asked to take the keyboard, and when (so it isn't asked every tick). */
         private int asked;
         private long askedAt;
@@ -373,17 +375,22 @@ final class XTiler {
 
         /** Moves/resizes a window if it isn't there yet; stack: 0 = on top, 1 = to the bottom, -1 = leave. */
         /**
-         * Puts a window at (x, y) with that size. RuneLite has a minimum size: if it was already
-         * asked for this size and grew back, it keeps its own size and is only moved so it stays on
-         * screen (asking again every tick made it jump). Returns {x, y, width, height} where it is.
+         * Puts a window at (x, y) with that size. A game window that grows by itself (opening
+         * RuneLite's side panel) is put back to its size, and RuneLite fits the panel inside. One
+         * that keeps growing back (RuneLite's minimum size is bigger than its share) is left at its
+         * own size after a few tries and only moved so it stays on screen; asking again every tick
+         * made it jump. Returns {x, y, width, height} where it is.
          */
         private int[] place(int w, int x, int y, int width, int height, int stack) throws IOException {
             int[] g = geometry(w);
             if (g == null) return null;
             int[] want = {x, y, width, height};
             int[] before = askedSize.put(w, want);
-            boolean refused = before != null && java.util.Arrays.equals(before, want)
+            boolean bigger = before != null && java.util.Arrays.equals(before, want)
                     && (g[2] > width || g[3] > height);
+            int times = bigger ? regrown.merge(w, 1, Integer::sum) : 0;
+            if (!bigger) regrown.remove(w);
+            boolean refused = times > 3;
             if (refused) {
                 tooSmall = true;
                 width = Math.max(width, g[2]);
