@@ -97,7 +97,7 @@ dependencies {
     implementation 'androidx.preference:preference:1.2.1'
     implementation 'androidx.recyclerview:recyclerview:1.3.2' // settings cards (ItemDecoration)
     implementation 'org.apache.commons:commons-compress:1.26.2'
-    implementation 'org.tukaani:xz:1.9'
+    implementation 'org.tukaani:xz:1.12'
     // zstd for the Linux environment download (unpacks much faster than xz); Android build with
     // the native library, only the arm64 part ends up in the APK.
     implementation 'com.github.luben:zstd-jni:1.5.6-7@aar'
