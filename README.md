@@ -1,14 +1,36 @@
 # RuneDroid
 
-Play Old School RuneScape with **RuneLite** on Android, with real GPU rendering (60+ fps on
-Snapdragon phones and tablets), a touch-friendly overlay, a built-in game keyboard and portrait
-mode.
+## ⚠️ Use at your own risk
 
-> **Unofficial.** RuneDroid isn't made, endorsed or supported by Jagex or RuneLite. It runs the
-> official, unmodified RuneLite inside a small Linux environment on your phone. Using any
-> third-party client is at your own risk. Please don't call this "RuneLite for Android".
-> RuneScape and Old School RuneScape are trademarks of Jagex Ltd; RuneLite is a trademark of its
-> developers.
+RuneDroid is **unofficial**. It isn't made, endorsed or supported by Jagex or RuneLite. By using
+it you accept these risks:
+
+- **Your account.** Jagex only approves certain clients, and running RuneLite this way isn't one
+  of them. Jagex could flag or ban an account for using it. Touch input may also look different
+  from a normal mouse. Nobody outside Jagex knows exactly what they check, so there's no
+  guarantee. Consider trying it on an account you can afford to lose first.
+- **Installing an APK from outside the Play Store.** Only install it from this repo's releases.
+  Each release lists its signing fingerprint
+  (`70c0fccf30cfec2db600857cec4b4cf1c8b483bfbbfdfad51754a991cb46da9a`); an APK from anywhere else
+  could be a fake that steals your login. Google Play Protect warns about this app because it
+  targets an older Android version (the Linux environment needs that); that warning is expected.
+- **It's experimental.** It can break after Android, RuneLite or game updates, and you could lose
+  settings. Use **Settings → Back up settings** now and then.
+- **Your device.** Playing at 60 fps heats the phone up and uses a lot of battery.
+- **No official support.** Don't report RuneDroid problems to Jagex or RuneLite; open an issue
+  here instead.
+
+Every input is one physical action from you: one tap = one click, one key press = one key. There
+are no macros, auto-repeat, timers or screen reading, and there won't be.
+
+RuneScape and Old School RuneScape are trademarks of Jagex Ltd; RuneLite is a trademark of its
+developers. Please don't call this "RuneLite for Android".
+
+## What it is
+
+Play Old School RuneScape with the official, unmodified **RuneLite** on Android, with real GPU
+rendering (60+ fps on Snapdragon phones and tablets), a touch-friendly overlay, a built-in game
+keyboard and portrait mode.
 
 ## How it works
 
@@ -27,12 +49,6 @@ RuneDroid app
 There's no emulation: Android already runs a Linux kernel, and everything (Java, RuneLite, the
 graphics driver) is native ARM64 code. RuneLite sees an ordinary Linux PC with a screen, a mouse
 and a keyboard; your touches arrive as normal mouse clicks and key presses.
-
-## Fair play
-
-Every input is one physical action from you: one tap = one click, one key press = one key. There
-are no macros, auto-repeat, timers, or anything that reads the screen to act on its own, and there
-won't be. That's the line Jagex's rules draw.
 
 ## Requirements
 
