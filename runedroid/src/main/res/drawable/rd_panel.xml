@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="18dp" />
-    <gradient android:angle="270" android:startColor="#EE2A2119" android:endColor="#EE1F1813" />
-</shape>
+<!-- Game interface panel: thin dark outline, one-line bevel, stone texture. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/rd_edge" /></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape><solid android:color="#5F5545" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="1dp" android:bottom="1dp">
+        <shape><solid android:color="#231D17" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <bitmap android:src="@drawable/rd_stone_panel" android:tileMode="repeat" android:filter="false" /></item>
+</layer-list>

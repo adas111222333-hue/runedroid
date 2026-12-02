@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Log box: smooth parchment, rounded, no edge. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="14dp" />
-    <gradient android:angle="270" android:startColor="#E8DAB4" android:endColor="#D2C095" />
-</shape>
+<!-- Log box: sunken parchment, like the chatbox. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/rd_edge" /></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape><solid android:color="#7D6E55" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="1dp" android:bottom="1dp">
+        <shape><solid android:color="#EFE3C3" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <bitmap android:src="@drawable/rd_parchment_tex" android:tileMode="repeat" android:filter="false" /></item>
+</layer-list>

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#2B2119" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><solid android:color="@color/rd_edge" /></shape></item>
+    <item android:bottom="1dp">
+        <bitmap android:src="@drawable/rd_stone_dark" android:tileMode="repeat" android:filter="false" /></item>
+</layer-list>

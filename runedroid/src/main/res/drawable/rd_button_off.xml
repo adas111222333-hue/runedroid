@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <corners android:radius="12dp" />
-    <solid android:color="#2A231D" />
-</shape>
+<!-- Game button: thin dark outline, one-line bevel (light top-left, dark bottom-right). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape><corners android:radius="3dp" /><solid android:color="@color/rd_edge" /></shape></item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape><corners android:radius="2dp" /><solid android:color="#3A3328" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="1dp" android:bottom="1dp">
+        <shape><corners android:radius="2dp" /><solid android:color="#211C16" /></shape></item>
+    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
+        <shape><corners android:radius="1dp" /><solid android:color="#2E2820" /></shape></item>
+</layer-list>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slider track: a sunken groove, like the game's settings sliders. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background" android:gravity="center_vertical|fill_horizontal">
+        <layer-list>
+            <item><shape><size android:height="8dp" /><solid android:color="@color/rd_edge" /></shape></item>
+            <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+                <shape><solid android:color="#1E1A15" /></shape></item>
+        </layer-list></item>
+    <item android:id="@android:id/progress" android:gravity="center_vertical|fill_horizontal">
+        <clip><shape><size android:height="8dp" /><solid android:color="#00000000" /></shape></clip></item>
+</layer-list>

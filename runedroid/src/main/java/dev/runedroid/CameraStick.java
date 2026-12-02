@@ -52,12 +52,10 @@ final class CameraStick extends View {
         float s = r * deadZone;
         p.setStyle(Paint.Style.FILL);
 
-        // No rim: the four sections are the joystick, with thin gaps between them.
+        float l = OsrsStyle.line(getContext()); // the game's thin lines
         float ri = r;
         oval.set(cx - ri, cy - ri, cx + ri, cy + ri);
 
-        // Drawn on their own layer, so the gaps cut below only cut the joystick.
-        int layer = c.saveLayer(0, 0, getWidth(), getHeight(), null);
         // The four sections: up (225°..315°), right, down, left. Android angles: 0° = right, clockwise.
         int[] sectionKey = {2, 1, 3, 0};
         float[][] corners = {{-s, -s, s, -s}, {s, -s, s, s}, {s, s, -s, s}, {-s, s, -s, -s}};
@@ -80,23 +78,25 @@ final class CameraStick extends View {
             p.setShader(null);
         }
 
-        // Thin gaps from the square's corners out to the edge (cut out, so the game shows through).
+        // Thin dark lines: the outline, from the square's corners out to the edge, and the square.
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(px * 1.2f);
-        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+        p.setStrokeWidth(l);
+        p.setColor(OsrsStyle.EDGE);
         float d = (float) (ri / Math.sqrt(2));
         c.drawLine(cx - s, cy - s, cx - d, cy - d, p);
         c.drawLine(cx + s, cy - s, cx + d, cy - d, p);
         c.drawLine(cx + s, cy + s, cx + d, cy + d, p);
         c.drawLine(cx - s, cy + s, cx - d, cy + d, p);
-        p.setXfermode(null);
-        c.restoreToCount(layer);
+        c.drawCircle(cx, cy, ri - l / 2f, p);
 
-        // The dead zone: a darker rounded square in the middle.
+        // The dead zone: a sunken square in the middle.
         p.setStyle(Paint.Style.FILL);
+        p.setColor(OsrsStyle.EDGE);
+        c.drawRect(cx - s, cy - s, cx + s, cy + s, p);
+        p.setColor(OsrsStyle.LO);
+        c.drawRect(cx - s + l, cy - s + l, cx + s - l, cy + s - l, p);
         p.setColor(OsrsStyle.CARD);
-        float g = px * 0.8f, rr = px * 2f;
-        c.drawRoundRect(cx - s + g, cy - s + g, cx + s - g, cy + s - g, rr, rr, p);
+        c.drawRect(cx - s + 2 * l, cy - s + 2 * l, cx + s - l, cy + s - l, p);
 
         // A small arrow in each section.
         float mid = (s + ri) / 2f, t = Math.max(3 * px, (ri - s) * 0.18f);

@@ -2,7 +2,6 @@ package dev.runedroid;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
@@ -79,13 +78,12 @@ final class QuickSettings {
         scrim.setOnClickListener(v -> h.close());
         scrim.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // A dark rounded card, lit a little from the top.
+        // A game interface panel: stone, thin outline and bevel.
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(card(a));
+        panel.setBackground(OsrsStyle.panel(a));
         panel.setClickable(true); // taps on the panel don't close it
-        panel.setPadding(dp(16), dp(10), dp(16), dp(16));
-        panel.setElevation(dp(12));
+        panel.setPadding(dp(14), dp(8), dp(14), dp(14));
         FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(pw, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         flp.setMargins(0, dp(12), 0, dp(12));
         scrim.addView(panel, flp);
@@ -104,9 +102,9 @@ final class QuickSettings {
         close.setGravity(Gravity.CENTER);
         OsrsStyle.text(close, OsrsStyle.ORANGE);
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        close.setBackground(new OsrsStyle.Bevel(a, true));
+        close.setBackground(new OsrsStyle.Bevel(a, false)); // the game's square close button
         close.setOnClickListener(v -> { buzz(v); h.close(); });
-        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        bar.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
         panel.addView(bar);
 
         ScrollView scroll = new ScrollView(a);
@@ -356,14 +354,6 @@ final class QuickSettings {
 
     // ------------------------------------------------------------------ pieces
 
-    /** The panel's background: rounded, no outline, a warm dark gradient. */
-    static Drawable card(android.content.Context c) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF2E241B, 0xFF1B1511});
-        g.setCornerRadius(20 * c.getResources().getDisplayMetrics().density);
-        return g;
-    }
-
     private void header(LinearLayout body, int text) {
         TextView t = new TextView(a);
         t.setText(text);
@@ -413,7 +403,7 @@ final class QuickSettings {
             for (int k = 0; k < n; k++) {
                 View v = i + k < tiles.size() ? tiles.get(i + k) : new View(a); // fill the last row
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
                 row.addView(v, lp);
             }
             body.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

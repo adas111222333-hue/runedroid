@@ -42,7 +42,12 @@
             android:paddingStart="0dp"
             android:paddingTop="12dp"
             android:paddingEnd="0dp"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="12dp"
+            android:progressDrawable="@drawable/rd_slider_track"
+            android:thumb="@drawable/rd_slider_orb"
+            android:splitTrack="false"
+            android:minHeight="8dp"
+            android:maxHeight="8dp" />
 
         <TextView
             android:id="@+id/seekbar_value"

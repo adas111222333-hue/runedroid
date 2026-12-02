@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Old School look, cleaned up: warm dark gradient background, soft rounded buttons and
-         panels without outlines, pixel font with hard black shadows, orange/yellow text.
+    <!-- Old School look, like the game's interface: stone textures, thin dark outlines with a
+         one-line bevel, red for "on", pixel font with hard black shadows, orange/yellow text.
          All drawn here; no Jagex artwork or fonts. -->
     <style name="RuneDroidTheme" parent="Theme.AppCompat">
         <item name="colorPrimary">@color/rd_stone_dark</item>
@@ -10,8 +10,8 @@
         <item name="colorControlNormal">@color/rd_text_dim</item>
         <item name="colorControlHighlight">#33FF981F</item>
         <item name="android:windowBackground">@drawable/rd_bg_window</item>
-        <item name="android:statusBarColor">#2B2119</item>
-        <item name="android:navigationBarColor">#100C09</item>
+        <item name="android:statusBarColor">#1E1914</item>
+        <item name="android:navigationBarColor">#1E1914</item>
         <item name="android:textColorPrimary">@color/rd_text</item>
         <item name="android:textColorSecondary">@color/rd_text_dim</item>
         <item name="android:textColor">@color/rd_text</item>
@@ -130,7 +130,7 @@
 
     <style name="RD.GameMenu.Popup" parent="android:Widget.Material.PopupMenu">
         <item name="android:popupBackground">@drawable/rd_game_menu</item>
-        <item name="android:popupElevation">8dp</item>
+        <item name="android:popupElevation">0dp</item>
     </style>
 
     <style name="RD.GameMenu.Item" parent="android:TextAppearance.Material.Widget.PopupMenu.Large">

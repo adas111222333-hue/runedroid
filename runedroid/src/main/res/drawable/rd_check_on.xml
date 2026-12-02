@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On: a green tick in a dark socket, like the game's settings. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="30dp" android:height="30dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#0E0C0A" android:pathData="M12,1.5a10.5,10.5 0 1,0 0.001,0z" />
+    <path android:fillColor="#2B241C" android:pathData="M12,2.8a9.2,9.2 0 1,0 0.001,0z" />
+    <path android:strokeColor="#000000" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M7.6,13.1 L10.9,16.3 L17.3,9" />
+    <path android:strokeColor="#3FCC2E" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M6.9,12.4 L10.2,15.6 L16.6,8.3" />
+</vector>

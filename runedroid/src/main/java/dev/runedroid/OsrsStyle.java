@@ -1,6 +1,7 @@
 package dev.runedroid;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -16,23 +17,47 @@ import androidx.annotation.NonNull;
 import androidx.core.content.res.ResourcesCompat;
 
 /**
- * The Old School look for things drawn in code (on-screen buttons, keyboard, joystick, panels):
- * warm dark browns, Old School red for "on", pixel font with a hard black shadow. Clean shapes:
- * soft rounded corners and a gentle top light, no outlines or bevel lines.
+ * The Old School look for things drawn in code (on-screen buttons, panels, tiles, joystick):
+ * the game's interface style. Stone fill, a thin dark outline with a one-line bevel (light
+ * top-left, dark bottom-right; flipped when pressed), red for "on", pixel font with a hard
+ * black shadow. Lines are 1 dp, like the game's 1-pixel lines.
  * Drawn from scratch; no Jagex artwork.
  */
 final class OsrsStyle {
-    static final int STONE = 0xFF3A3027;          // a button / tile
-    static final int STONE_PRESSED = 0xFF2A221B;
-    static final int CARD = 0xFF231C16;           // a panel behind tiles
-    static final int EDGE = 0xFF0E0C0A;
-    static final int HI = 0xFF6B604F;
-    static final int LO = 0xFF1E1A15;
-    static final int ACTIVE = 0xFF8E3020; // like a selected side-panel tab
+    static final int STONE = 0xFF3E3529;          // a button / tile
+    static final int STONE_PRESSED = 0xFF332B21;
+    static final int CARD = 0xFF2B241C;           // sunken areas
+    static final int EDGE = 0xFF0E0C0A;           // outline
+    static final int HI = 0xFF5F5545;             // bevel light
+    static final int LO = 0xFF231D17;             // bevel shadow
+    static final int ACTIVE = 0xFF7A2A1A;         // like a selected side-panel tab
+    static final int ACTIVE_HI = 0xFFA4432C, ACTIVE_LO = 0xFF4A170D;
     static final int YELLOW = 0xFFFFFF00;
     static final int ORANGE = 0xFFFF981F;
     static final int TEXT = 0xFFFFE9B5;
     static final int DIM = 0xFFB5A27A;
+
+    private static Bitmap stone;
+
+    /** The panel stone texture (pixel speckles, tiles seamlessly). */
+    static Bitmap stoneTexture(Context c) {
+        if (stone == null) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inScaled = false;
+            stone = android.graphics.BitmapFactory.decodeResource(c.getResources(), R.drawable.rd_stone_panel, o);
+        }
+        return stone;
+    }
+
+    /** One game pixel: 1 dp, at least one screen pixel. */
+    static float line(Context c) {
+        return Math.max(1f, Math.round(c.getResources().getDisplayMetrics().density));
+    }
+
+    /** A game interface panel: stone texture, thin outline and bevel, square corners. */
+    static Drawable panel(Context c) {
+        return new Panel(c);
+    }
 
     private static Typeface font, digits;
 
@@ -74,12 +99,15 @@ final class OsrsStyle {
         t.setShadowLayer(0.01f, d, d, 0xFF000000);
     }
 
-    /** A soft rounded tile (or a circle, for the round buttons) with a gentle light from above.
-     *  Darker while pressed. No outline. */
+    /**
+     * A game button / tile (or an orb, for the round buttons): thin dark outline, a one-line
+     * bevel, flat fill. Pressed or "sunken" flips the bevel and darkens the fill.
+     */
     static final class Bevel extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private final boolean oval;
+        private final float l;
         private float radius;
         private int fill = STONE;
         private boolean sunken, pressed;
@@ -87,7 +115,8 @@ final class OsrsStyle {
 
         Bevel(Context c, boolean oval) {
             this.oval = oval;
-            this.radius = 12 * c.getResources().getDisplayMetrics().density;
+            this.l = line(c);
+            this.radius = 3 * c.getResources().getDisplayMetrics().density;
         }
 
         /** Corner radius in pixels. */
@@ -107,16 +136,29 @@ final class OsrsStyle {
         @Override
         public void draw(@NonNull Canvas c) {
             r.set(getBounds());
-            if (r.width() <= 0 || r.height() <= 0) return;
-            int base = pressed ? shade(fill, -0.22f) : sunken && fill == STONE ? STONE_PRESSED : fill;
-            p.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                    shade(base, pressed ? 0.02f : 0.09f), shade(base, -0.05f), Shader.TileMode.CLAMP));
-            p.setAlpha(alpha);
+            if (r.width() <= 2 * l || r.height() <= 2 * l) return;
+            boolean red = fill == ACTIVE;
+            boolean down = pressed || (sunken && !red);
+            int hi = red ? ACTIVE_HI : HI, lo = red ? ACTIVE_LO : LO;
+            int body = pressed ? shade(fill, -0.2f) : sunken && fill == STONE ? STONE_PRESSED : fill;
+            float rad = oval ? 0 : Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+            shape(c, EDGE, rad);                                       // outline
+            r.inset(l, l);
+            rad = Math.max(0, rad - l);
+            shape(c, down ? lo : hi, rad);                             // light (top-left)
+            r.left += l;
+            r.top += l;
+            shape(c, down ? hi : lo, rad);                             // shadow (bottom-right)
+            r.right -= l;
+            r.bottom -= l;
+            shape(c, body, Math.max(0, rad - l));                      // face
+        }
+
+        private void shape(Canvas c, int color, float rad) {
+            p.setColor(color);
+            p.setAlpha(alpha * (color >>> 24) / 255);
             if (oval) c.drawOval(r, p);
-            else {
-                float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
-                c.drawRoundRect(r, rad, rad, p);
-            }
+            else c.drawRoundRect(r, rad, rad, p);
         }
 
         @Override public boolean isStateful() { return true; }
@@ -134,6 +176,35 @@ final class OsrsStyle {
         @Override public void setAlpha(int a) { alpha = a; invalidateSelf(); }
         @Override public void setColorFilter(ColorFilter cf) { p.setColorFilter(cf); invalidateSelf(); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** A game panel: stone texture inside a thin outline and bevel. */
+    static final class Panel extends Drawable {
+        private final Paint p = new Paint();
+        private final Paint tex = new Paint();
+        private final float l;
+
+        Panel(Context c) {
+            l = line(c);
+            tex.setShader(new android.graphics.BitmapShader(stoneTexture(c),
+                    Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas c) {
+            android.graphics.Rect b = getBounds();
+            p.setColor(EDGE);
+            c.drawRect(b, p);
+            p.setColor(HI);
+            c.drawRect(b.left + l, b.top + l, b.right - l, b.bottom - l, p);
+            p.setColor(LO);
+            c.drawRect(b.left + 2 * l, b.top + 2 * l, b.right - l, b.bottom - l, p);
+            c.drawRect(b.left + 2 * l, b.top + 2 * l, b.right - 2 * l, b.bottom - 2 * l, tex);
+        }
+
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter cf) {}
+        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
 
     /** Lighter (t > 0) or darker (t < 0) version of a colour, alpha kept. */

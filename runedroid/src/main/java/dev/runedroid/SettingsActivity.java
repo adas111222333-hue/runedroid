@@ -61,6 +61,8 @@ public class SettingsActivity extends AppCompatActivity {
                     p.setLayoutResource(R.layout.rd_pref_seekbar);
                 } else {
                     p.setLayoutResource(R.layout.rd_pref);
+                    if (p instanceof androidx.preference.SwitchPreferenceCompat)
+                        p.setWidgetLayoutResource(R.layout.rd_pref_check); // the game's tick / cross
                     if (p instanceof androidx.preference.PreferenceGroup) spaceOut((androidx.preference.PreferenceGroup) p);
                 }
             }
@@ -125,9 +127,8 @@ public class SettingsActivity extends AppCompatActivity {
             search.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
             search.setTextColor(OsrsStyle.TEXT);
             search.setHintTextColor(OsrsStyle.DIM);
-            android.graphics.drawable.GradientDrawable sb = new android.graphics.drawable.GradientDrawable();
-            sb.setColor(0xFF3A3027);
-            sb.setCornerRadius(dp(14));
+            OsrsStyle.Bevel sb = new OsrsStyle.Bevel(c, false); // a sunken box, like the game's text fields
+            sb.set(OsrsStyle.CARD, true);
             search.setBackground(sb);
             search.setPadding(dp(16), dp(12), dp(48), dp(12));
             box.addView(search, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
@@ -173,7 +174,7 @@ public class SettingsActivity extends AppCompatActivity {
                 chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
                 chip.setGravity(android.view.Gravity.CENTER);
                 chip.setPadding(dp(18), dp(10), dp(18), dp(10));
-                chip.setBackground(new OsrsStyle.Bevel(c, false).radius(dp(20)));
+                chip.setBackground(new OsrsStyle.Bevel(c, false));
                 chip.setOnClickListener(v -> showTab(at));
                 android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(
                         android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -301,20 +302,21 @@ public class SettingsActivity extends AppCompatActivity {
         }
 
         /**
-         * Each section's settings sit together on a rounded card, with faint lines between them,
-         * instead of floating on the background.
+         * Each section's settings sit together on a game panel (stone, thin outline and bevel),
+         * with carved lines between them, instead of floating on the background.
          */
         static final class Cards extends androidx.recyclerview.widget.RecyclerView.ItemDecoration {
-            private final android.graphics.Paint card = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-            private final android.graphics.Paint line = new android.graphics.Paint();
-            private final float d, inset, radius;
+            private final OsrsStyle.Panel panel;
+            private final android.graphics.Paint dark = new android.graphics.Paint(), light = new android.graphics.Paint();
+            private final float d, l, inset;
 
             Cards(android.content.Context c) {
                 d = c.getResources().getDisplayMetrics().density;
-                inset = 12 * d;
-                radius = 16 * d;
-                card.setColor(0xF0302619);
-                line.setColor(0xFF1F1813);
+                l = OsrsStyle.line(c);
+                inset = 10 * d;
+                panel = new OsrsStyle.Panel(c);
+                dark.setColor(0xFF1E1913);
+                light.setColor(0xFF51473A);
             }
 
             private static boolean isRow(android.view.View v) {
@@ -342,16 +344,18 @@ public class SettingsActivity extends AppCompatActivity {
                     int j = i;
                     while (j + 1 < kids.size() && isRow(kids.get(j + 1))) j++;
                     android.view.View first = kids.get(i), last = kids.get(j);
-                    // A card that goes on off screen keeps going (square end out of sight).
+                    // A panel that goes on off screen keeps going (its edge out of sight).
                     boolean openTop = i == 0 && parent.getChildAdapterPosition(first) > 0;
                     boolean openBottom = j == kids.size() - 1 && parent.getChildAdapterPosition(last) < count - 1;
-                    float left = first.getLeft(), right = first.getRight();
-                    float top = first.getTop() + first.getTranslationY() - (openTop ? radius : 0);
-                    float bottom = last.getBottom() + last.getTranslationY() + (openBottom ? radius : 0);
-                    c.drawRoundRect(left, top, right, bottom, radius, radius, card);
+                    int left = first.getLeft(), right = first.getRight();
+                    int top = Math.round(first.getTop() + first.getTranslationY() - (openTop ? 8 * d : 0));
+                    int bottom = Math.round(last.getBottom() + last.getTranslationY() + (openBottom ? 8 * d : 0));
+                    panel.setBounds(left, top, right, bottom);
+                    panel.draw(c);
                     for (int k = i; k < j; k++) {
                         float y = kids.get(k).getBottom() + kids.get(k).getTranslationY();
-                        c.drawRect(left + 18 * d, y - d * 0.5f, right - 18 * d, y + d * 0.5f, line);
+                        c.drawRect(left + 12 * d, y - l, right - 12 * d, y, dark);
+                        c.drawRect(left + 12 * d, y, right - 12 * d, y + l, light);
                     }
                     i = j + 1;
                 }
