@@ -69,8 +69,9 @@ public final class Settings {
     public boolean dualActive() { return dualClients() && new Paths(ctx).credentials2().isFile(); }
 
     /**
-     * The part of a w×h game screen one RuneLite gets: all of it, or with two clients half
-     * (side by side when it's wider than tall, one above the other otherwise).
+     * The part of a w×h game screen one RuneLite may get: all of it, or with two clients half
+     * (side by side when it's wider than tall, one above the other otherwise). The UI scale is
+     * picked for this at the start, so a second client can be opened later and still fit.
      */
     int[] clientArea(int w, int h) {
         if (!dualActive()) return new int[]{w, h};
@@ -94,6 +95,13 @@ public final class Settings {
     /** The ⚙ quick settings button on the game screen (long-press 🖱 opens them too). */
     public static final String SHOW_QUICK = "rd_show_quick";
     public boolean showQuickButton() { return p.getBoolean(SHOW_QUICK, true); }
+    /** Which clients Play starts with two characters logged in: "1", "2" or "12". */
+    public static final String START_CLIENTS = "rd_start_clients";
+    public String startClients() {
+        String v = p.getString(START_CLIENTS, "12");
+        return "1".equals(v) || "2".equals(v) ? v : "12";
+    }
+    public void setStartClients(String v) { p.edit().putString(START_CLIENTS, v).commit(); }
     public void setSound(boolean on) { p.edit().putBoolean(SOUND, on).apply(); }
     public void setBool(String key, boolean v) { p.edit().putBoolean(key, v).apply(); }
     public void setString(String key, String v) { p.edit().putString(key, v).apply(); }
@@ -285,7 +293,9 @@ public final class Settings {
         int preferred;
         try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
         float u = runningUiScale();
-        int[] area = clientArea(viewW, viewH); // with two clients, each gets half
+        // Two clients side by side: each gets half. One (or "only the one you're using"): all of it.
+        int[] area = !XTiler.split ? new int[]{viewW, viewH}
+                : viewW >= viewH ? new int[]{viewW / 2, viewH} : new int[]{viewW, viewH / 2};
         // Largest render scale at which RuneLite still fits (the UI scale makes it need more pixels).
         int fit = (int) Math.floor(Math.min(area[0] * 100f / (MIN_GAME_W * u), area[1] * 100f / (MIN_GAME_H * u)));
         // Asked for a bigger UI scale than the game could start with: make up the difference here,

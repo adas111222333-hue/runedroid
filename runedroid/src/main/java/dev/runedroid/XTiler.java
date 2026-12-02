@@ -38,12 +38,25 @@ final class XTiler {
     static volatile boolean active;
     /** The client you're using (has the keyboard): 1, 2, or 0 = not known yet. */
     static volatile int focusedClient;
-    /** Window id → client number. The first game window to show up is client 1 (client 2 is only
-     *  started once client 1 has finished loading); kept across reconnects. */
+    /** Clients running (bit 1 = client 1, bit 2 = client 2) and those still starting. */
+    static volatile int running, starting;
+    /** Both clients on screen side by side (not "only the one you're using"). */
+    static volatile boolean split;
+    /** Where each client is, as fractions of the screen {x, y, w, h}; [1] and [2], null = not shown. */
+    static volatile float[][] rects = new float[3][];
+    /** Called (on the tiler's thread) when any of the above changes. */
+    static volatile Runnable onChange;
+    /** A touch just picked this client: it gets the keyboard even if the cursor isn't there yet. */
+    private static volatile int picked;
+    private static volatile long pickedAt;
+
+    /** Window id → client number, from which client was starting when the window showed up
+     *  (the clients start one at a time); kept across reconnects. */
     private static final java.util.Map<Integer, Integer> numbers = new java.util.HashMap<>();
 
     private static ScheduledExecutorService timer;
     private static Conn conn;
+    private static File socket, tmp;
 
     private XTiler() {}
 
@@ -51,9 +64,87 @@ final class XTiler {
         stop();
         synchronized (numbers) { numbers.clear(); }
         focusedClient = 0;
+        running = starting = 0;
+        split = false;
+        rects = new float[3][];
+        XTiler.socket = socket;
+        tmp = socket.getParentFile().getParentFile(); // <rootfs>/tmp/.X11-unix/X0
         active = true;
         timer = Executors.newSingleThreadScheduledExecutor();
-        timer.scheduleWithFixedDelay(() -> tick(socket), 1, 400, TimeUnit.MILLISECONDS);
+        timer.scheduleWithFixedDelay(XTiler::tick, 1, 400, TimeUnit.MILLISECONDS);
+    }
+
+    /** Run the tiler again soon (a touch just picked the other client). */
+    static synchronized void poke() {
+        if (timer != null) timer.schedule(XTiler::tick, 80, TimeUnit.MILLISECONDS);
+    }
+
+    // ------------------------------------------------------------ which clients run
+
+    /** The clients you want running ("1", "2", "12"); start-runelite.sh starts / closes them to match. */
+    static String wanted() {
+        File t = tmp;
+        if (t == null) return "";
+        try {
+            byte[] b = java.nio.file.Files.readAllBytes(new File(t, "rd-clients-want").toPath());
+            return new String(b, StandardCharsets.US_ASCII).replaceAll("[^12]", "");
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    static void setWanted(String clients) {
+        File t = tmp;
+        if (t == null) return;
+        File f = new File(t, "rd-clients-want"), part = new File(t, "rd-clients-want.part");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(part)) {
+            o.write((clients + "\n").getBytes(StandardCharsets.US_ASCII));
+        } catch (IOException e) {
+            Log.w(TAG, "can't write " + f, e);
+            return;
+        }
+        //noinspection ResultOfMethodCallIgnored
+        part.renameTo(f);
+    }
+
+    /** Reads what start-runelite.sh reports: "12", "1s2" ("s" = that one is still starting). */
+    private static boolean readRunning() {
+        int run = 0, st = 0;
+        try {
+            byte[] b = java.nio.file.Files.readAllBytes(new File(tmp, "rd-clients-running").toPath());
+            int last = 0;
+            for (byte c : b) {
+                if (c == '1' || c == '2') { last = c - '0'; run |= 1 << last; }
+                else if (c == 's' && last != 0) st |= 1 << last;
+            }
+        } catch (IOException ignored) {
+            // not written yet
+        }
+        boolean changed = run != running || st != starting;
+        running = run;
+        starting = st;
+        return changed;
+    }
+
+    /**
+     * Two clients side by side, touch-to-click mode: a touch on the client you're not using only
+     * picks it (the cursor goes there, the keyboard follows), so you don't click by accident.
+     * x, y: fractions of the game screen.
+     */
+    static boolean pickOnly(float x, float y) {
+        if (!active || !split) return false;
+        float[][] r = rects;
+        int n = 0;
+        for (int i = 1; i <= 2; i++)
+            if (r[i] != null && x >= r[i][0] && x < r[i][0] + r[i][2] && y >= r[i][1] && y < r[i][1] + r[i][3]) n = i;
+        if (n == 0 || n == focusedClient) return false;
+        focusedClient = n; // the next touch goes through, even before the tiler has caught up
+        picked = n;
+        pickedAt = android.os.SystemClock.uptimeMillis();
+        Runnable c = onChange;
+        if (c != null) c.run();
+        poke();
+        return true;
     }
 
     static synchronized void stop() {
@@ -68,11 +159,12 @@ final class XTiler {
         if (c != null) c.close();
     }
 
-    private static void tick(File socket) {
+    private static void tick() {
         try {
             if (conn == null) {
-                if (!active || !socket.exists()) return;
-                conn = Conn.open(socket);
+                File sock = socket;
+                if (!active || sock == null || !sock.exists()) return;
+                conn = Conn.open(sock);
             }
             conn.layout();
         } catch (Exception e) {
@@ -138,54 +230,102 @@ final class XTiler {
                 if (g == null || g[2] < 500 || g[3] < 300) continue;        // a splash screen
                 clients.add(w);
             }
-            if (clients.isEmpty()) return;
+            boolean changed = readRunning();
             synchronized (numbers) {
                 numbers.keySet().retainAll(clients);
-                Collections.sort(clients); // two new at once (not expected): lower id first
+                Collections.sort(clients);
                 for (int w : clients)
-                    if (!numbers.containsKey(w)) numbers.put(w, numbers.containsValue(1) ? 2 : 1);
+                    if (!numbers.containsKey(w)) numbers.put(w, newcomer());
                 clients.sort((x, y) -> Integer.compare(numbers.get(x), numbers.get(y)));
             }
             if (swapped) Collections.reverse(clients);
 
             int focusTop = topLevel(focus());
-            noteFocused(focusTop);
+            float[][] r = new float[3][];
             if (clients.size() == 1) {
                 place(clients.get(0), 0, 0, sw, sh, -1);
-            } else {
+                r[number(clients.get(0))] = new float[]{0, 0, 1, 1};
+            } else if (clients.size() >= 2) {
                 int a = clients.get(0), b = clients.get(1);
                 if (solo) {
                     int shown = focusTop == b ? b : a;
                     place(shown, 0, 0, sw, sh, 0);                         // on top
                     place(shown == a ? b : a, 0, 0, sw, sh, 1);            // behind
+                    r[number(shown)] = new float[]{0, 0, 1, 1};
                 } else if (sw >= sh) {
                     place(a, 0, 0, sw / 2, sh, -1);
                     place(b, sw / 2, 0, sw - sw / 2, sh, -1);
+                    r[number(a)] = new float[]{0, 0, 0.5f, 1};
+                    r[number(b)] = new float[]{0.5f, 0, 0.5f, 1};
                 } else {
                     place(a, 0, 0, sw, sh / 2, -1);
                     place(b, 0, sh / 2, sw, sh - sh / 2, -1);
+                    r[number(a)] = new float[]{0, 0, 1, 0.5f};
+                    r[number(b)] = new float[]{0, 0.5f, 1, 0.5f};
                 }
             }
+            boolean nowSplit = clients.size() >= 2 && !solo;
+            if (nowSplit != split || !sameRects(r, rects)) changed = true;
+            split = nowSplit;
+            rects = r;
 
             // Keyboard follows the cursor (it stays where you last tapped), like a window manager.
             // Left alone while the game is off screen (battery saver) or a dialog has the focus.
-            if (!gameVisible) return;
-            int under = pointerChild();
-            if (!clients.contains(under)) return;
-            boolean focusOnClient = clients.contains(focusTop);
-            boolean noFocus = focusTop == 0 || focusTop == 1; // None / PointerRoot
-            if ((focusOnClient || noFocus) && focusTop != under) {
-                setInputFocus(under);
-                noteFocused(under);
-                if (solo) place(under, 0, 0, sw, sh, 0);
+            int focused = focusTop;
+            if (gameVisible) {
+                int under = pointerChild();
+                // Just picked by a touch: that one, until the cursor has arrived there.
+                int pick = picked != 0 && android.os.SystemClock.uptimeMillis() - pickedAt < 1500 ? windowOf(picked, clients) : 0;
+                if (pick == 0 || under == pick) picked = 0;
+                int target = pick != 0 ? pick : under;
+                boolean focusOnClient = clients.contains(focusTop);
+                boolean noFocus = focusTop == 0 || focusTop == 1; // None / PointerRoot
+                if (clients.contains(target) && (focusOnClient || noFocus) && focusTop != target) {
+                    setInputFocus(target);
+                    focused = target;
+                    if (solo) place(target, 0, 0, sw, sh, 0);
+                }
+            }
+            Integer n;
+            synchronized (numbers) { n = numbers.get(focused); }
+            if (n != null && n != focusedClient) {
+                focusedClient = n; // also where the sound goes when it follows you
+                changed = true;
+            }
+            if (clients.size() == 1 && focusedClient != number(clients.get(0))) {
+                focusedClient = number(clients.get(0)); // the only one on screen
+                changed = true;
+            }
+            Runnable c = onChange;
+            if (changed && c != null) c.run();
+        }
+
+        private int windowOf(int number, List<Integer> clients) {
+            synchronized (numbers) {
+                for (int w : clients)
+                    if (Integer.valueOf(number).equals(numbers.get(w))) return w;
+            }
+            return 0;
+        }
+
+        private int number(int w) {
+            synchronized (numbers) {
+                Integer n = numbers.get(w);
+                return n == null ? 1 : n;
             }
         }
 
-        /** Remembers which client has the keyboard (for sound that follows the one you're using). */
-        private void noteFocused(int w) {
-            Integer n;
-            synchronized (numbers) { n = numbers.get(w); }
-            if (n != null) focusedClient = n;
+        /** The number for a game window that just showed up: the running client that has no window
+         *  yet (the clients start one at a time, so it's the one starting). */
+        private int newcomer() {
+            int free = 0;
+            for (int n = 1; n <= 2; n++)
+                if ((running & 1 << n) != 0 && !numbers.containsValue(n)) {
+                    if ((starting & 1 << n) != 0) return n;
+                    if (free == 0) free = n;
+                }
+            if (free != 0) return free;
+            return numbers.containsValue(1) ? 2 : 1; // not reported yet: first come, first numbered
         }
 
         /** Moves/resizes a window if it isn't there yet; stack: 0 = on top, 1 = to the bottom, -1 = leave. */
@@ -382,6 +522,12 @@ final class XTiler {
             }
             return b;
         }
+    }
+
+    private static boolean sameRects(float[][] a, float[][] b) {
+        for (int i = 1; i <= 2; i++)
+            if (!java.util.Arrays.equals(a[i], b[i])) return false;
+        return true;
     }
 
     private static int le16(byte[] b, int o) {

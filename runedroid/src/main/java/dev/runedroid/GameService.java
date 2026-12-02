@@ -91,6 +91,9 @@ public class GameService extends Service {
             AudioBridge.from = s.soundFrom();
             //noinspection ResultOfMethodCallIgnored
             new File(p.tmp, "runedroid-audio-2.fifo").delete(); // never a stale pipe nobody reads
+            for (String f : new String[]{"rd-clients-want", "rd-clients-running"}) // the last session's
+                //noinspection ResultOfMethodCallIgnored
+                new File(p.tmp, f).delete();
             if (s.sound()) {
                 audio = new AudioBridge(new File(p.tmp, "runedroid-audio.fifo"), 1);
                 audio.start();
@@ -138,7 +141,7 @@ public class GameService extends Service {
                         ? " (Java at " + Settings.formatScale(ui) + " so RuneLite fits every orientation; render resolution makes up the rest)" : "")
                     + " controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
                     + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained()
-                    + " twoclients=" + s.dualActive() + "\n");
+                    + " twoclients=" + (s.dualActive() ? "start " + s.startClients() : "off") + "\n");
 
             Process proc = pb.start();
             server = proc;
@@ -222,6 +225,7 @@ public class GameService extends Service {
         c.add("RD_UI_SCALE=" + Settings.formatScale(uiScale));
         c.add("RD_HEAP=" + s.heap());
         c.add("RD_DUAL=" + (s.dualActive() ? "1" : "0"));
+        c.add("RD_START=" + s.startClients());
         c.add("RD_FAST_START=" + (s.fastStart() ? "1" : "0"));
         c.add("RD_GLTHREAD=" + (s.glThread() ? "1" : "0"));
         c.add("RD_EXTRA_JVM=" + s.extraJvm());

@@ -332,7 +332,7 @@
         <SwitchPreferenceCompat
             app:key="rd_dual_clients"
             app:title="Two clients"
-            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Touch either one to play it; the keyboard types into the one you last touched. Pick whose sound you hear in quick settings ⚙. Uses about twice the memory and battery; each client gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
+            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Play then asks who’s playing: either one or both, and quick settings ⚙ opens or closes each one later. Touch a client to pick it (in tap-to-click mode the first touch only picks it); the keyboard types into the one you picked. Pick whose sound you hear in quick settings. Two running use about twice the memory and battery, and each gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
             app:defaultValue="false"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat

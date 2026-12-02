@@ -150,6 +150,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         boolean editing;
         boolean cameraHeld, scrollHeld;
         boolean builtinWasActive;
+        /** Two clients: last seen state, to react only to real changes. */
+        boolean lastSplit;
+        int lastRunning = -1, lastStarting = -1;
+        final android.graphics.Paint framePaint = new android.graphics.Paint();
 
         Overlay(MainActivity a) {
             this.a = a;
@@ -179,6 +183,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdCameraFactor = cameraFactor();
             TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
             applyControlHooks();
+            XTiler.onChange = () -> { FrameLayout r = root; if (r != null) r.post(this::tilerChanged); };
 
             int size = dp(s.buttonSize());
 
@@ -336,7 +341,30 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             final java.util.List<Integer> gameIds = new java.util.ArrayList<>();
             long gameDownTime;
 
-            Root() { super(a); }
+            Root() {
+                super(a);
+                setWillNotDraw(false); // draws the two-clients frame
+            }
+
+            /** Two clients side by side: a thin yellow frame around the one you're using. */
+            @Override
+            protected void dispatchDraw(android.graphics.Canvas c) {
+                float[] r = XTiler.split && !a.isInPictureInPictureMode() ? XTiler.rects[XTiler.focusedClient > 0 ? XTiler.focusedClient : 1] : null;
+                View lv = a.getLorieView();
+                if (r != null && lv != null && lv.getWidth() > 0) {
+                    int[] from = new int[2], to = new int[2];
+                    getLocationInWindow(from);
+                    lv.getLocationInWindow(to);
+                    float ox = to[0] - from[0], oy = to[1] - from[1], w = lv.getWidth(), h = lv.getHeight();
+                    float sw = Math.max(2f, 2f * density), half = sw / 2f;
+                    framePaint.setStyle(android.graphics.Paint.Style.STROKE);
+                    framePaint.setStrokeWidth(sw);
+                    framePaint.setColor(0xB0FFFF00);
+                    c.drawRect(ox + r[0] * w + half, oy + r[1] * h + half,
+                            ox + (r[0] + r[2]) * w - half, oy + (r[1] + r[3]) * h - half, framePaint);
+                }
+                super.dispatchDraw(c); // buttons on top
+            }
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent e) {
@@ -785,10 +813,32 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdInstantTap = s.instantTap();
             TouchInputHandler.rdScrollPxPerNotch = dp(36); // finger travel per mouse-wheel notch
             final Zones zones = new Zones(p);
+            TouchInputHandler.rdTapGate = XTiler::pickOnly; // only acts with two clients side by side
             TouchInputHandler.rdZones = (x, y) -> {
                 View lv = a.getLorieView();
                 return zones.at(layoutName(), x, y, lv.getWidth(), lv.getHeight());
             };
+        }
+
+        /**
+         * Two clients: something changed (opened / closed, side by side or not, the one you're
+         * using). The frame moves; side by side or not changes the resolution each one needs;
+         * open quick settings show the new state.
+         */
+        void tilerChanged() {
+            if (root == null) return;
+            root.invalidate();
+            if (XTiler.split != lastSplit) {
+                lastSplit = XTiler.split;
+                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                TouchInputHandler.rdCameraFactor = cameraFactor();
+            }
+            if (XTiler.running != lastRunning || XTiler.starting != lastStarting) {
+                boolean first = lastRunning < 0;
+                lastRunning = XTiler.running;
+                lastStarting = XTiler.starting;
+                if (!first && quickHost.isOpen()) showQuick();
+            }
         }
 
         // ------------------------------------------------------------------ quick settings

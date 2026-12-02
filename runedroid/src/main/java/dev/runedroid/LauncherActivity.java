@@ -218,6 +218,29 @@ public class LauncherActivity extends AppCompatActivity {
                     .show();
             return;
         }
+        Settings s = new Settings(this);
+        if (!GameService.running && s.dualActive()) {
+            // Two characters logged in: play one of them, or both side by side. The other one can
+            // be opened or closed later from quick settings.
+            String n1 = displayName(paths.credentials()), n2 = displayName(paths.credentials2());
+            String[] who = {
+                    n1 == null || "?".equals(n1) ? getString(R.string.rd_qs_client1) : n1,
+                    n2 == null || "?".equals(n2) ? getString(R.string.rd_qs_client2) : n2,
+                    getString(R.string.rd_play_both)};
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rd_play_who)
+                    .setItems(who, (d, w) -> {
+                        s.setStartClients(w == 0 ? "1" : w == 1 ? "2" : "12");
+                        launch();
+                    })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        launch();
+    }
+
+    private void launch() {
         if (!GameService.running) {
             // Decided here too (not only in the service) so the game window already knows it.
             new Settings(this).startUiScale(this);

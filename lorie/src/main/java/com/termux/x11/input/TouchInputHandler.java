@@ -82,6 +82,11 @@ public class TouchInputHandler {
     /** Finger pixels per mouse-wheel notch when a one-finger drag scrolls (set from the density). */
     public static volatile float rdScrollPxPerNotch = 96f;
 
+    /** RuneDroid, two clients side by side: true if a touch here (fractions of the X screen)
+     *  should only pick that client. */
+    public interface RdTapGate { boolean pickOnly(float x, float y); }
+    public static volatile RdTapGate rdTapGate = null;
+
     static int rdZoneAt(float x, float y) {
         RdZones z = rdZones;
         return z == null ? RD_ZONE_NONE : z.at(x, y);
@@ -477,6 +482,21 @@ public class TouchInputHandler {
                 if (a != MotionEvent.ACTION_DOWN)
                     return true;
                 mRdSwallowUntilUp = false;
+            }
+
+            // RuneDroid: tap mode, two clients side by side: a touch on the one you're not using
+            // only moves the cursor there (it gets the keyboard); nothing is clicked or dragged.
+            RdTapGate gate = rdTapGate;
+            if (gate != null && event.getActionMasked() == MotionEvent.ACTION_DOWN
+                    && mInputStrategy instanceof InputStrategyInterface.SimulatedTouchInputStrategy
+                    && mRenderData.screenWidth > 0 && mRenderData.screenHeight > 0) {
+                float[] at = new float[2];
+                mRenderData.mapScreenPoint(event.getX(), event.getY(), at);
+                if (gate.pickOnly(at[0] / mRenderData.screenWidth, at[1] / mRenderData.screenHeight)) {
+                    moveCursorToScreenPoint(event.getX(), event.getY());
+                    mRdSwallowUntilUp = true;
+                    return true;
+                }
             }
 
             // Dex touchpad (in non-captured mode) sends events as finger, but it should be considered as a mouse.

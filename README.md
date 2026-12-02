@@ -125,9 +125,11 @@ The saved login stays in the app's private storage. It's never included in backu
 - **Interface zones:** in move mode (⚙ → Move them → Zones), mark the chat and
   RuneLite's sidebar; in tap mode an up-down drag there scrolls it like a phone list.
 - **Two clients:** Settings → Two clients, then log a second character in from the main screen.
-  Both run side by side (landscape) or one above the other (portrait); the keyboard types into
-  the one you last touched. Quick settings can swap them, show only the one you're using, and
-  pick whose sound you hear: the one you're using, either one, both, or none. Multi-logging is
+  Play then asks who's playing: either character, or both side by side (landscape) or one above
+  the other (portrait). Quick settings opens or closes each one while you play, swaps them, shows
+  only the one you're using, and picks whose sound you hear (the one you're using, either one,
+  both, or none). In tap-to-click mode the first touch on the other client only picks it (a
+  yellow frame shows which one you're on), so you never click by accident. Multi-logging is
   allowed by Jagex as long as the accounts don't work together to exploit the game.
 - **Move buttons:** ⚙ → On-screen buttons: Move them. Portrait and landscape keep their own
   layouts.

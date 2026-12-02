@@ -170,16 +170,61 @@ final class QuickSettings {
 
     private void twoClients(LinearLayout body) {
         header(body, R.string.rd_qs_two);
+        Paths p = new Paths(a);
+        String want = XTiler.wanted();
+        int run = XTiler.running, st = XTiler.starting;
         List<View> t = new ArrayList<>();
-        t.add(tile(str(R.string.rd_qs_screen), str(XTiler.solo ? R.string.rd_qs_solo : R.string.rd_qs_both_clients), XTiler.solo, () -> {
-            XTiler.solo = !XTiler.solo;
-            h.reopen();
-        }));
-        t.add(tile("", str(R.string.rd_qs_swap), false, () -> {
-            XTiler.swapped = !XTiler.swapped;
-            Toast.makeText(a, R.string.rd_qs_swapped, Toast.LENGTH_SHORT).show();
-        }));
-        grid(body, t, Math.min(cols, 3));
+        for (int n = 1; n <= 2; n++) {
+            final int c = n;
+            boolean up = (run & 1 << n) != 0, wanted = want.contains(String.valueOf(n));
+            int state = up && (st & 1 << n) == 0 ? R.string.rd_qs_client_playing
+                    : up || wanted ? R.string.rd_qs_client_starting : R.string.rd_qs_client_closed;
+            String nm = name(n == 1 ? p.credentials() : p.credentials2(), n == 1 ? R.string.rd_qs_client1 : R.string.rd_qs_client2);
+            t.add(tile(nm, str(state), up || wanted, () -> openOrClose(c, nm, up || wanted)));
+        }
+        grid(body, t, 2);
+        hint(body, R.string.rd_qs_client_hint);
+
+        if ((run & 6) == 6) { // both open
+            List<View> v = new ArrayList<>();
+            v.add(tile(str(R.string.rd_qs_screen), str(XTiler.solo ? R.string.rd_qs_solo : R.string.rd_qs_both_clients), XTiler.solo, () -> {
+                XTiler.solo = !XTiler.solo;
+                h.reopen();
+            }));
+            v.add(tile("", str(R.string.rd_qs_swap), false, () -> {
+                XTiler.swapped = !XTiler.swapped;
+                Toast.makeText(a, R.string.rd_qs_swapped, Toast.LENGTH_SHORT).show();
+            }));
+            grid(body, v, 2);
+        }
+    }
+
+    /** Opens or closes client n (start-runelite.sh does the actual starting and closing). */
+    private void openOrClose(int n, String name, boolean isOpen) {
+        String want = XTiler.wanted(), me = String.valueOf(n), other = String.valueOf(3 - n);
+        boolean otherOpen = (XTiler.running & 1 << (3 - n)) != 0 || want.contains(other);
+        if (isOpen) {
+            if (!otherOpen) {
+                Toast.makeText(a, R.string.rd_qs_client_last, Toast.LENGTH_LONG).show();
+                return;
+            }
+            XTiler.setWanted(other);
+            Toast.makeText(a, a.getString(R.string.rd_qs_client_closing, name), Toast.LENGTH_SHORT).show();
+        } else {
+            XTiler.setWanted(otherOpen ? "12" : me);
+            Toast.makeText(a, a.getString(R.string.rd_qs_client_opening, name), Toast.LENGTH_SHORT).show();
+        }
+        h.reopen();
+    }
+
+    private void hint(LinearLayout body, int text) {
+        TextView t = new TextView(a);
+        t.setText(text);
+        OsrsStyle.text(t, 0xFFB5A27A);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
+        body.addView(t, lp);
     }
 
     private void controls(LinearLayout body) {

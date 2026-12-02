@@ -139,7 +139,8 @@ fi
 # Keep RuneLite maximized (and following screen rotation). Without a window manager X just
 # opens it at its default size in the top-left corner.
 # Two clients (Settings → Two clients, with a second character logged in): no window manager;
-# the app places the two windows itself (XTiler) and moves the keyboard to the one you touch.
+# the app places the windows itself (XTiler) and moves the keyboard to the one you touch.
+# Play asks which character(s) to start; quick settings opens and closes them later.
 dual=0
 if [ "${RD_DUAL:-0}" = 1 ] && [ -s /root/.runelite/credentials-2.properties ]; then
   dual=1
@@ -306,26 +307,22 @@ if [ "$dual" != 1 ]; then
 fi
 
 # ---------------------------------------------------------------- two clients
-log1=/root/.runelite/logs/client.log
-lines0=$(wc -l < "$log1" 2>/dev/null || echo 0)
-mapfile -t f1 < <(client_flags 1)
-java "${f1[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
-pid1=$!
+# You pick which characters play: the app writes the wanted clients ("1", "2" or "12") into
+# /tmp/rd-clients-want (Play's choice first, quick settings later) and this loop starts and closes
+# them to match. What's running goes to /tmp/rd-clients-running ("s" after a number = still
+# starting). The session ends once no client is running or wanted.
+want=/tmp/rd-clients-want
+state=/tmp/rd-clients-running
+h2=/root/.rd-client2
+case "${RD_START:-12}" in 1|2|12) printf '%s\n' "${RD_START:-12}" > "$want" ;; *) echo 12 > "$want" ;; esac
+rm -f "$state"
 
-# Start the second one once the first has finished starting, so the two launchers don't update
-# the same RuneLite files at the same time (up to 5 minutes for a first start that downloads).
-for _ in $(seq 1 300); do
-  kill -0 "$pid1" 2>/dev/null || break
-  tail -n +"$((lines0 + 1))" "$log1" 2>/dev/null | grep -q "Client initialization took" && break
-  sleep 1
-done
-
-if kill -0 "$pid1" 2>/dev/null; then
-  # The second client's own home: everything is shared with the first (plugins, profiles,
-  # downloads, settings) except its login, its logs, and its sound, which goes into its own pipe
-  # (the app plays both pipes; quick settings → Sound picks which ones you hear).
-  h2=/root/.rd-client2
+# The second client's own home: everything is shared with the first (plugins, profiles,
+# downloads, settings) except its login, its logs, and its sound, which goes into its own pipe
+# (the app plays both pipes; quick settings → Sound picks which ones you hear).
+prepare_client2() {
   mkdir -p "$h2/.runelite"
+  local f n
   for f in /root/.runelite/* /root/.runelite/.[!.]*; do
     [ -e "$f" ] || continue
     n=$(basename "$f")
@@ -355,15 +352,74 @@ ASOUND
   else
     printf 'pcm.!default {\n    type plug\n    slave.pcm "null"\n}\n' > "$h2/.asoundrc"
   fi
+}
 
-  echo "== Starting the second client"
-  mapfile -t f2 < <(client_flags 2)
-  HOME="$h2" java "${f2[@]}" -Duser.home="$h2" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
-  pid2=$!
-else
-  echo "!! The first client closed before it finished starting; not starting the second one"
-fi
+declare -A pid=() since=() lines=() ready=() closing=()
+log_of() { if [ "$1" = 2 ]; then echo "$h2/.runelite/logs/client.log"; else echo /root/.runelite/logs/client.log; fi; }
+alive() { [ -n "${pid[$1]:-}" ] && kill -0 "${pid[$1]}" 2>/dev/null; }
 
-# Stay until both are closed (closing one leaves the other full screen).
-wait
-echo "== RuneLite closed (both clients)"
+start_client() {
+  local n=$1 fl
+  lines[$n]=$(cat "$(log_of "$n")" 2>/dev/null | wc -l)
+  mapfile -t fl < <(client_flags "$n")
+  if [ "$n" = 1 ]; then
+    echo "== Starting client 1"
+    java "${fl[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+  else
+    prepare_client2
+    echo "== Starting client 2"
+    HOME="$h2" java "${fl[@]}" -Duser.home="$h2" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+  fi
+  pid[$n]=$!
+  since[$n]=$SECONDS
+  ready[$n]=0
+}
+
+# Closing = what closing the window does (RuneLite saves its settings); forced after 20 s.
+close_client() {
+  local p=${pid[$1]}
+  echo "== Closing client $1"
+  closing[$1]=1
+  kill -TERM "$p" 2>/dev/null
+  ( sleep 20; kill -0 "$p" 2>/dev/null && kill -KILL "$p" 2>/dev/null ) &
+}
+
+last=""
+while :; do
+  w=$(tr -dc '12' < "$want" 2>/dev/null)
+  for n in 1 2; do
+    if alive "$n"; then
+      if [ "${ready[$n]}" = 0 ]; then
+        if tail -n +"$((lines[$n] + 1))" "$(log_of "$n")" 2>/dev/null | grep -q "Client initialization took" \
+            || [ $((SECONDS - since[$n])) -ge 300 ]; then
+          ready[$n]=1
+        fi
+      fi
+      [[ "$w" != *$n* ]] && [ -z "${closing[$n]:-}" ] && close_client "$n"
+    elif [ -n "${pid[$n]:-}" ]; then
+      # It closed (asked to, or by itself): don't start it again unless asked.
+      echo "== Client $n closed"
+      unset "pid[$n]" "closing[$n]"
+      ready[$n]=0
+      w=${w//$n/}
+      printf '%s\n' "$w" > "$want.tmp" && mv "$want.tmp" "$want"
+    elif [[ "$w" == *$n* ]]; then
+      # One at a time, so the two launchers never update the same RuneLite files together
+      # (up to 5 minutes for a first start that downloads).
+      o=$((3 - n))
+      if ! alive "$o" || [ "${ready[$o]}" = 1 ]; then start_client "$n"; fi
+    fi
+  done
+  r=""
+  for n in 1 2; do
+    if alive "$n"; then r+="$n"; [ "${ready[$n]}" = 1 ] || r+="s"; fi
+  done
+  if [ "$r" != "$last" ]; then
+    printf '%s\n' "$r" > "$state.tmp" && mv "$state.tmp" "$state"
+    last=$r
+  fi
+  [ -z "$r" ] && [ -z "$(tr -dc '12' < "$want" 2>/dev/null)" ] && break
+  sleep 1
+done
+kill $(jobs -p) 2>/dev/null
+echo "== RuneLite closed (no client left)"

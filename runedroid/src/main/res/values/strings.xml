@@ -115,6 +115,15 @@
     <string name="rd_qs_solo">Only the one you\'re using</string>
     <string name="rd_qs_swap">Swap sides</string>
     <string name="rd_qs_swapped">Swapped</string>
+    <string name="rd_qs_client_playing">Playing</string>
+    <string name="rd_qs_client_starting">Starting…</string>
+    <string name="rd_qs_client_closed">Closed</string>
+    <string name="rd_qs_client_hint">Tap a character to open or close it. In tap-to-click mode, the first touch on the other client only picks it (yellow frame); the next one plays.</string>
+    <string name="rd_qs_client_last">That\'s the only one open. To quit, use Stop game.</string>
+    <string name="rd_qs_client_opening">Opening %1$s…</string>
+    <string name="rd_qs_client_closing">Closing %1$s…</string>
+    <string name="rd_play_who">Who\'s playing?</string>
+    <string name="rd_play_both">Both, side by side</string>
     <string name="rd_qs_controls">Controls</string>
     <string name="rd_qs_touch">Touch</string>
     <string name="rd_qs_touch_cursor">Mouse cursor</string>
