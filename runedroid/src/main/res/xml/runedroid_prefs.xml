@@ -1,494 +1,525 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Each top-level category is a tab (shown one at a time, see SettingsActivity); the
+     categories inside it are its sections. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <PreferenceCategory app:title="Controls" app:iconSpaceReserved="false">
-        <ListPreference
-            app:key="touchMode"
-            app:title="Control mode"
-            app:defaultValue="1"
-            app:entries="@array/rd_touch_mode_entries"
-            app:entryValues="@array/rd_touch_mode_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_instant_tap"
-            app:title="Instant click (tap mode)"
-            app:summary="Click the moment your finger touches instead of when it lifts. Long-press right click is off while this is on (use R or two-finger tap)."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_longpress_right"
-            app:title="Long-press = right click"
-            app:defaultValue="tap"
-            app:entries="@array/rd_longpress_entries"
-            app:entryValues="@array/rd_longpress_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_longpress_ms"
-            app:title="Long-press delay (ms)"
-            app:defaultValue="450"
-            app:min="200"
-            android:max="1000"
-            app:seekBarIncrement="25"
-            app:showSeekBarValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_right_button"
-            app:title="Right-click button R"
-            app:summary="Tap R, then tap the game: that tap is a right click"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_two_finger_rotate"
-            app:title="Two-finger drag = rotate camera"
-            app:summary="Off = two-finger drag scrolls instead"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_pinch_zoom"
-            app:title="Pinch = zoom the game camera"
-            app:summary="Off = pinch zooms the screen image instead"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_pinch_speed"
-            app:title="Pinch zoom speed (%)"
-            app:defaultValue="100"
-            app:min="25"
-            android:max="300"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:dependency="rd_pinch_zoom"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_pinch_invert"
-            app:title="Invert pinch zoom"
-            app:dependency="rd_pinch_zoom"
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_shift"
-            app:title="Shift button ⇧"
-            app:summary="Tap to hold Shift down (shift-click drop), tap again to let go"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_keybar"
-            app:title="Quick-key bar"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <EditTextPreference
-            app:key="rd_keybar_keys"
-            app:title="Quick-key bar keys"
-            app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace, Delete, Insert, and - = ; [ ] / `"
-            app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
-            app:dependency="rd_show_keybar"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_camera"
-            app:title="Camera button 🎥"
-            app:summary="Rotate the camera from a button. Pick how it works below."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_camera_style"
-            app:title="Camera button style"
-            app:summary="%s"
-            app:defaultValue="mouse"
-            app:entries="@array/rd_camera_style_entries"
-            app:entryValues="@array/rd_camera_style_values"
-            app:dependency="rd_show_camera"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_stick_dead_zone"
-            app:title="Joystick dead zone (%)"
-            app:summary="Size of the square in the middle of the joystick, where nothing is pressed"
-            app:defaultValue="35"
-            app:min="15"
-            android:max="60"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_scroll"
-            app:title="Scroll button ↕"
-            app:summary="Hold it and drag up/down to scroll whatever the cursor is on: bank, RuneLite’s side panel, chat. Or hold it and drag another finger on the game (in tap mode that finger picks the spot)."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_camera_speed"
-            app:title="Camera drag speed (%)"
-            app:defaultValue="100"
-            app:min="25"
-            android:max="300"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:dependency="rd_show_camera"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_keyboard_mode"
-            app:title="Keyboard"
-            app:defaultValue="system"
-            app:entries="@array/rd_keyboard_entries"
-            app:entryValues="@array/rd_keyboard_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_kb_style"
-            app:title="Game keyboard style"
-            app:defaultValue="full"
-            app:entries="@array/rd_kb_style_entries"
-            app:entryValues="@array/rd_kb_style_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_kb_theme"
-            app:title="Game keyboard colours"
-            app:defaultValue="brown"
-            app:entries="@array/rd_kb_theme_entries"
-            app:entryValues="@array/rd_kb_theme_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_kb_preview"
-            app:title="Key preview"
-            app:summary="Shows a big copy of the key above your finger while you press it"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_kb_side"
-            app:title="One-handed side"
-            app:defaultValue="right"
-            app:entries="@array/rd_kb_side_entries"
-            app:entryValues="@array/rd_kb_side_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_kb_float_opacity"
-            app:title="Floating keyboard opacity (%)"
-            app:defaultValue="92"
-            app:min="40"
-            android:max="100"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_kb_reset"
-            app:title="Reset game keyboard size and position"
-            app:summary="Shortcut in the game: hold Fn on the keyboard to switch style or resize / move it. Portrait and landscape remember their own size and spot."
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_shrink_for_keyboard"
-            app:title="Shrink game above the Android keyboard"
-            app:summary="Game resizes to fit instead of being covered (Android keyboard only)"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_keyboard_locked"
-            app:title="Keep game keyboard open"
-            app:summary="Built-in keyboard only: it opens with the game and comes back after you hide it. In split screen / floating windows the Android keyboard is used instead."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_hide_with_peripherals"
-            app:title="Hide buttons when a mouse or keyboard is plugged in"
-            app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_quick"
-            app:title="Quick settings button ⚙"
-            app:summary="Sound, controls, keyboard, sharpness and more, one tap away while you play. Long-press 🖱 opens them too."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_show_keyboard_button"
-            app:title="Keyboard button ⌨"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_button_size"
-            app:title="Button size (dp)"
-            app:defaultValue="48"
-            app:min="32"
-            android:max="96"
-            app:seekBarIncrement="4"
-            app:showSeekBarValue="true"
-            app:iconSpaceReserved="false" />
-        <SeekBarPreference
-            app:key="rd_button_opacity"
-            app:title="Button opacity (%)"
-            app:defaultValue="55"
-            app:min="15"
-            android:max="100"
-            app:seekBarIncrement="5"
-            app:showSeekBarValue="true"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_move_buttons"
-            app:title="Move buttons"
-            app:summary="Drag any button or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also in the game: ⚙ → Move them"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_zones_help"
-            app:title="Interface zones (inventory, minimap, chat, sidebar)"
-            app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). Inventory and minimap are kept for later. In the game: ⚙ → Move them → Zones. Tap here to start."
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_zones_reset"
-            app:title="Reset interface zones"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_reset_positions"
-            app:title="Reset button positions"
-            app:summary="Both layouts back to the bottom-left column"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_controls" app:title="Controls" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_controls_0" app:title="Touch" app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="touchMode"
+                app:title="Control mode"
+                app:defaultValue="1"
+                app:entries="@array/rd_touch_mode_entries"
+                app:entryValues="@array/rd_touch_mode_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_instant_tap"
+                app:title="Instant click (tap mode)"
+                app:summary="Click the moment your finger touches instead of when it lifts. Long-press right click is off while this is on (use R or two-finger tap)."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_longpress_right"
+                app:title="Long-press = right click"
+                app:defaultValue="tap"
+                app:entries="@array/rd_longpress_entries"
+                app:entryValues="@array/rd_longpress_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_longpress_ms"
+                app:title="Long-press delay (ms)"
+                app:defaultValue="450"
+                app:min="200"
+                android:max="1000"
+                app:seekBarIncrement="25"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_controls_1" app:title="Gestures" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_two_finger_rotate"
+                app:title="Two-finger drag = rotate camera"
+                app:summary="Off = two-finger drag scrolls instead"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_camera_speed"
+                app:title="Camera drag speed (%)"
+                app:defaultValue="100"
+                app:min="25"
+                android:max="300"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:dependency="rd_show_camera"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_pinch_zoom"
+                app:title="Pinch = zoom the game camera"
+                app:summary="Off = pinch zooms the screen image instead"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_pinch_speed"
+                app:title="Pinch zoom speed (%)"
+                app:defaultValue="100"
+                app:min="25"
+                android:max="300"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:dependency="rd_pinch_zoom"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_pinch_invert"
+                app:title="Invert pinch zoom"
+                app:dependency="rd_pinch_zoom"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_controls_2" app:title="Interface zones" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_zones_help"
+                app:title="Interface zones (inventory, minimap, chat, sidebar)"
+                app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). Inventory and minimap are kept for later. In the game: ⚙ → Move them → Zones. Tap here to start."
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_zones_reset"
+                app:title="Reset interface zones"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Performance" app:iconSpaceReserved="false">
-        <ListPreference
-            app:key="rd_renderer"
-            app:title="Graphics driver"
-            app:defaultValue="gpu"
-            app:entries="@array/rd_renderer_entries"
-            app:entryValues="@array/rd_renderer_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_glthread"
-            app:title="GL threading (experimental)"
-            app:summary="Runs the graphics driver’s work on its own CPU thread. Can give more fps when the CPU is what holds it back (117 HD, busy areas); doesn’t help every setup, so compare with it on and off. Applies when the game starts."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_sustained"
-            app:title="Steady performance"
-            app:summary="Asks Android for steady clock speeds instead of short bursts: fewer fps drops from heat in long sessions, but a slightly lower top speed. Some phones ignore it."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_present"
-            app:title="Frame presentation"
-            app:defaultValue="compat"
-            app:entries="@array/rd_present_entries"
-            app:entryValues="@array/rd_present_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_render_scale"
-            app:title="Render resolution (landscape)"
-            app:summary="%s. Lower is faster and makes everything bigger. Goes sharper by itself whenever RuneLite wouldn’t fit (split screen, floating window, keyboard open)."
-            app:defaultValue="200"
-            app:entries="@array/rd_render_scale_entries"
-            app:entryValues="@array/rd_render_scale_values"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_render_scale_portrait"
-            app:title="Render resolution (portrait)"
-            app:summary="%s"
-            app:defaultValue="auto"
-            app:entries="@array/rd_render_scale_entries"
-            app:entryValues="@array/rd_render_scale_values"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_ui_scale"
-            app:title="RuneLite UI scale"
-            app:summary="%s. Bigger, sharp text and panels. Applies when the game starts. When it doesn’t fit (portrait has less room), the game is made as big as fits instead."
-            app:defaultValue="1"
-            app:entries="@array/rd_ui_scale_entries"
-            app:entryValues="@array/rd_ui_scale_values"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_heap"
-            app:title="Java memory"
-            app:summary="%s. More helps with 117 HD and lots of plugins. Only sizes this device has room for are listed. Applies when the game starts."
-            app:defaultValue="1024m"
-            app:entries="@array/rd_heap_entries"
-            app:entryValues="@array/rd_heap_values"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_buttons" app:title="Buttons" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_buttons_0" app:title="Which buttons" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_show_quick"
+                app:title="Quick settings button ⚙"
+                app:summary="Sound, controls, keyboard, sharpness and more, one tap away while you play. Long-press 🖱 opens them too."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_keyboard_button"
+                app:title="Keyboard button ⌨"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_right_button"
+                app:title="Right-click button R"
+                app:summary="Tap R, then tap the game: that tap is a right click"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_shift"
+                app:title="Shift button ⇧"
+                app:summary="Tap to hold Shift down (shift-click drop), tap again to let go"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_scroll"
+                app:title="Scroll button ↕"
+                app:summary="Hold it and drag up/down to scroll whatever the cursor is on: bank, RuneLite’s side panel, chat. Or hold it and drag another finger on the game (in tap mode that finger picks the spot)."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_camera"
+                app:title="Camera button 🎥"
+                app:summary="Rotate the camera from a button. Pick how it works below."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_camera_style"
+                app:title="Camera button style"
+                app:summary="%s"
+                app:defaultValue="mouse"
+                app:entries="@array/rd_camera_style_entries"
+                app:entryValues="@array/rd_camera_style_values"
+                app:dependency="rd_show_camera"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_stick_dead_zone"
+                app:title="Joystick dead zone (%)"
+                app:summary="Size of the square in the middle of the joystick, where nothing is pressed"
+                app:defaultValue="35"
+                app:min="15"
+                android:max="60"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_show_keybar"
+                app:title="Quick-key bar"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <EditTextPreference
+                app:key="rd_keybar_keys"
+                app:title="Quick-key bar keys"
+                app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace, Delete, Insert, and - = ; [ ] / `"
+                app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
+                app:dependency="rd_show_keybar"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_buttons_1" app:title="Size and place" app:iconSpaceReserved="false">
+            <SeekBarPreference
+                app:key="rd_button_size"
+                app:title="Button size (dp)"
+                app:defaultValue="48"
+                app:min="32"
+                android:max="96"
+                app:seekBarIncrement="4"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_button_opacity"
+                app:title="Button opacity (%)"
+                app:defaultValue="55"
+                app:min="15"
+                android:max="100"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_move_buttons"
+                app:title="Move buttons"
+                app:summary="Drag any button or the key bar anywhere on the game screen, then tap Done. Portrait and landscape each have their own layout. Also in the game: ⚙ → Move them"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_reset_positions"
+                app:title="Reset button positions"
+                app:summary="Both layouts back to the bottom-left column"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_hide_with_peripherals"
+                app:title="Hide buttons when a mouse or keyboard is plugged in"
+                app:summary="The on-screen buttons step aside while a real mouse or keyboard is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_haptics"
+                app:title="Vibrate on button press"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Notifications &amp; background" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            app:key="rd_notify"
-            app:title="RuneLite alerts as Android notifications"
-            app:summary="Idle, low HP, inventory full… while you’re away from the game. To also get them while you’re looking at it: RuneLite settings → Notification settings → Send notifications when focused"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_notify_playing"
-            app:title="Also notify while the game is on screen"
-            app:dependency="rd_notify"
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_background"
-            app:title="Keep running with the screen off"
-            app:summary="For AFK skilling. Uses more battery while the screen is off."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_dual_clients"
-            app:title="Two clients"
-            app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Play then asks who’s playing: either one or both, and quick settings ⚙ opens or closes each one later. Touch a client to pick it (in tap-to-click mode the first touch only picks it); the keyboard types into the one you picked. Pick whose sound you hear in quick settings. Two running use about twice the memory and battery, and each gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_fast_start"
-            app:title="Faster startup"
-            app:summary="Runs the game in the RuneLite launcher’s own Java process (one start instead of two) and keeps a class cache, so the next starts are quicker. The first start after a RuneLite update builds the cache again. Turn off if RuneLite misbehaves after an update."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_battery_saver"
-            app:title="Battery saver while the game is off screen"
-            app:summary="When you leave the game or the screen turns off, RuneLite is told it’s in the background, like an unfocused window on a PC. Turn on RuneLite’s FPS Control plugin → Limit FPS Unfocused and set the Unfocused FPS target low (5–10): it then barely draws while you’re away, and goes back to full speed when you return."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_battery"
-            app:title="Turn off battery optimization"
-            app:summary="Stops Android from killing the game in the background (recommended for AFK)"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_keyboard" app:title="Keyboard" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_keyboard_0" app:title="Which keyboard" app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="rd_keyboard_mode"
+                app:title="Keyboard"
+                app:defaultValue="system"
+                app:entries="@array/rd_keyboard_entries"
+                app:entryValues="@array/rd_keyboard_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_keyboard_locked"
+                app:title="Keep game keyboard open"
+                app:summary="Built-in keyboard only: it opens with the game and comes back after you hide it. In split screen / floating windows the Android keyboard is used instead."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_shrink_for_keyboard"
+                app:title="Shrink game above the Android keyboard"
+                app:summary="Game resizes to fit instead of being covered (Android keyboard only)"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_keyboard_1" app:title="Game keyboard" app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="rd_kb_style"
+                app:title="Game keyboard style"
+                app:defaultValue="full"
+                app:entries="@array/rd_kb_style_entries"
+                app:entryValues="@array/rd_kb_style_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_kb_theme"
+                app:title="Game keyboard colours"
+                app:defaultValue="brown"
+                app:entries="@array/rd_kb_theme_entries"
+                app:entryValues="@array/rd_kb_theme_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_kb_preview"
+                app:title="Key preview"
+                app:summary="Shows a big copy of the key above your finger while you press it"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_kb_side"
+                app:title="One-handed side"
+                app:defaultValue="right"
+                app:entries="@array/rd_kb_side_entries"
+                app:entryValues="@array/rd_kb_side_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_kb_float_opacity"
+                app:title="Floating keyboard opacity (%)"
+                app:defaultValue="92"
+                app:min="40"
+                android:max="100"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_kb_reset"
+                app:title="Reset game keyboard size and position"
+                app:summary="Shortcut in the game: hold Fn on the keyboard to switch style or resize / move it. Portrait and landscape remember their own size and spot."
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Sound" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            app:key="rd_sound"
-            app:title="Game sound"
-            app:summary="Applies next time the game starts. To mute while playing, use quick settings ⚙ → Sound."
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="rd_sound_from"
-            app:title="Sound comes from"
-            app:defaultValue="follow"
-            app:entries="@array/rd_sound_from_entries"
-            app:entryValues="@array/rd_sound_from_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_graphics" app:title="Graphics" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_graphics_0" app:title="Speed" app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="rd_renderer"
+                app:title="Graphics driver"
+                app:defaultValue="gpu"
+                app:entries="@array/rd_renderer_entries"
+                app:entryValues="@array/rd_renderer_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_present"
+                app:title="Frame presentation"
+                app:defaultValue="compat"
+                app:entries="@array/rd_present_entries"
+                app:entryValues="@array/rd_present_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_glthread"
+                app:title="GL threading (experimental)"
+                app:summary="Runs the graphics driver’s work on its own CPU thread. Can give more fps when the CPU is what holds it back (117 HD, busy areas); doesn’t help every setup, so compare with it on and off. Applies when the game starts."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_sustained"
+                app:title="Steady performance"
+                app:summary="Asks Android for steady clock speeds instead of short bursts: fewer fps drops from heat in long sessions, but a slightly lower top speed. Some phones ignore it."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_fast_start"
+                app:title="Faster startup"
+                app:summary="Runs the game in the RuneLite launcher’s own Java process (one start instead of two) and keeps a class cache, so the next starts are quicker. The first start after a RuneLite update builds the cache again. Turn off if RuneLite misbehaves after an update."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_heap"
+                app:title="Java memory"
+                app:summary="%s. More helps with 117 HD and lots of plugins. Only sizes this device has room for are listed. Applies when the game starts."
+                app:defaultValue="1024m"
+                app:entries="@array/rd_heap_entries"
+                app:entryValues="@array/rd_heap_values"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_graphics_1" app:title="Resolution and size" app:iconSpaceReserved="false">
+            <ListPreference
+                app:key="rd_render_scale"
+                app:title="Render resolution (landscape)"
+                app:summary="%s. Lower is faster and makes everything bigger. Goes sharper by itself whenever RuneLite wouldn’t fit (split screen, floating window, keyboard open)."
+                app:defaultValue="200"
+                app:entries="@array/rd_render_scale_entries"
+                app:entryValues="@array/rd_render_scale_values"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_render_scale_portrait"
+                app:title="Render resolution (portrait)"
+                app:summary="%s"
+                app:defaultValue="auto"
+                app:entries="@array/rd_render_scale_entries"
+                app:entryValues="@array/rd_render_scale_values"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_ui_scale"
+                app:title="RuneLite UI scale"
+                app:summary="%s. Bigger, sharp text and panels. Applies when the game starts. When it doesn’t fit (portrait has less room), the game is made as big as fits instead."
+                app:defaultValue="1"
+                app:entries="@array/rd_ui_scale_entries"
+                app:entryValues="@array/rd_ui_scale_values"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_graphics_2" app:title="Screen" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="fullscreen"
+                app:title="Fullscreen"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="forceOrientation"
+                app:title="Orientation"
+                app:defaultValue="landscape"
+                app:entries="@array/rd_orientation_entries"
+                app:entryValues="@array/rd_orientation_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="PIP"
+                app:title="Picture-in-picture when leaving the game"
+                app:summary="Keep watching the game in a small floating window (view only)"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Display" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            app:key="fullscreen"
-            app:title="Fullscreen"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="PIP"
-            app:title="Picture-in-picture when leaving the game"
-            app:summary="Keep watching the game in a small floating window (view only)"
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <ListPreference
-            app:key="forceOrientation"
-            app:title="Orientation"
-            app:defaultValue="landscape"
-            app:entries="@array/rd_orientation_entries"
-            app:entryValues="@array/rd_orientation_values"
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_game" app:title="Game" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_game_0" app:title="Sound" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_sound"
+                app:title="Game sound"
+                app:summary="Applies next time the game starts. To mute while playing, use quick settings ⚙ → Sound."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_sound_from"
+                app:title="Sound comes from"
+                app:defaultValue="follow"
+                app:entries="@array/rd_sound_from_entries"
+                app:entryValues="@array/rd_sound_from_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_game_1" app:title="Two clients" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_dual_clients"
+                app:title="Two clients"
+                app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Play then asks who’s playing: either one or both, and quick settings ⚙ opens or closes each one later. Touch a client to pick it (in tap-to-click mode the first touch only picks it); the keyboard types into the one you picked. Pick whose sound you hear in quick settings. Two running use about twice the memory and battery, and each gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_game_2" app:title="Notifications" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_notify"
+                app:title="RuneLite alerts as Android notifications"
+                app:summary="Idle, low HP, inventory full… while you’re away from the game. To also get them while you’re looking at it: RuneLite settings → Notification settings → Send notifications when focused"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_notify_playing"
+                app:title="Also notify while the game is on screen"
+                app:dependency="rd_notify"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_game_3" app:title="In the background" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_background"
+                app:title="Keep running with the screen off"
+                app:summary="For AFK skilling. Uses more battery while the screen is off."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_battery_saver"
+                app:title="Battery saver while the game is off screen"
+                app:summary="When you leave the game or the screen turns off, RuneLite is told it’s in the background, like an unfocused window on a PC. Turn on RuneLite’s FPS Control plugin → Limit FPS Unfocused and set the Unfocused FPS target low (5–10): it then barely draws while you’re away, and goes back to full speed when you return."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_battery"
+                app:title="Turn off battery optimization"
+                app:summary="Stops Android from killing the game in the background (recommended for AFK)"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_game_4" app:title="Screenshots" app:iconSpaceReserved="false">
+            <SwitchPreferenceCompat
+                app:key="rd_screenshots"
+                app:title="Save RuneLite screenshots to gallery"
+                app:summary="Pictures/RuneDroid (Android 10+)"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Extras" app:iconSpaceReserved="false">
-        <SwitchPreferenceCompat
-            app:key="rd_screenshots"
-            app:title="Save RuneLite screenshots to gallery"
-            app:summary="Pictures/RuneDroid (Android 10+)"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_haptics"
-            app:title="Vibrate on button press"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_check_now"
-            app:title="Check for updates now"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_update_check"
-            app:title="Check for updates automatically"
-            app:summary="Shows a banner on the launcher when GitHub has a newer app or environment"
-            app:defaultValue="true"
-            app:iconSpaceReserved="false" />
+    <PreferenceCategory app:key="tab_app" app:title="App" app:iconSpaceReserved="false">
+        <PreferenceCategory app:key="tab_app_0" app:title="Account" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_jagex_login"
+                app:title="Log in with Jagex Account"
+                app:summary="Logs in through Jagex’s own page in your browser (with 2FA), then you pick your character. Unofficial, like the Bolt launcher on Linux: works the way the Jagex Launcher does, but isn’t made by Jagex."
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_import_credentials"
+                app:title="Or: import credentials.properties"
+                app:summary="For Jagex Accounts: make this file with RuneLite on your PC (see README), then import it here."
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_remove_credentials"
+                app:title="Remove saved login"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_app_1" app:title="Backup" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_backup"
+                app:title="Back up settings"
+                app:summary="Saves RuneDroid’s settings (buttons, keyboard, zones, every option) and your RuneLite profiles, plugin settings and plugin data to one zip, wherever you pick (Downloads, Drive…). Not included: your login, screenshots, caches."
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_restore"
+                app:title="Restore settings"
+                app:summary="From a RuneDroid backup, or from a zip of your PC’s .runelite folder (its profiles2 folder is enough) to bring your desktop setup over. Stop the game first."
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_app_2" app:title="Updates" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_check_now"
+                app:title="Check for updates now"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_update_check"
+                app:title="Check for updates automatically"
+                app:summary="Shows a banner on the launcher when GitHub has a newer app or environment"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_app_3" app:title="Environment" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_reinstall_env"
+                app:title="Reinstall environment"
+                app:summary="Downloads the Linux environment again (~200 MB). Only needed if something in it broke; updates show up on the main screen by themselves. Your RuneLite settings and login are kept."
+                app:iconSpaceReserved="false" />
+            <EditTextPreference
+                app:key="rd_rootfs_url"
+                app:title="Environment download URL"
+                app:defaultValue=""
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
+        <PreferenceCategory app:key="tab_app_4" app:title="Advanced" app:iconSpaceReserved="false">
+            <EditTextPreference
+                app:key="rd_extra_jvm"
+                app:title="Extra Java options"
+                app:defaultValue=""
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <EditTextPreference
+                app:key="rd_extra_env"
+                app:title="Extra environment variables"
+                app:summary="One KEY=VALUE per line (e.g. Mesa / Turnip debug flags)"
+                app:defaultValue=""
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_legacy_drawing"
+                app:title="Legacy drawing"
+                app:summary="Turn on only if the screen stays black or flickers"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_debug_log"
+                app:title="Verbose log"
+                app:summary="More output in the launcher log (slower)"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <Preference
+                app:key="rd_advanced_display"
+                app:title="Display &amp; input (advanced)"
+                app:summary="All Termux:X11 options: gestures, keyboard bar, pointer capture, …"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
     </PreferenceCategory>
 
-    <PreferenceCategory app:title="Backup" app:iconSpaceReserved="false">
-        <Preference
-            app:key="rd_backup"
-            app:title="Back up settings"
-            app:summary="Saves RuneDroid’s settings (buttons, keyboard, zones, every option) and your RuneLite profiles, plugin settings and plugin data to one zip, wherever you pick (Downloads, Drive…). Not included: your login, screenshots, caches."
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_restore"
-            app:title="Restore settings"
-            app:summary="From a RuneDroid backup, or from a zip of your PC’s .runelite folder (its profiles2 folder is enough) to bring your desktop setup over. Stop the game first."
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="Account" app:iconSpaceReserved="false">
-        <Preference
-            app:key="rd_jagex_login"
-            app:title="Log in with Jagex Account"
-            app:summary="Logs in through Jagex’s own page in your browser (with 2FA), then you pick your character. Unofficial, like the Bolt launcher on Linux: works the way the Jagex Launcher does, but isn’t made by Jagex."
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_import_credentials"
-            app:title="Or: import credentials.properties"
-            app:summary="For Jagex Accounts: make this file with RuneLite on your PC (see README), then import it here."
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_remove_credentials"
-            app:title="Remove saved login"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="Environment" app:iconSpaceReserved="false">
-        <Preference
-            app:key="rd_reinstall_env"
-            app:title="Reinstall environment"
-            app:summary="Downloads the Linux environment again (~200 MB). Only needed if something in it broke; updates show up on the main screen by themselves. Your RuneLite settings and login are kept."
-            app:iconSpaceReserved="false" />
-        <EditTextPreference
-            app:key="rd_rootfs_url"
-            app:title="Environment download URL"
-            app:defaultValue=""
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
-
-    <PreferenceCategory app:title="Advanced" app:iconSpaceReserved="false">
-        <EditTextPreference
-            app:key="rd_extra_jvm"
-            app:title="Extra Java options"
-            app:defaultValue=""
-            app:useSimpleSummaryProvider="true"
-            app:iconSpaceReserved="false" />
-        <EditTextPreference
-            app:key="rd_extra_env"
-            app:title="Extra environment variables"
-            app:summary="One KEY=VALUE per line (e.g. Mesa / Turnip debug flags)"
-            app:defaultValue=""
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_legacy_drawing"
-            app:title="Legacy drawing"
-            app:summary="Turn on only if the screen stays black or flickers"
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <SwitchPreferenceCompat
-            app:key="rd_debug_log"
-            app:title="Verbose log"
-            app:summary="More output in the launcher log (slower)"
-            app:defaultValue="false"
-            app:iconSpaceReserved="false" />
-        <Preference
-            app:key="rd_advanced_display"
-            app:title="Display &amp; input (advanced)"
-            app:summary="All Termux:X11 options: gestures, keyboard bar, pointer capture, …"
-            app:iconSpaceReserved="false" />
-    </PreferenceCategory>
 </PreferenceScreen>

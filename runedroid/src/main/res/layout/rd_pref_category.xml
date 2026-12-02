@@ -4,8 +4,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="16dp"
-    android:paddingTop="32dp"
+    android:tag="rd_cat"
+    android:paddingStart="18dp"
+    android:paddingTop="24dp"
     android:paddingEnd="16dp"
     android:paddingBottom="4dp">
 
@@ -17,6 +18,6 @@
         android:paddingBottom="8dp"
         android:fontFamily="@font/rd_pixel"
         android:textColor="@color/rd_yellow"
-        android:textSize="22sp" />
+        android:textSize="19sp" />
 
 </LinearLayout>

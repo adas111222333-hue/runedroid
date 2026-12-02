@@ -97,6 +97,8 @@
     <string name="rd_account2_logged_in">Second client: %1$s (tap to switch, hold to remove)</string>
     <string name="rd_account2_remove">Remove the second client\'s login? The game then starts with one client.</string>
     <string name="rd_remove">Remove</string>
+    <string name="rd_settings_search">🔍  Search settings</string>
+    <string name="rd_settings_nothing">No settings match “%1$s”</string>
     <string name="rd_qs_title">Quick settings</string>
     <string name="rd_qs_tip">Tip: ⚙ opens quick settings: sound, controls, keyboard, sharpness and more (long-press 🖱 works too)</string>
     <string name="rd_qs_on">On</string>

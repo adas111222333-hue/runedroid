@@ -66,21 +66,313 @@ public class SettingsActivity extends AppCompatActivity {
             }
         }
 
+        // ------------------------------------------------------------ tabs, search, cards
+
+        /** The tabs: top-level categories in runedroid_prefs.xml, one shown at a time. */
+        static final String[] TABS = {"tab_controls", "tab_buttons", "tab_keyboard", "tab_graphics", "tab_game", "tab_app"};
+        private static final String TAB_PREF = "rd_settings_tab";
+        private final java.util.List<androidx.preference.PreferenceCategory> tabs = new java.util.ArrayList<>();
+        private final java.util.Map<Preference, CharSequence> sectionTitles = new java.util.HashMap<>();
+        private int tab;
+        private String query = "";
+        private android.widget.LinearLayout chips;
+        private android.widget.HorizontalScrollView chipScroll;
+        private android.widget.TextView empty;
+
+        /** Extra words a setting can be found by (what people might type instead of its title). */
+        private static final java.util.Map<String, String> KEYWORDS = new java.util.HashMap<>();
+        static {
+            KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
+            KEYWORDS.put("rd_render_scale", "resolution sharpness quality fps blurry");
+            KEYWORDS.put("rd_render_scale_portrait", "resolution sharpness quality fps blurry vertical");
+            KEYWORDS.put("rd_ui_scale", "size bigger smaller interface");
+            KEYWORDS.put("rd_glthread", "fps performance speed");
+            KEYWORDS.put("rd_sustained", "fps throttle heat performance");
+            KEYWORDS.put("rd_present", "fps vsync performance");
+            KEYWORDS.put("rd_renderer", "gpu cpu driver graphics");
+            KEYWORDS.put("rd_heap", "ram memory");
+            KEYWORDS.put("rd_sound", "audio volume mute");
+            KEYWORDS.put("rd_sound_from", "audio volume mute two clients");
+            KEYWORDS.put("rd_dual_clients", "multi second account alt multilog split");
+            KEYWORDS.put("rd_camera_style", "joystick stick arrows");
+            KEYWORDS.put("rd_show_camera", "joystick stick rotate");
+            KEYWORDS.put("rd_keyboard_mode", "typing ime android built-in");
+            KEYWORDS.put("forceOrientation", "portrait landscape rotate rotation vertical");
+            KEYWORDS.put("rd_haptics", "vibration vibrate feedback");
+            KEYWORDS.put("rd_battery_saver", "fps unfocused background");
+            KEYWORDS.put("rd_background", "afk screen off");
+            KEYWORDS.put("rd_jagex_login", "account login sign in");
+            KEYWORDS.put("rd_show_quick", "quick settings gear");
+            KEYWORDS.put("rd_pinch_zoom", "zoom camera");
+        }
+
+        @Override
+        public android.view.View onCreateView(@androidx.annotation.NonNull android.view.LayoutInflater inflater,
+                                              android.view.ViewGroup container, Bundle savedInstanceState) {
+            android.view.View list = super.onCreateView(inflater, container, savedInstanceState);
+            android.content.Context c = requireContext();
+            android.widget.LinearLayout root = new android.widget.LinearLayout(c);
+            root.setOrientation(android.widget.LinearLayout.VERTICAL);
+            root.setFocusableInTouchMode(true); // the search box doesn't pop the keyboard up on open
+
+            // Search box.
+            android.widget.FrameLayout box = new android.widget.FrameLayout(c);
+            android.widget.EditText search = new android.widget.EditText(c);
+            search.setHint(R.string.rd_settings_search);
+            search.setSingleLine(true);
+            search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+            search.setTypeface(OsrsStyle.font(c));
+            search.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            search.setTextColor(OsrsStyle.TEXT);
+            search.setHintTextColor(OsrsStyle.DIM);
+            android.graphics.drawable.GradientDrawable sb = new android.graphics.drawable.GradientDrawable();
+            sb.setColor(0xFF3A3027);
+            sb.setCornerRadius(dp(14));
+            search.setBackground(sb);
+            search.setPadding(dp(16), dp(12), dp(48), dp(12));
+            box.addView(search, new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            android.widget.TextView clear = new android.widget.TextView(c);
+            clear.setText("\u2715"); // ✕
+            clear.setGravity(android.view.Gravity.CENTER);
+            OsrsStyle.text(clear, OsrsStyle.ORANGE);
+            clear.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            clear.setVisibility(android.view.View.GONE);
+            clear.setOnClickListener(v -> search.setText(""));
+            box.addView(clear, new android.widget.FrameLayout.LayoutParams(dp(48), dp(48),
+                    android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL));
+            search.addTextChangedListener(new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence t, int a, int b, int n) {}
+                @Override public void onTextChanged(CharSequence t, int a, int b, int n) {}
+                @Override public void afterTextChanged(android.text.Editable e) {
+                    query = e.toString().trim();
+                    clear.setVisibility(query.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+                    apply();
+                }
+            });
+            search.setOnEditorActionListener((v, id, ev) -> {
+                android.view.inputmethod.InputMethodManager im = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
+                if (im != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                return true;
+            });
+            android.widget.LinearLayout.LayoutParams blp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.setMargins(dp(14), dp(12), dp(14), dp(4));
+            root.addView(box, blp);
+
+            // Tabs: a row of chips you can swipe sideways.
+            chipScroll = new android.widget.HorizontalScrollView(c);
+            chipScroll.setHorizontalScrollBarEnabled(false);
+            chips = new android.widget.LinearLayout(c);
+            chips.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            chips.setPadding(dp(10), dp(6), dp(10), dp(4));
+            for (int i = 0; i < tabs.size(); i++) {
+                final int at = i;
+                android.widget.TextView chip = new android.widget.TextView(c);
+                chip.setText(tabs.get(i).getTitle());
+                chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+                chip.setGravity(android.view.Gravity.CENTER);
+                chip.setPadding(dp(18), dp(10), dp(18), dp(10));
+                chip.setBackground(new OsrsStyle.Bevel(c, false).radius(dp(20)));
+                chip.setOnClickListener(v -> showTab(at));
+                android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                clp.setMargins(dp(4), 0, dp(4), 0);
+                chips.addView(chip, clp);
+            }
+            chipScroll.addView(chips);
+            root.addView(chipScroll);
+
+            empty = new android.widget.TextView(c);
+            empty.setGravity(android.view.Gravity.CENTER);
+            OsrsStyle.text(empty, OsrsStyle.DIM);
+            empty.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            empty.setPadding(dp(16), dp(32), dp(16), dp(16));
+            empty.setVisibility(android.view.View.GONE);
+            root.addView(empty);
+
+            root.addView(list, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            return root;
+        }
+
         @Override
         public void onViewCreated(@androidx.annotation.NonNull android.view.View view, Bundle savedInstanceState) {
             super.onViewCreated(view, savedInstanceState);
-            setDivider(androidx.core.content.ContextCompat.getDrawable(requireContext(), R.drawable.rd_pref_divider));
-            setDividerHeight(Math.round(2 * getResources().getDisplayMetrics().density));
-            getListView().setPadding(0, 0, 0, Math.round(32 * getResources().getDisplayMetrics().density));
+            setDivider(null); // the cards draw their own lines
+            setDividerHeight(0);
+            getListView().setPadding(0, dp(4), 0, dp(32));
             getListView().setClipToPadding(false);
+            getListView().addItemDecoration(new Cards(requireContext()));
             String to = requireActivity().getIntent().getStringExtra(EXTRA_SCROLL_TO);
-            if (to != null && savedInstanceState == null) scrollToPreference(to);
+            tab = Math.max(0, Math.min(tabs.size() - 1,
+                    getPreferenceManager().getSharedPreferences().getInt(TAB_PREF, 0)));
+            if (to != null && savedInstanceState == null) {
+                for (int i = 0; i < tabs.size(); i++)
+                    if (tabs.get(i).findPreference(to) != null) tab = i;
+            }
+            apply();
+            if (to != null && savedInstanceState == null)
+                getListView().post(() -> scrollToPreference(to));
+        }
+
+        private void showTab(int i) {
+            tab = i;
+            getPreferenceManager().getSharedPreferences().edit().putInt(TAB_PREF, i).apply();
+            android.view.View root = getView();
+            android.widget.EditText search = root == null ? null : findEditText(root);
+            if (!query.isEmpty() && search != null) search.setText(""); // back to plain tabs (calls apply)
+            else apply();
+            getListView().scrollToPosition(0);
+        }
+
+        private static android.widget.EditText findEditText(android.view.View v) {
+            if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+            if (v instanceof android.view.ViewGroup)
+                for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+                    android.widget.EditText e = findEditText(((android.view.ViewGroup) v).getChildAt(i));
+                    if (e != null) return e;
+                }
+            return null;
+        }
+
+        /**
+         * No search: only the chosen tab. Searching: every setting whose title, description or
+         * value has all the words, from all tabs, under "Tab · Section" headings.
+         */
+        private void apply() {
+            if (tabs.isEmpty()) return;
+            String[] words = query.toLowerCase(java.util.Locale.ROOT).split("\\s+");
+            int found = 0;
+            for (int t = 0; t < tabs.size(); t++) {
+                androidx.preference.PreferenceCategory tc = tabs.get(t);
+                boolean any = false;
+                for (int i = 0; i < tc.getPreferenceCount(); i++) {
+                    Preference sec = tc.getPreference(i);
+                    if (!sectionTitles.containsKey(sec)) sectionTitles.put(sec, sec.getTitle());
+                    boolean secAny = false;
+                    if (sec instanceof androidx.preference.PreferenceGroup) {
+                        androidx.preference.PreferenceGroup g = (androidx.preference.PreferenceGroup) sec;
+                        for (int k = 0; k < g.getPreferenceCount(); k++) {
+                            Preference p = g.getPreference(k);
+                            boolean show = query.isEmpty() || matches(p, words);
+                            if (p.isVisible() != show) p.setVisible(show);
+                            secAny |= show;
+                            if (show && !query.isEmpty()) found++;
+                        }
+                    }
+                    sec.setVisible(secAny);
+                    sec.setTitle(query.isEmpty() ? sectionTitles.get(sec) : tc.getTitle() + "  ·  " + sectionTitles.get(sec));
+                    any |= secAny;
+                }
+                tc.setVisible(query.isEmpty() ? t == tab : any);
+            }
+            if (empty != null) {
+                empty.setText(getString(R.string.rd_settings_nothing, query));
+                empty.setVisibility(!query.isEmpty() && found == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+            }
+            paintChips();
+        }
+
+        private static boolean matches(Preference p, String[] words) {
+            StringBuilder b = new StringBuilder();
+            if (p.getTitle() != null) b.append(p.getTitle()).append(' ');
+            if (p.getSummary() != null) b.append(p.getSummary()).append(' ');
+            if (p.getKey() != null && KEYWORDS.containsKey(p.getKey())) b.append(KEYWORDS.get(p.getKey())).append(' ');
+            if (p instanceof androidx.preference.ListPreference && ((androidx.preference.ListPreference) p).getEntries() != null)
+                for (CharSequence e : ((androidx.preference.ListPreference) p).getEntries()) b.append(e).append(' ');
+            String hay = b.toString().toLowerCase(java.util.Locale.ROOT);
+            for (String w : words) if (!w.isEmpty() && !hay.contains(w)) return false;
+            return true;
+        }
+
+        /** The chosen tab is Old School red; none while searching. */
+        private void paintChips() {
+            if (chips == null) return;
+            for (int i = 0; i < chips.getChildCount(); i++) {
+                android.widget.TextView chip = (android.widget.TextView) chips.getChildAt(i);
+                boolean on = query.isEmpty() && i == tab;
+                ((OsrsStyle.Bevel) chip.getBackground()).set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, false);
+                OsrsStyle.text(chip, on ? OsrsStyle.YELLOW : OsrsStyle.ORANGE);
+                if (on) {
+                    final android.view.View v = chip;
+                    chipScroll.post(() -> chipScroll.smoothScrollTo(Math.max(0, v.getLeft() - dp(40)), 0));
+                }
+            }
+        }
+
+        /**
+         * Each section's settings sit together on a rounded card, with faint lines between them,
+         * instead of floating on the background.
+         */
+        static final class Cards extends androidx.recyclerview.widget.RecyclerView.ItemDecoration {
+            private final android.graphics.Paint card = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.Paint line = new android.graphics.Paint();
+            private final float d, inset, radius;
+
+            Cards(android.content.Context c) {
+                d = c.getResources().getDisplayMetrics().density;
+                inset = 12 * d;
+                radius = 16 * d;
+                card.setColor(0xF0302619);
+                line.setColor(0xFF1F1813);
+            }
+
+            private static boolean isRow(android.view.View v) {
+                Object t = v.getTag();
+                return !"rd_cat".equals(t) && !"rd_tab".equals(t);
+            }
+
+            @Override
+            public void getItemOffsets(@androidx.annotation.NonNull android.graphics.Rect out, @androidx.annotation.NonNull android.view.View v,
+                                       @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                                       @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+                if (isRow(v)) out.set(Math.round(inset), 0, Math.round(inset), 0);
+            }
+
+            @Override
+            public void onDraw(@androidx.annotation.NonNull android.graphics.Canvas c, @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                               @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+                java.util.List<android.view.View> kids = new java.util.ArrayList<>();
+                for (int i = 0; i < parent.getChildCount(); i++) kids.add(parent.getChildAt(i));
+                kids.sort((x, y) -> Float.compare(x.getTop() + x.getTranslationY(), y.getTop() + y.getTranslationY()));
+                int count = parent.getAdapter() == null ? 0 : parent.getAdapter().getItemCount();
+                int i = 0;
+                while (i < kids.size()) {
+                    if (!isRow(kids.get(i))) { i++; continue; }
+                    int j = i;
+                    while (j + 1 < kids.size() && isRow(kids.get(j + 1))) j++;
+                    android.view.View first = kids.get(i), last = kids.get(j);
+                    // A card that goes on off screen keeps going (square end out of sight).
+                    boolean openTop = i == 0 && parent.getChildAdapterPosition(first) > 0;
+                    boolean openBottom = j == kids.size() - 1 && parent.getChildAdapterPosition(last) < count - 1;
+                    float left = first.getLeft(), right = first.getRight();
+                    float top = first.getTop() + first.getTranslationY() - (openTop ? radius : 0);
+                    float bottom = last.getBottom() + last.getTranslationY() + (openBottom ? radius : 0);
+                    c.drawRoundRect(left, top, right, bottom, radius, radius, card);
+                    for (int k = i; k < j; k++) {
+                        float y = kids.get(k).getBottom() + kids.get(k).getTranslationY();
+                        c.drawRect(left + 18 * d, y - d * 0.5f, right - 18 * d, y + d * 0.5f, line);
+                    }
+                    i = j + 1;
+                }
+            }
+        }
+
+        private int dp(float v) {
+            return Math.round(v * getResources().getDisplayMetrics().density);
         }
 
         @Override
         public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
             setPreferencesFromResource(R.xml.runedroid_prefs, rootKey);
             spaceOut(getPreferenceScreen());
+            tabs.clear();
+            for (String k : TABS) {
+                androidx.preference.PreferenceCategory t = findPreference(k);
+                if (t == null) continue;
+                t.setLayoutResource(R.layout.rd_pref_tab); // the tab bar names it
+                tabs.add(t);
+            }
 
             androidx.preference.ListPreference heap = findPreference(Settings.HEAP);
             if (heap != null) limitHeapChoices(heap);
