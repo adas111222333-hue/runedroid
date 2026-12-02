@@ -153,7 +153,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         /** Two clients: last seen state, to react only to real changes. */
         boolean lastSplit;
         int lastRunning = -1, lastStarting = -1;
-        final android.graphics.Paint framePaint = new android.graphics.Paint();
+        final android.graphics.Paint framePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        /** The frame shows clearly for a moment after you switch clients, then fades to faint. */
+        int frameAlpha = FRAME_REST, lastFocused;
+        android.animation.ValueAnimator frameFade;
 
         Overlay(MainActivity a) {
             this.a = a;
@@ -184,6 +187,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
             applyControlHooks();
             XTiler.onChange = () -> { FrameLayout r = root; if (r != null) r.post(this::tilerChanged); };
+            lastFocused = XTiler.focusedClient;
+            // The game picture moves / shrinks when a keyboard opens or closes: the frame follows it.
+            LorieView.rdOnViewport = () -> { FrameLayout rt = root; if (rt != null) rt.postInvalidate(); };
 
             int size = dp(s.buttonSize());
 
@@ -350,16 +356,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             @Override
             protected void dispatchDraw(android.graphics.Canvas c) {
                 float[] r = XTiler.split && !a.isInPictureInPictureMode() ? XTiler.rects[XTiler.focusedClient > 0 ? XTiler.focusedClient : 1] : null;
-                View lv = a.getLorieView();
-                if (r != null && lv != null && lv.getWidth() > 0) {
+                LorieView lv = a.getLorieView();
+                android.graphics.Rect vp = lv != null ? lv.rdViewport() : null;
+                if (r != null && vp != null && vp.width() > 0 && vp.height() > 0) {
+                    // Where the game picture is drawn (above the keyboard when one is open).
                     int[] from = new int[2], to = new int[2];
                     getLocationInWindow(from);
                     lv.getLocationInWindow(to);
-                    float ox = to[0] - from[0], oy = to[1] - from[1], w = lv.getWidth(), h = lv.getHeight();
-                    float sw = Math.max(2f, 2f * density), half = sw / 2f;
+                    float ox = to[0] - from[0] + vp.left, oy = to[1] - from[1] + vp.top, w = vp.width(), h = vp.height();
+                    float sw = Math.max(1f, 1.2f * density), half = sw / 2f;
                     framePaint.setStyle(android.graphics.Paint.Style.STROKE);
                     framePaint.setStrokeWidth(sw);
-                    framePaint.setColor(0xB0FFFF00);
+                    framePaint.setColor(frameAlpha << 24 | 0xFFD54A); // soft gold
                     c.drawRect(ox + r[0] * w + half, oy + r[1] * h + half,
                             ox + (r[0] + r[2]) * w - half, oy + (r[1] + r[3]) * h - half, framePaint);
                 }
@@ -815,8 +823,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             final Zones zones = new Zones(p);
             TouchInputHandler.rdTapGate = XTiler::pickOnly; // only acts with two clients side by side
             TouchInputHandler.rdZones = (x, y) -> {
-                View lv = a.getLorieView();
-                return zones.at(layoutName(), x, y, lv.getWidth(), lv.getHeight());
+                android.graphics.Rect vp = a.getLorieView().rdViewport(); // the game picture (above a keyboard)
+                if (vp.width() <= 0 || vp.height() <= 0) return TouchInputHandler.RD_ZONE_NONE;
+                return zones.at(layoutName(), x - vp.left, y - vp.top, vp.width(), vp.height());
             };
         }
 
@@ -827,6 +836,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
          */
         void tilerChanged() {
             if (root == null) return;
+            if (XTiler.split && XTiler.focusedClient != lastFocused) flashFrame();
+            lastFocused = XTiler.focusedClient;
             root.invalidate();
             if (XTiler.split != lastSplit) {
                 lastSplit = XTiler.split;
@@ -839,6 +850,20 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 lastStarting = XTiler.starting;
                 if (!first && quickHost.isOpen()) showQuick();
             }
+        }
+
+        /** Switched clients: the frame lights up, then fades back to barely there. */
+        void flashFrame() {
+            if (frameFade != null) frameFade.cancel();
+            frameFade = android.animation.ValueAnimator.ofInt(FRAME_FLASH, FRAME_REST);
+            frameFade.setStartDelay(500);
+            frameFade.setDuration(900);
+            frameFade.addUpdateListener(an -> {
+                frameAlpha = (Integer) an.getAnimatedValue();
+                if (root != null) root.invalidate();
+            });
+            frameAlpha = FRAME_FLASH;
+            frameFade.start();
         }
 
         // ------------------------------------------------------------------ quick settings
@@ -1172,6 +1197,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         int dp(float v) { return Math.round(v * density); }
     }
+
+    /** Two clients frame: alpha while resting, and right after switching. */
+    static final int FRAME_REST = 0x48, FRAME_FLASH = 0xC0;
 
     /** Called from settings: forget saved button positions. */
     public static void resetPositions(SharedPreferences p) {

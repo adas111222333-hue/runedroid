@@ -588,6 +588,14 @@ public class LorieView extends FrameLayout implements InputStub {
         updateViewport();
     }
 
+    /** RuneDroid: where the X screen is drawn, in this view's own coordinates. */
+    public Rect rdViewport() {
+        return new Rect(viewport);
+    }
+
+    /** RuneDroid: run after the drawn area moved or changed size (keyboard, rotation, resolution). */
+    public static volatile Runnable rdOnViewport;
+
     /** Drawable area, in this view's own local coordinates, with insets already excluded. */
     public Rect getAvailableRect() {
         return new Rect(availableRect);
@@ -649,6 +657,8 @@ public class LorieView extends FrameLayout implements InputStub {
         updateInputTransform();
         if (!dimensionsFrozen)
             sendWindowChange();
+        Runnable rd = rdOnViewport;
+        if (rd != null) rd.run();
     }
 
     @Override
