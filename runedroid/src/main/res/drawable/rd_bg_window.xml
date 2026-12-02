@@ -1,3 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/rd_stone_tile" android:tileMode="repeat" android:filter="false" android:dither="false" />
+<!-- App background: a smooth warm dark gradient with a soft glow from the top, like torchlight. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape>
+        <gradient android:type="linear" android:angle="270"
+            android:startColor="#2B2119" android:centerColor="#1C1611" android:endColor="#100C09" />
+    </shape></item>
+    <item><shape>
+        <gradient android:type="radial" android:gradientRadius="95%"
+            android:centerX="0.5" android:centerY="0.0"
+            android:startColor="#38B0662A" android:endColor="#00000000" />
+    </shape></item>
+</layer-list>

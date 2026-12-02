@@ -18,8 +18,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.core.content.ContextCompat;
-
 import com.termux.x11.input.TouchInputHandler;
 
 import java.util.ArrayList;
@@ -76,27 +74,21 @@ final class QuickSettings {
     private View backdrop(int pw) {
         FrameLayout scrim = new FrameLayout(a);
         scrim.setTag(TAG);
-        scrim.setBackgroundColor(0x99000000);
+        scrim.setBackgroundColor(0xA0000000);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> h.close());
         scrim.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Stone panel with a black edge, like a game interface.
-        FrameLayout frame = new FrameLayout(a);
-        frame.setBackground(new OsrsStyle.Bevel(a, false));
-        int e = dp(3);
-        frame.setPadding(e, e, e, e);
-        frame.setClickable(true); // taps on the panel don't close it
-        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(pw, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
-        flp.setMargins(0, dp(12), 0, dp(12));
-        scrim.addView(frame, flp);
-
+        // A dark rounded card, lit a little from the top.
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        Drawable stone = ContextCompat.getDrawable(a, R.drawable.rd_bg_window);
-        panel.setBackground(stone);
-        panel.setPadding(dp(12), dp(8), dp(12), dp(12));
-        frame.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.setBackground(card(a));
+        panel.setClickable(true); // taps on the panel don't close it
+        panel.setPadding(dp(16), dp(10), dp(16), dp(16));
+        panel.setElevation(dp(12));
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(pw, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        flp.setMargins(0, dp(12), 0, dp(12));
+        scrim.addView(panel, flp);
 
         // Title bar: name on the left, ✕ on the right.
         LinearLayout bar = new LinearLayout(a);
@@ -112,9 +104,9 @@ final class QuickSettings {
         close.setGravity(Gravity.CENTER);
         OsrsStyle.text(close, OsrsStyle.ORANGE);
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        close.setBackground(new OsrsStyle.Bevel(a, false));
+        close.setBackground(new OsrsStyle.Bevel(a, true));
         close.setOnClickListener(v -> { buzz(v); h.close(); });
-        bar.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
         panel.addView(bar);
 
         ScrollView scroll = new ScrollView(a);
@@ -364,13 +356,21 @@ final class QuickSettings {
 
     // ------------------------------------------------------------------ pieces
 
+    /** The panel's background: rounded, no outline, a warm dark gradient. */
+    static Drawable card(android.content.Context c) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF2E241B, 0xFF1B1511});
+        g.setCornerRadius(20 * c.getResources().getDisplayMetrics().density);
+        return g;
+    }
+
     private void header(LinearLayout body, int text) {
         TextView t = new TextView(a);
         t.setText(text);
         OsrsStyle.text(t, OsrsStyle.YELLOW);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(2), dp(12), 0, dp(4));
+        lp.setMargins(dp(4), dp(14), 0, dp(4));
         body.addView(t, lp);
     }
 
@@ -396,8 +396,8 @@ final class QuickSettings {
         }
         b.append(value);
         t.setText(b);
-        t.setMinHeight(dp(58));
-        t.setPadding(dp(6), dp(6), dp(6), dp(6));
+        t.setMinHeight(dp(60));
+        t.setPadding(dp(8), dp(8), dp(8), dp(8));
         OsrsStyle.Bevel bg = new OsrsStyle.Bevel(a, false);
         bg.set(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, on);
         t.setBackground(bg);
@@ -413,7 +413,7 @@ final class QuickSettings {
             for (int k = 0; k < n; k++) {
                 View v = i + k < tiles.size() ? tiles.get(i + k) : new View(a); // fill the last row
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 row.addView(v, lp);
             }
             body.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

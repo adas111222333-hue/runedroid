@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The main action (Play): Old School red. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:drawable="@drawable/rd_button_off" />
+    <item android:state_pressed="true">
+        <shape><corners android:radius="14dp" />
+            <gradient android:angle="270" android:startColor="#7A2616" android:endColor="#651E11" /></shape>
+    </item>
+    <item>
+        <shape><corners android:radius="14dp" />
+            <gradient android:angle="270" android:startColor="#A63C23" android:endColor="#7C2615" /></shape>
+    </item>
+</selector>

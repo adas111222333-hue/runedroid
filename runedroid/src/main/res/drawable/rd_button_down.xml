@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><shape><solid android:color="@color/rd_edge" /></shape></item>
-    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-        <shape><solid android:color="@color/rd_bevel_hi" /></shape></item>
-    <item android:left="2dp" android:top="2dp" android:right="3dp" android:bottom="3dp">
-        <shape><solid android:color="@color/rd_bevel_lo" /></shape></item>
-    <item android:left="3dp" android:top="3dp" android:right="3dp" android:bottom="3dp">
-        <shape><solid android:color="@color/rd_stone_dark" /></shape></item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <corners android:radius="12dp" />
+    <gradient android:angle="270" android:startColor="#2B231C" android:endColor="#251E18" />
+</shape>

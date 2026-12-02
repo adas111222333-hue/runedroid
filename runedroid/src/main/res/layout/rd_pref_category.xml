@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Section heading: big yellow title on a carved line, with a clear gap above. -->
+<!-- Section heading: big yellow title with a clear gap above. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -19,14 +19,4 @@
         android:textColor="@color/rd_yellow"
         android:textSize="22sp" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="2dp"
-        android:background="@color/rd_edge" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/rd_orange"
-        android:alpha="0.45" />
 </LinearLayout>

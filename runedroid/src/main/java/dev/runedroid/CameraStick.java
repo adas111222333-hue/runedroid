@@ -52,16 +52,12 @@ final class CameraStick extends View {
         float s = r * deadZone;
         p.setStyle(Paint.Style.FILL);
 
-        // Black rim with a bevel, like the stone buttons.
-        p.setColor(OsrsStyle.EDGE);
-        c.drawCircle(cx, cy, r, p);
-        p.setColor(OsrsStyle.HI);
-        c.drawCircle(cx - px * 0.5f, cy - px * 0.5f, r - px, p);
-        p.setColor(OsrsStyle.LO);
-        c.drawCircle(cx + px * 0.5f, cy + px * 0.5f, r - px, p);
-        float ri = r - 2 * px;
+        // No rim: the four sections are the joystick, with thin gaps between them.
+        float ri = r;
         oval.set(cx - ri, cy - ri, cx + ri, cy + ri);
 
+        // Drawn on their own layer, so the gaps cut below only cut the joystick.
+        int layer = c.saveLayer(0, 0, getWidth(), getHeight(), null);
         // The four sections: up (225°..315°), right, down, left. Android angles: 0° = right, clockwise.
         int[] sectionKey = {2, 1, 3, 0};
         float[][] corners = {{-s, -s, s, -s}, {s, -s, s, s}, {s, s, -s, s}, {-s, s, -s, -s}};
@@ -77,28 +73,30 @@ final class CameraStick extends View {
             path.close();
             boolean on = held[sectionKey[i]];
             p.setStyle(Paint.Style.FILL);
-            p.setColor(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE);
+            p.setShader(new android.graphics.RadialGradient(cx, cy - ri * 0.4f, ri * 1.4f,
+                    OsrsStyle.shade(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, 0.1f),
+                    OsrsStyle.shade(on ? OsrsStyle.ACTIVE : OsrsStyle.STONE, -0.08f), android.graphics.Shader.TileMode.CLAMP));
             c.drawPath(path, p);
+            p.setShader(null);
         }
 
-        // Black dividing lines from the square's corners out to the rim.
+        // Thin gaps from the square's corners out to the edge (cut out, so the game shows through).
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(px * 1.4f);
-        p.setColor(OsrsStyle.EDGE);
+        p.setStrokeWidth(px * 1.2f);
+        p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
         float d = (float) (ri / Math.sqrt(2));
         c.drawLine(cx - s, cy - s, cx - d, cy - d, p);
         c.drawLine(cx + s, cy - s, cx + d, cy - d, p);
         c.drawLine(cx + s, cy + s, cx + d, cy + d, p);
         c.drawLine(cx - s, cy + s, cx - d, cy + d, p);
+        p.setXfermode(null);
+        c.restoreToCount(layer);
 
-        // The dead zone: a sunken square in the middle.
+        // The dead zone: a darker rounded square in the middle.
         p.setStyle(Paint.Style.FILL);
-        p.setColor(OsrsStyle.EDGE);
-        c.drawRect(cx - s, cy - s, cx + s, cy + s, p);
-        p.setColor(OsrsStyle.LO);
-        c.drawRect(cx - s + px, cy - s + px, cx + s - px, cy + s - px, p);
-        p.setColor(OsrsStyle.STONE_PRESSED);
-        c.drawRect(cx - s + 2 * px, cy - s + 2 * px, cx + s - px, cy + s - px, p);
+        p.setColor(OsrsStyle.CARD);
+        float g = px * 0.8f, rr = px * 2f;
+        c.drawRoundRect(cx - s + g, cy - s + g, cx + s - g, cy + s - g, rr, rr, p);
 
         // A small arrow in each section.
         float mid = (s + ri) / 2f, t = Math.max(3 * px, (ri - s) * 0.18f);

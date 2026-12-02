@@ -694,12 +694,11 @@ public final class GameKeyboard {
         @Override
         public void draw(android.graphics.Canvas c) {
             android.graphics.Rect b = getBounds();
-            p.setColor(CASE);
+            // Plain, with a little light along the top instead of edge lines.
+            p.setShader(new android.graphics.LinearGradient(0, b.top, 0, b.top + 24 * d,
+                    OsrsStyle.shade(CASE, 0.06f), CASE, android.graphics.Shader.TileMode.CLAMP));
             c.drawRect(b, p);
-            p.setColor(CASE_LIP);
-            c.drawRect(b.left, b.top, b.right, b.top + 2 * d, p);
-            p.setColor(0xFF0E0805);
-            c.drawRect(b.left, b.top + 2 * d, b.right, b.top + 3 * d, p);
+            p.setShader(null);
         }
 
         @Override public void setAlpha(int alpha) {}
