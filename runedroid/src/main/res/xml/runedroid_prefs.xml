@@ -323,7 +323,7 @@
             <ListPreference
                 app:key="rd_render_scale"
                 app:title="Render resolution (landscape)"
-                app:summary="%s. Lower is faster and makes everything bigger. Goes sharper by itself whenever RuneLite wouldn’t fit (split screen, floating window, keyboard open)."
+                app:summary="%s. Lower is faster and makes everything bigger. Goes sharper by itself whenever RuneLite wouldn’t fit (portrait, two clients, split screen, floating window, keyboard open). Quick settings ⚙ shows what’s in use right now."
                 app:defaultValue="200"
                 app:entries="@array/rd_render_scale_entries"
                 app:entryValues="@array/rd_render_scale_values"
@@ -339,7 +339,7 @@
             <ListPreference
                 app:key="rd_ui_scale"
                 app:title="RuneLite UI scale"
-                app:summary="%s. Bigger, sharp text and panels. Applies when the game starts. When it doesn’t fit (portrait has less room), the game is made as big as fits instead."
+                app:summary="%s. Bigger, sharp text and panels. Applies when the game starts. When it doesn’t fit (portrait, or two clients, have less room), a render resolution of Auto makes the game as big as fits instead (less sharp); any other render resolution keeps its sharpness."
                 app:defaultValue="1"
                 app:entries="@array/rd_ui_scale_entries"
                 app:entryValues="@array/rd_ui_scale_values"

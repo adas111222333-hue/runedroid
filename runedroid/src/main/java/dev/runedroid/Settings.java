@@ -283,13 +283,16 @@ public final class Settings {
 
     /**
      * Picks the render resolution for the current window. The setting for the orientation is the
-     * preferred one ("auto" = 50%); if that would make the game screen too small for RuneLite
-     * (portrait, split screen, floating windows, keyboard open) it goes sharper until RuneLite fits.
+     * preferred one; if that would make the game screen too small for RuneLite (portrait, split
+     * screen, floating windows, keyboard open) it goes sharper until RuneLite fits.
+     * Only "Auto" may go blurrier than 50%: when the UI scale setting couldn't be used in full, Auto
+     * makes the game as big as that setting asks. A picked resolution is kept as picked.
      */
     public void applyRenderScaleFor(int viewW, int viewH) {
         if (viewW <= 0 || viewH <= 0) return;
         boolean portrait = viewH > viewW;
         String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "auto") : p.getString(RENDER_SCALE, "200");
+        boolean auto = "auto".equals(v);
         int preferred;
         try { preferred = Integer.parseInt(v); } catch (NumberFormatException e) { preferred = 200; }
         float u = runningUiScale();
@@ -300,11 +303,17 @@ public final class Settings {
         int fit = (int) Math.floor(Math.min(area[0] * 100f / (MIN_GAME_W * u), area[1] * 100f / (MIN_GAME_H * u)));
         // Asked for a bigger UI scale than the game could start with: make up the difference here,
         // so the game is as big as fits in every orientation instead of stuck at the lowered scale.
-        if (uiScaleValue() > u + 0.01f) preferred = Math.max(preferred, fit);
+        if (auto && uiScaleValue() > u + 0.01f) preferred = Math.max(preferred, fit);
         int scale = Math.max(100, Math.min(preferred, fit));
         String mode = scale == 100 ? "native" : "scaled";
         if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))
             applyRenderScale(p, String.valueOf(scale));
+    }
+
+    /** The render resolution in use right now, in percent of the screen's (100 = native). */
+    public int currentRenderPercent() {
+        int scale = "native".equals(p.getString("displayResolutionMode", "")) ? 100 : p.getInt("displayScale", 100);
+        return Math.round(10000f / Math.max(100, scale));
     }
 
     /**

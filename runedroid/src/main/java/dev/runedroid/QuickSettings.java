@@ -308,7 +308,11 @@ final class QuickSettings {
         int ci = 0;
         for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) ci = i;
         final int at = ci;
-        t.add(tile(str(portrait ? R.string.rd_qs_sharp_port : R.string.rd_qs_sharp_land), str(names[at]), false, () -> {
+        // What's in use can differ from the pick (sharper so RuneLite fits, or Auto): show both.
+        int[] named = {0, 100, 75, 50, 40};
+        int now = s.currentRenderPercent();
+        String value = str(names[at]) + (named[at] == now ? "" : "  ·  " + a.getString(R.string.rd_qs_sharp_now, now));
+        t.add(tile(str(portrait ? R.string.rd_qs_sharp_port : R.string.rd_qs_sharp_land), value, false, () -> {
             s.setString(key, values[(at + 1) % values.length]);
             h.applyDisplay();
             h.reopen();
