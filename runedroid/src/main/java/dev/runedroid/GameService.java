@@ -85,6 +85,8 @@ public class GameService extends Service {
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
+            final OutputStream sessionLog = log;
+            XTiler.log = line -> write(sessionLog, "== Two clients: " + line + "\n");
             //noinspection ResultOfMethodCallIgnored
             new File(p.logs, "conn.log").delete(); // connection log starts fresh with each game session
             cleanStaleXLocks(p);
@@ -154,6 +156,7 @@ public class GameService extends Service {
         } finally {
             server = null;
             XTiler.stop();
+            XTiler.log = null;
             killEverything();
             if (audio != null) audio.stop();
             if (audio2 != null) audio2.stop();

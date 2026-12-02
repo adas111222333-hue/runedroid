@@ -46,6 +46,14 @@ final class XTiler {
     static volatile float[][] rects = new float[3][];
     /** Called (on the tiler's thread) when any of the above changes. */
     static volatile Runnable onChange;
+    /** Writes a line into the session log (Share log), for keyboard-focus problems. */
+    static volatile java.util.function.Consumer<String> log;
+    private static int lastRawFocus = -1;
+
+    private static void note(String line) {
+        java.util.function.Consumer<String> l = log;
+        if (l != null) l.accept(line);
+    }
     /** A touch just picked this client: it gets the keyboard even if the cursor isn't there yet. */
     private static volatile int picked;
     private static volatile long pickedAt;
@@ -63,6 +71,7 @@ final class XTiler {
     static synchronized void start(File socket) {
         stop();
         synchronized (numbers) { numbers.clear(); }
+        lastRawFocus = -1;
         focusedClient = 0;
         running = starting = 0;
         split = false;
@@ -183,7 +192,10 @@ final class XTiler {
         private final OutputStream out;
         private int seq;
         private int root;
-        private int netWmName;
+        private int netWmName, wmProtocols, wmTakeFocus;
+        /** The last window asked to take the keyboard, and when (so it isn't asked every tick). */
+        private int asked;
+        private long askedAt;
 
         private Conn(LocalSocket ls) throws IOException {
             this.ls = ls;
@@ -199,6 +211,8 @@ final class XTiler {
                 Conn c = new Conn(ls);
                 c.handshake();
                 c.netWmName = c.internAtom("_NET_WM_NAME");
+                c.wmProtocols = c.internAtom("WM_PROTOCOLS");
+                c.wmTakeFocus = c.internAtom("WM_TAKE_FOCUS");
                 return c;
             } catch (IOException e) {
                 try { ls.close(); } catch (IOException ignored) {}
@@ -240,7 +254,12 @@ final class XTiler {
             }
             if (swapped) Collections.reverse(clients);
 
-            int focusTop = topLevel(focus());
+            int rawFocus = focus();
+            int focusTop = topLevel(rawFocus);
+            if (rawFocus != lastRawFocus) {
+                lastRawFocus = rawFocus;
+                note("keyboard on " + describe(focusTop, rawFocus));
+            }
             float[][] r = new float[3][];
             if (clients.size() == 1) {
                 place(clients.get(0), 0, 0, sw, sh, -1);
@@ -281,7 +300,7 @@ final class XTiler {
                 boolean focusOnClient = clients.contains(focusTop);
                 boolean noFocus = focusTop == 0 || focusTop == 1; // None / PointerRoot
                 if (clients.contains(target) && (focusOnClient || noFocus) && focusTop != target) {
-                    setInputFocus(target);
+                    giveFocus(target);
                     focused = target;
                     if (solo) place(target, 0, 0, sw, sh, 0);
                 }
@@ -440,6 +459,62 @@ final class XTiler {
         private int pointerChild() throws IOException {
             byte[] r = request(simple(38, root));
             return r == null ? 0 : le32(r, 12);
+        }
+
+        /**
+         * Hands the keyboard to a game window, the way a window manager does. Java windows use the
+         * "globally active" focus model: they ignore focus set straight onto them (they don't even
+         * listen for it) and move the keyboard to their own hidden focus window when asked with a
+         * WM_TAKE_FOCUS message. Setting the focus directly only took it away from the other client,
+         * so neither one got keys.
+         */
+        private void giveFocus(int w) throws IOException {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (w == asked && now - askedAt < 1500) return; // asked a moment ago: give it time
+            asked = w;
+            askedAt = now;
+            if (wmProtocols != 0 && wmTakeFocus != 0 && takesFocus(w)) {
+                sendTakeFocus(w);
+                note("asked " + describe(w, w) + " to take the keyboard");
+            } else {
+                setInputFocus(w);
+                note("gave the keyboard to " + describe(w, w));
+            }
+        }
+
+        /** Whether the window lists WM_TAKE_FOCUS in its WM_PROTOCOLS. */
+        private boolean takesFocus(int w) throws IOException {
+            byte[] v = property(w, wmProtocols, 16);
+            if (v == null) return false;
+            for (int i = 0; i + 4 <= v.length; i += 4)
+                if (le32(v, i) == wmTakeFocus) return true;
+            return false;
+        }
+
+        /** SendEvent: a ClientMessage WM_PROTOCOLS / WM_TAKE_FOCUS to the window's own program. */
+        private void sendTakeFocus(int w) throws IOException {
+            byte[] b = new byte[44];
+            b[0] = 25;              // SendEvent
+            b[1] = 0;               // don't propagate
+            putLe16(b, 2, 11);
+            putLe32(b, 4, w);       // destination
+            putLe32(b, 8, 0);       // no event mask: goes to the client that made the window
+            b[12] = 33;             // ClientMessage
+            b[13] = 32;             // format: 32-bit data
+            putLe32(b, 16, w);
+            putLe32(b, 20, wmProtocols);
+            putLe32(b, 24, wmTakeFocus);
+            putLe32(b, 28, 0);      // timestamp: CurrentTime
+            send(b);
+        }
+
+        /** "client 2 (window 0x…)" for the log. */
+        private String describe(int top, int raw) {
+            Integer n;
+            synchronized (numbers) { n = numbers.get(top); }
+            String where = raw == 0 ? "nothing" : raw == 1 ? "the window under the cursor"
+                    : "window 0x" + Integer.toHexString(raw);
+            return n != null ? "client " + n + " (" + where + ")" : where;
         }
 
         private void setInputFocus(int w) throws IOException {
