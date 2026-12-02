@@ -82,6 +82,14 @@
     <string name="rd_jagex_login_working">Talking to Jagex…</string>
     <string name="rd_jagex_login_step2">One more page in the browser: allow game access. It comes back here by itself.</string>
     <string name="rd_jagex_login_step2_share">One more page in the browser: allow game access.\n\nAfter that the browser will say it can\'t reach \"localhost\". That\'s expected: tap the browser\'s Share button and pick \"RuneDroid login\".</string>
+    <string name="rd_kb_menu_title">Keyboard</string>
+    <string name="rd_kb_menu_resize">Resize / move</string>
+    <string name="rd_kb_menu_dark">Dark keys</string>
+    <string name="rd_kb_menu_preview">Key pop-up</string>
+    <string name="rd_kb_menu_left">To the left</string>
+    <string name="rd_kb_menu_right">To the right</string>
+    <string name="rd_kb_menu_buttons">Move buttons</string>
+    <string name="rd_kb_menu_settings">All keyboard settings</string>
     <string name="rd_kb_fn_tip">Tip: hold Fn ⚙ for keyboard styles (split, one-handed, floating), resizing and settings</string>
     <string name="rd_sustained_unsupported">This device doesn\'t support steady performance mode.</string>
     <string name="rd_zones_reset_done">Interface zones cleared</string>

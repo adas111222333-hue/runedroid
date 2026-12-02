@@ -303,10 +303,12 @@ final class QuickSettings {
             List<View> v = new ArrayList<>();
             v.add(tile(str(R.string.rd_qs_screen), str(XTiler.solo ? R.string.rd_qs_solo : R.string.rd_qs_both_clients), XTiler.solo, () -> {
                 XTiler.solo = !XTiler.solo;
+                XTiler.poke();
                 h.reopen();
             }));
             v.add(tile("", str(R.string.rd_qs_swap), false, () -> {
                 XTiler.swapped = !XTiler.swapped;
+                XTiler.poke();
                 Toast.makeText(a, R.string.rd_qs_swapped, Toast.LENGTH_SHORT).show();
             }));
             grid(body, v, 2);
@@ -467,7 +469,7 @@ final class QuickSettings {
         t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
         t.add(tile("", str(R.string.rd_qs_all_settings), false, () -> {
             h.close();
-            a.startActivity(new Intent(a, SettingsActivity.class));
+            a.startActivity(SettingsActivity.fromGame(a));
         }));
         t.add(tile("", str(R.string.rd_qs_main_screen), false, () -> {
             h.close();

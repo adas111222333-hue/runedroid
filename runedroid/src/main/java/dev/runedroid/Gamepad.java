@@ -235,12 +235,17 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     // ------------------------------------------------------------------ sending
 
+    /** Keys and mouse buttons held down right now, so release() can let go of them all. */
+    private final java.util.Set<Integer> heldKeys = new java.util.HashSet<>(), heldButtons = new java.util.HashSet<>();
+
     private void key(int code, boolean down) {
+        if (down) heldKeys.add(code); else heldKeys.remove(code);
         LorieView lv = a.getLorieView();
         if (lv != null) lv.sendKeyEvent(0, code, down);
     }
 
     private void mouse(int button, boolean down) {
+        if (down) heldButtons.add(button); else heldButtons.remove(button);
         LorieView lv = a.getLorieView();
         if (lv != null) lv.sendMouseEvent(0, 0, button, down, true);
     }
@@ -257,5 +262,7 @@ final class Gamepad implements MainActivity.RdInputHook {
         arrows();
         if (l2Axis) { l2Axis = false; mapped(s.padButton("l2"), false); }
         if (r2Axis) { r2Axis = false; mapped(s.padButton("r2"), false); }
+        for (Integer k : new java.util.ArrayList<>(heldKeys)) key(k, false);
+        for (Integer b : new java.util.ArrayList<>(heldButtons)) mouse(b, false);
     }
 }

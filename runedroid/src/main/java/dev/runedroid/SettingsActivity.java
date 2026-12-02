@@ -21,6 +21,22 @@ import java.io.OutputStream;
 public class SettingsActivity extends AppCompatActivity {
     /** Key of a setting to scroll to when opening (e.g. from holding Fn on the game keyboard). */
     public static final String EXTRA_SCROLL_TO = "dev.runedroid.SCROLL_TO";
+    /** Opened from inside the game: closing settings goes back to the game, not the main screen. */
+    public static final String EXTRA_FROM_GAME = "dev.runedroid.FROM_GAME";
+
+    /** Settings opened from the game (quick settings, holding Fn on the keyboard). */
+    static Intent fromGame(android.content.Context c) {
+        return new Intent(c, SettingsActivity.class).putExtra(EXTRA_FROM_GAME, true);
+    }
+
+    @Override
+    public void finish() {
+        // The game window lives in its own task, so settings open on top of the main screen;
+        // without this, Back would land there instead of in the game.
+        if (getIntent().getBooleanExtra(EXTRA_FROM_GAME, false) && GameService.running && !isChangingConfigurations())
+            startActivity(new Intent(this, com.termux.x11.MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        super.finish();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

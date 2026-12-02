@@ -28,6 +28,8 @@ public final class GameKeyboard {
         void refresh();
         /** Start moving the on-screen buttons (from the Fn menu). */
         void moveButtons();
+        /** Hold Fn: show the keyboard menu over the game. */
+        void menu();
     }
 
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
@@ -279,45 +281,57 @@ public final class GameKeyboard {
         return g;
     }
 
-    /** Hold Fn: switch style, resize / move, flip side, or open all keyboard settings. */
-    private static void keyboardMenu(MainActivity a, Host host, View anchor) {
+    static final String MENU_TAG = "rd_kb_menu";
+
+    /**
+     * Hold Fn: the keyboard menu, an Old School panel over the game (like quick settings):
+     * style, resize / move, key colours, key pop-up, side, move the on-screen buttons, and all
+     * keyboard settings. Tapping outside closes it.
+     */
+    static View menuPanel(MainActivity a, Host host, int viewW, Runnable close) {
         Settings s = new Settings(a);
-        android.widget.PopupMenu m = new android.widget.PopupMenu(
-                new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), anchor);
-        android.view.Menu menu = m.getMenu();
-        String[] styles = Settings.KB_STYLES;
-        for (int i = 0; i < styles.length; i++)
-            menu.add(1, 100 + i, i, styleName(styles[i])).setChecked(styles[i].equals(s.kbStyle()));
-        menu.setGroupCheckable(1, true, true);
-        menu.add(2, 1, 10, "Resize / move keyboard");
-        menu.add(2, 5, 11, "Move on-screen buttons");
-        if ("one".equals(s.kbStyle())) menu.add(2, 2, 11, s.kbLeft() ? "Move to the right side" : "Move to the left side");
-        boolean darkNow = MOD_FACE == 0xFF27231F;
-        menu.add(2, 4, 12, darkNow ? "Brown keys" : "Dark keys");
-        menu.add(2, 3, 13, "All keyboard settings…");
-        m.setOnMenuItemClickListener(item -> {
-            int id = item.getItemId();
-            if (id >= 100) {
-                s.setKbStyle(styles[id - 100]);
+        GamePanel m = new GamePanel(a, MENU_TAG, a.getString(R.string.rd_kb_menu_title), viewW, 4, close);
+        // Style: four tiles, the one in use is red.
+        for (String st : Settings.KB_STYLES)
+            m.tile(styleName(st), st.equals(s.kbStyle()), () -> {
+                s.setKbStyle(st);
+                close.run();
                 host.refresh();
-            } else if (id == 1) {
-                adjusting = true;
-                host.refresh();
-            } else if (id == 2) {
-                s.setKbLeft(!s.kbLeft());
-                host.refresh();
-            } else if (id == 5) {
-                host.moveButtons();
-            } else if (id == 4) {
-                s.setKbTheme(darkNow ? "brown" : "dark");
-                host.refresh();
-            } else if (id == 3) {
-                a.startActivity(new android.content.Intent(a, SettingsActivity.class)
-                        .putExtra(SettingsActivity.EXTRA_SCROLL_TO, Settings.KB_STYLE));
-            }
-            return true;
+            });
+        m.newRow();
+        m.tile(a.getString(R.string.rd_kb_menu_resize), false, () -> {
+            adjusting = true;
+            close.run();
+            host.refresh();
         });
-        m.show();
+        boolean darkNow = MOD_FACE == 0xFF27231F; // what's showing now ("auto" follows dark mode)
+        m.tile(a.getString(R.string.rd_kb_menu_dark), darkNow, () -> {
+            s.setKbTheme(darkNow ? "brown" : "dark");
+            close.run();
+            host.refresh();
+        });
+        boolean preview = s.kbPreview();
+        m.tile(a.getString(R.string.rd_kb_menu_preview), preview, () -> {
+            s.raw().edit().putBoolean(Settings.KB_PREVIEW, !preview).apply();
+            close.run();
+            host.refresh();
+        });
+        if ("one".equals(s.kbStyle()))
+            m.tile(a.getString(s.kbLeft() ? R.string.rd_kb_menu_right : R.string.rd_kb_menu_left), false, () -> {
+                s.setKbLeft(!s.kbLeft());
+                close.run();
+                host.refresh();
+            });
+        m.newRow();
+        m.tile(a.getString(R.string.rd_kb_menu_buttons), false, () -> {
+            close.run();
+            host.moveButtons();
+        });
+        m.tile(a.getString(R.string.rd_kb_menu_settings), false, () -> {
+            close.run();
+            a.startActivity(SettingsActivity.fromGame(a).putExtra(SettingsActivity.EXTRA_SCROLL_TO, Settings.KB_STYLE));
+        });
+        return m.scrim;
     }
 
     private static String styleName(String style) {
@@ -526,13 +540,38 @@ public final class GameKeyboard {
             k.setText(fn);
             k.setTextSize(TypedValue.COMPLEX_UNIT_PX, keyH * 0.32f);
             paintLatched(k, fnMode);
-            k.setOnClickListener(v -> { // tap: number row ⇄ F1–F12
-                fnMode = !fnMode;
-                host.refresh();
-            });
-            k.setOnLongClickListener(v -> { // hold: keyboard menu
-                keyboardMenu(a, host, v);
-                return true;
+            // Tap: number row ⇄ F1–F12. Hold (half a second): the keyboard menu. Timed here rather
+            // than with Android's long-press, so nothing else on screen can get in its way.
+            final Runnable[] hold = new Runnable[1];
+            final boolean[] held = new boolean[1];
+            k.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        held[0] = false;
+                        shape(v).setPressed(true);
+                        hold[0] = () -> {
+                            held[0] = true;
+                            shape(v).setPressed(false);
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            host.menu();
+                        };
+                        v.postDelayed(hold[0], 450);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        v.removeCallbacks(hold[0]);
+                        shape(v).setPressed(false);
+                        if (!held[0]) {
+                            fnMode = !fnMode;
+                            host.refresh();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        v.removeCallbacks(hold[0]);
+                        shape(v).setPressed(false);
+                        return true;
+                    default:
+                        return true;
+                }
             });
             return k;
         }

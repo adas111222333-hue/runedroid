@@ -14,7 +14,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -177,7 +176,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             Overlay o = current;
             if (s.lowBatteryMode() && o != null && o.root != null) {
                 o.root.post(() -> {
-                    if (!o.a.isInPictureInPictureMode()) o.s.applyRenderScaleFor(o.root.getWidth(), o.root.getHeight());
+                    o.applyScale();
                     TouchInputHandler.rdCameraFactor = o.cameraFactor();
                     Toast.makeText(o.a, nowLow ? R.string.rd_battery_mode_on : R.string.rd_battery_mode_off, Toast.LENGTH_LONG).show();
                 });
@@ -316,6 +315,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             LorieView.rdOnViewport = () -> { FrameLayout rt = root; if (rt != null) rt.postInvalidate(); };
 
             TouchInputHandler.rdStylusMouse = s.stylusMouse();
+            if (gamepad != null) gamepad.release(); // the old one lets go of anything it held
             gamepad = new Gamepad(a, s, new Gamepad.Actions() {
                 @Override public void quickSettings() { if (quickHost.isOpen()) closeQuick(); else showQuick(); }
                 @Override public void keyboard() { toggleKeyboard(); }
@@ -401,13 +401,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             // Keyboards. Termux:X11's own "Reseed" overestimates the keyboard height, so we reserve
             // the space ourselves using Android's exact keyboard inset.
             builtinWasActive = builtinActive();
+            // Back: closes an open panel first (quick settings, keyboard menu, how to play, zones,
+            // move mode), and only then opens / closes the keyboard.
+            MainActivity.rdKeyboardToggleOverride = () -> { if (!closeTopPanel()) toggleKeyboard(); };
             if (builtinWasActive) {
-                MainActivity.rdKeyboardToggleOverride = this::toggleKeyboard; // Back toggles ours
                 MainActivity.rdOnImeChanged = null;
+                if (a.rdImeHeight() > 0) { // just switched from the Android keyboard: put it away
+                    android.view.inputmethod.InputMethodManager im = a.getSystemService(android.view.inputmethod.InputMethodManager.class);
+                    if (im != null) im.hideSoftInputFromWindow(a.getWindow().getDecorView().getWindowToken(), 0);
+                }
                 if (builtinKeyboardShown || s.keyboardLocked()) showBuiltinKeyboard();
                 else setBottomInset(0);
             } else {
-                MainActivity.rdKeyboardToggleOverride = null;
                 MainActivity.rdOnImeChanged = () -> root.post(this::fitAboveSystemKeyboard);
                 fitAboveSystemKeyboard();
             }
@@ -425,7 +430,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     // Picture-in-picture is view-only: hide our buttons there, and keep the game's
                     // resolution (Termux:X11 just scales the picture down).
                     boolean pip = a.isInPictureInPictureMode();
-                    if (!pip) s.applyRenderScaleFor(r - l, b - t);
+                    if (!pip) s.applyRenderScaleFor(r - l, b - t, MainActivity.rdExtraBottomInset);
                     // Went into / out of split screen or a floating window: switch keyboards.
                     if (!pip && builtinActive() != builtinWasActive) {
                         root.post(this::attach);
@@ -441,7 +446,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 placeAll();
                 scheduleFade();
                 // Settings or the running UI scale may have changed while we were away.
-                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                applyScale();
                 TouchInputHandler.rdCameraFactor = cameraFactor();
             });
         }
@@ -762,9 +767,18 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 Object base = v.getTag(R.id.rd_base_alpha);
-                if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float)
+                // Held, latched (⇧ on) or armed (R) buttons stay bright: you need to see they're on.
+                if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float && !isOn(v))
                     v.animate().alpha((Float) base * 0.3f).setDuration(600).start();
             }
+        }
+
+        /** A button that's showing it's on: held down, a latched key, or R armed. */
+        boolean isOn(View v) {
+            if (v.isPressed()) return true;
+            Object code = v.getTag(R.id.rd_key_code);
+            if (code instanceof Integer && Keys.isSticky((Integer) code) && latched.contains(code)) return true;
+            return v == rightBtn && TouchInputHandler.rdNextTapRight;
         }
 
         /** A touch on or near a button: all of them back to full, and the countdown starts again. */
@@ -772,11 +786,15 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             if (root == null) return;
             if (faded) {
                 faded = false;
+                // Straight back (no animation): a press on a button sets its own brightness right
+                // after this, and a running animation would undo it.
                 for (int i = 0; i < root.getChildCount(); i++) {
                     View v = root.getChildAt(i);
                     Object base = v.getTag(R.id.rd_base_alpha);
-                    if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float)
-                        v.animate().alpha((Float) base).setDuration(120).start();
+                    if (v.getTag(R.id.rd_overlay_id) != null && base instanceof Float) {
+                        v.animate().cancel();
+                        v.setAlpha(isOn(v) ? 1f : (Float) base);
+                    }
                 }
             }
             scheduleFade();
@@ -854,7 +872,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         /** True if (x, y) in overlay coordinates is on one of our buttons/bars/keyboard. */
         boolean hitsControl(float x, float y) {
-            for (int i = 0; i < root.getChildCount(); i++) {
+            for (int i = root.getChildCount() - 1; i >= 0; i--) { // topmost first
                 View v = root.getChildAt(i);
                 if (v.getVisibility() != View.VISIBLE) continue;
                 if (x >= v.getX() && x < v.getX() + v.getWidth() && y >= v.getY() && y < v.getY() + v.getHeight())
@@ -895,6 +913,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 @Override public void hide() { hideBuiltinKeyboard(); }
                 @Override public void refresh() { showBuiltinKeyboard(); }
                 @Override public void moveButtons() { if (!editing) startEditing(); }
+                @Override public void menu() { showKeyboardMenu(this); }
             }, root.getWidth(), root.getHeight(), h);
             kb.setTag("rd_builtin_kb");
             root.addView(kb); // carries its own layout params (docked band, or floating spot)
@@ -907,7 +926,37 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.post(this::placeAll);
         }
 
+        /** Closes the topmost panel over the game; false if none was open. */
+        boolean closeTopPanel() {
+            if (root == null) return false;
+            for (String tag : new String[]{"rd_zones_menu", GameKeyboard.MENU_TAG, QuickSettings.TAG, HowToPlay.TAG}) {
+                View v = root.findViewWithTag(tag);
+                if (v != null) {
+                    root.removeView(v);
+                    return true;
+                }
+            }
+            if (editing) {
+                stopEditing();
+                return true;
+            }
+            return false;
+        }
+
+        /** Hold Fn: the keyboard menu over the game. */
+        void showKeyboardMenu(GameKeyboard.Host host) {
+            closeKeyboardMenu();
+            View m = GameKeyboard.menuPanel(a, host, root.getWidth(), this::closeKeyboardMenu);
+            root.addView(m, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+
+        void closeKeyboardMenu() {
+            View m = root == null ? null : root.findViewWithTag(GameKeyboard.MENU_TAG);
+            if (m != null) root.removeView(m);
+        }
+
         void hideBuiltinKeyboard() {
+            closeKeyboardMenu();
             View kb = root.findViewWithTag("rd_builtin_kb");
             if (kb != null) root.removeView(kb);
             builtinKeyboardShown = false;
@@ -917,14 +966,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         /** Android keyboard: shrink the game to end exactly where the keyboard starts. */
         void fitAboveSystemKeyboard() {
-            int ime = 0;
-            if (s.shrinkForKeyboard()) {
-                View decor = a.getWindow().getDecorView();
-                android.view.WindowInsets wi = decor.getRootWindowInsets();
-                if (wi != null && android.os.Build.VERSION.SDK_INT >= 30)
-                    ime = wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
-            }
-            setBottomInset(ime);
+            // The same height Termux:X11 measured (the navigation bar under the keyboard is
+            // already left out), so the game ends exactly where the keyboard starts, no black gap.
+            setBottomInset(s.shrinkForKeyboard() ? a.rdImeHeight() : 0);
         }
 
         void setBottomInset(int px) {
@@ -933,8 +977,16 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 px = Math.max(0, Math.min(px, root.getHeight() - dp(160)));
             if (MainActivity.rdExtraBottomInset != px) {
                 MainActivity.rdExtraBottomInset = px;
+                applyScale(); // RuneLite has less height now: sharper if it wouldn't fit otherwise
                 a.rdRefreshInsets();
             }
+        }
+
+        /** Render resolution for the room the game has now (minus a keyboard docked under it). */
+        void applyScale() {
+            if (root == null || a.isInPictureInPictureMode()) return;
+            s.applyRenderScaleFor(root.getWidth(), root.getHeight(), MainActivity.rdExtraBottomInset);
+            TouchInputHandler.rdCameraFactor = cameraFactor(); // follows the render resolution
         }
 
         // ------------------------------------------------------------------ keys
@@ -1090,7 +1142,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.invalidate();
             if (XTiler.split != lastSplit) {
                 lastSplit = XTiler.split;
-                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                applyScale();
                 TouchInputHandler.rdCameraFactor = cameraFactor();
             }
             if (XTiler.running != lastRunning || XTiler.starting != lastStarting) {
@@ -1166,7 +1218,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             @Override public void moveButtons() { startEditing(); }
             @Override public void applyVisibility() { Overlay.this.applyVisibility(); }
             @Override public void applyDisplay() {
-                if (!a.isInPictureInPictureMode()) s.applyRenderScaleFor(root.getWidth(), root.getHeight());
+                applyScale();
                 TouchInputHandler.rdCameraFactor = cameraFactor();
             }
             @Override public void applySustained() { ControlOverlay.applySustained(a); }
@@ -1279,22 +1331,28 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         /** "Zones" in move mode: tick the panels to mark; each shows a box to drag and resize. */
         void showZonesMenu() {
-            if (!editing || zonesChip == null) return;
+            if (!editing || root == null) return;
             Zones zones = new Zones(p);
             String orient = layoutName();
-            PopupMenu m = new PopupMenu(new android.view.ContextThemeWrapper(a, R.style.RD_GameMenu), zonesChip);
-            for (int i = 0; i < Zones.IDS.length; i++)
-                m.getMenu().add(1, i, i, zoneName(Zones.IDS[i])).setCheckable(true).setChecked(zones.enabled(orient, Zones.IDS[i]));
-            m.setOnMenuItemClickListener(item -> {
-                String id = Zones.IDS[item.getItemId()];
-                boolean on = !zones.enabled(orient, id);
-                zones.setEnabled(orient, id, on);
-                View old = root.findViewWithTag("rd_zone_" + id);
-                if (old != null) root.removeView(old);
-                if (on) addZoneBox(id);
-                return true;
-            });
-            m.show();
+            Runnable close = () -> { View m = root.findViewWithTag("rd_zones_menu"); if (m != null) root.removeView(m); };
+            close.run();
+            GamePanel m = new GamePanel(a, "rd_zones_menu", a.getString(R.string.rd_zones_title), root.getWidth(), 2, close);
+            for (String id : Zones.IDS) {
+                final TextView[] tile = new TextView[1];
+                tile[0] = m.tile(zoneName(id), zones.enabled(orient, id), () -> {
+                    boolean on = !zones.enabled(orient, id);
+                    zones.setEnabled(orient, id, on);
+                    GamePanel.paint(tile[0], on);
+                    View old = root.findViewWithTag("rd_zone_" + id);
+                    if (old != null) root.removeView(old);
+                    if (on) {
+                        addZoneBox(id);
+                        View menu = root.findViewWithTag("rd_zones_menu"); // the list stays on top
+                        if (menu != null) menu.bringToFront();
+                    }
+                });
+            }
+            root.addView(m.scrim);
         }
 
         void showZoneBoxes() {

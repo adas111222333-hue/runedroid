@@ -342,8 +342,14 @@ public final class Settings {
      * makes the game as big as that setting asks. A picked resolution is kept as picked.
      */
     public void applyRenderScaleFor(int viewW, int viewH) {
-        if (viewW <= 0 || viewH <= 0) return;
-        boolean portrait = viewH > viewW;
+        applyRenderScaleFor(viewW, viewH, 0);
+    }
+
+    /** keyboardH: a keyboard below the game takes that much height (the orientation stays the window's). */
+    public void applyRenderScaleFor(int viewW, int fullH, int keyboardH) {
+        if (viewW <= 0 || fullH <= 0) return;
+        boolean portrait = fullH > viewW;
+        int viewH = Math.max(1, fullH - Math.max(0, keyboardH));
         String v = portrait ? p.getString(RENDER_SCALE_PORTRAIT, "auto") : p.getString(RENDER_SCALE, "200");
         boolean auto = "auto".equals(v);
         int preferred;
@@ -352,9 +358,10 @@ public final class Settings {
         // Two clients: side by side when the window is wider than tall, one above the other when
         // it's taller, unless RuneLite only fits the other way round (a short split-screen window
         // is wide but has no room for two RuneLites next to each other).
-        float sideFit = Math.min((viewW / 2f) / (MIN_GAME_W * u), viewH / (MIN_GAME_H * u));
-        float stackFit = Math.min(viewW / (MIN_GAME_W * u), (viewH / 2f) / (MIN_GAME_H * u));
-        boolean side = viewW >= viewH ? !(sideFit < 1f && stackFit > sideFit) : (stackFit < 1f && sideFit > stackFit);
+        // (Decided as if no keyboard were open, so the two don't swap places every time one opens.)
+        float sideFitFull = Math.min((viewW / 2f) / (MIN_GAME_W * u), fullH / (MIN_GAME_H * u));
+        float stackFitFull = Math.min(viewW / (MIN_GAME_W * u), (fullH / 2f) / (MIN_GAME_H * u));
+        boolean side = viewW >= fullH ? !(sideFitFull < 1f && stackFitFull > sideFitFull) : (stackFitFull < 1f && sideFitFull > stackFitFull);
         XTiler.sideBySide = side ? 1 : 0;
         // Each gets half while both are on screen. One (or "only the one you're using"): all of it.
         int[] area = !XTiler.split ? new int[]{viewW, viewH}
