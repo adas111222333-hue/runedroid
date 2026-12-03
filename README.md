@@ -8,10 +8,10 @@
 RuneDroid is **unofficial**. It isn't made, endorsed or supported by Jagex or RuneLite. By using
 it you accept these risks:
 
-- **Your account.** Jagex only approves certain clients, and running RuneLite this way isn't one
-  of them. Jagex could flag or ban an account for using it. Touch input may also look different
-  from a normal mouse. Nobody outside Jagex knows exactly what they check, so there's no
-  guarantee. Consider trying it on an account you can afford to lose first.
+- **Your account can get banned.** Jagex only approves certain clients, and running RuneLite this
+  way isn't one of them. The r/osrs moderators consider apps like this not allowed by Jagex, and
+  players have reported bans from similar RuneLite-on-phone projects. Touch input may also look
+  different from a normal mouse. **Only use an account you can afford to lose.**
 - **Installing an APK from outside the Play Store.** Only install it from this repo's releases.
   Each release lists its signing fingerprint
   (`70c0fccf30cfec2db600857cec4b4cf1c8b483bfbbfdfad51754a991cb46da9a`); an APK from anywhere else
