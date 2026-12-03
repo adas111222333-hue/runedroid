@@ -95,6 +95,12 @@ public final class Settings {
     // ------------------------------------------------------------ controller, stylus, extras
 
     /** Controller: left-stick cursor speed (%). */
+    /** Gyro aiming with a controller: off, hold (while a button is held), always. */
+    public static final String GYRO = "rd_gyro", GYRO_SPEED = "rd_gyro_speed", GYRO_BUTTON = "rd_gyro_button";
+    public String gyroMode() { return p.getString(GYRO, GyroAim.OFF); }
+    public int gyroSpeed() { return p.getInt(GYRO_SPEED, 100); }
+    public String gyroButton() { return p.getString(GYRO_BUTTON, "r2"); }
+
     public static final String PAD_SPEED = "rd_pad_speed";
     public int padSpeed() { return p.getInt(PAD_SPEED, 100); }
     /** Controller: what X, Y, L2, R2 and R3 do ("space", "esc", "shift", "f1", "middle", "keyboard"…). */

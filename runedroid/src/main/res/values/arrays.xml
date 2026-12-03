@@ -251,4 +251,30 @@
         <item>auto</item>
         <item>portrait</item>
     </string-array>
+    <string-array name="rd_gyro_entries">
+        <item>Off</item>
+        <item>While holding a button</item>
+        <item>Always (while using a controller)</item>
+    </string-array>
+    <string-array name="rd_gyro_values">
+        <item>off</item>
+        <item>hold</item>
+        <item>always</item>
+    </string-array>
+    <string-array name="rd_gyro_button_entries">
+        <item>R2</item>
+        <item>L2</item>
+        <item>R1</item>
+        <item>L1</item>
+        <item>Press the right stick (R3)</item>
+        <item>Press the left stick (L3)</item>
+    </string-array>
+    <string-array name="rd_gyro_button_values">
+        <item>r2</item>
+        <item>l2</item>
+        <item>r1</item>
+        <item>l1</item>
+        <item>r3</item>
+        <item>l3</item>
+    </string-array>
 </resources>

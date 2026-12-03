@@ -44,10 +44,30 @@ final class Gamepad implements MainActivity.RdInputHook {
     private long lastFrame;
     private boolean moving;
 
+    private final GyroAim gyro;
+
     Gamepad(MainActivity a, Settings s, Actions actions) {
         this.a = a;
         this.s = s;
         this.actions = actions;
+        this.gyro = new GyroAim(a, s);
+    }
+
+    /** Gyro aiming is set to "while holding" this button (it does only that then). */
+    private boolean isGyroButton(String which) {
+        return GyroAim.HOLD.equals(s.gyroMode()) && which.equals(s.gyroButton());
+    }
+
+    private static String buttonName(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_BUTTON_L1: return "l1";
+            case KeyEvent.KEYCODE_BUTTON_R1: return "r1";
+            case KeyEvent.KEYCODE_BUTTON_L2: return "l2";
+            case KeyEvent.KEYCODE_BUTTON_R2: return "r2";
+            case KeyEvent.KEYCODE_BUTTON_THUMBL: return "l3";
+            case KeyEvent.KEYCODE_BUTTON_THUMBR: return "r3";
+            default: return "";
+        }
     }
 
     static boolean fromPad(int source) {
@@ -74,6 +94,11 @@ final class Gamepad implements MainActivity.RdInputHook {
         if (e.getAction() == KeyEvent.ACTION_MULTIPLE) return true;
         if (e.getRepeatCount() > 0) return true; // held: still one press
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        gyro.padActive(e.getDevice());
+        if (isGyroButton(buttonName(code))) {
+            gyro.hold(down, e.getDevice());
+            return true;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_BUTTON_A: mouse(InputStub.BUTTON_LEFT, down); break;
             case KeyEvent.KEYCODE_BUTTON_B: mouse(InputStub.BUTTON_RIGHT, down); break;
@@ -166,8 +191,15 @@ final class Gamepad implements MainActivity.RdInputHook {
         float lt = Math.max(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE));
         float rt = Math.max(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS));
         boolean l2 = lt > (l2Axis ? 0.3f : 0.5f), r2 = rt > (r2Axis ? 0.3f : 0.5f);
-        if (l2 != l2Axis) { l2Axis = l2; mapped(s.padButton("l2"), l2); }
-        if (r2 != r2Axis) { r2Axis = r2; mapped(s.padButton("r2"), r2); }
+        gyro.padActive(d);
+        if (l2 != l2Axis) {
+            l2Axis = l2;
+            if (isGyroButton("l2")) gyro.hold(l2, d); else mapped(s.padButton("l2"), l2);
+        }
+        if (r2 != r2Axis) {
+            r2Axis = r2;
+            if (isGyroButton("r2")) gyro.hold(r2, d); else mapped(s.padButton("r2"), r2);
+        }
 
         if ((lx != 0 || ly != 0) && !moving) {
             moving = true;
@@ -217,6 +249,11 @@ final class Gamepad implements MainActivity.RdInputHook {
     }
 
     private float xPixelsPerScreenPixel() {
+        return xPixelsPerScreenPixel(s);
+    }
+
+    /** X screen pixels per screen pixel (below 1 when the render resolution is lowered). */
+    static float xPixelsPerScreenPixel(Settings s) {
         android.content.SharedPreferences p = s.raw();
         boolean scaled = "scaled".equals(p.getString("displayResolutionMode", "native"));
         return scaled ? 100f / Math.max(100, p.getInt("displayScale", 100)) : 1f;
@@ -257,6 +294,7 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     /** Lets go of everything (the game went to the background). */
     void release() {
+        gyro.stop();
         lx = ly = rx = ry = hatX = hatY = 0;
         for (int i = 0; i < 4; i++) dpad[i] = stick[i] = hat[i] = false;
         arrows();

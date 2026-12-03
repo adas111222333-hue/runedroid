@@ -145,6 +145,31 @@
                 app:entryValues="@array/rd_pad_button_values"
                 app:useSimpleSummaryProvider="true"
                 app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_gyro"
+                app:title="Gyro aiming"
+                app:summary="%s. Turn the phone (or a controller with a gyroscope, where Android allows it) to move the cursor, for small precise moves."
+                app:defaultValue="off"
+                app:entries="@array/rd_gyro_entries"
+                app:entryValues="@array/rd_gyro_values"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_gyro_button"
+                app:title="Gyro aiming button"
+                app:summary="%s. Hold it to aim with the gyro, let go to re-center your hands. It does only that while gyro aiming is set to “while holding”."
+                app:defaultValue="r2"
+                app:entries="@array/rd_gyro_button_entries"
+                app:entryValues="@array/rd_gyro_button_values"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_gyro_speed"
+                app:title="Gyro speed (%)"
+                app:defaultValue="100"
+                app:min="25"
+                android:max="300"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
                 app:key="rd_stylus_mouse"
                 app:title="Pen as a mouse"
