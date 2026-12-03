@@ -183,6 +183,9 @@
     <string name="rd_qs_client2">Client 2</string>
     <string name="rd_qs_two">Two clients</string>
     <string name="rd_qs_screen">Screen</string>
+    <string name="rd_qs_layout">Layout</string>
+    <string name="rd_qs_side">Side by side</string>
+    <string name="rd_qs_stacked">One above the other</string>
     <string name="rd_qs_both_clients">Both clients</string>
     <string name="rd_qs_solo">Only the one you\'re using</string>
     <string name="rd_qs_swap">Swap sides</string>

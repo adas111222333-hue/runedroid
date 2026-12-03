@@ -306,12 +306,22 @@ final class QuickSettings {
                 XTiler.poke();
                 h.reopen();
             }));
+            // Side by side or one above the other, for the way the screen is turned now.
+            View deco = a.getWindow().getDecorView();
+            boolean portrait = deco.getHeight() > deco.getWidth();
+            boolean sideNow = XTiler.sideBySide == 1;
+            v.add(tile(str(R.string.rd_qs_layout), str(sideNow ? R.string.rd_qs_side : R.string.rd_qs_stacked), false, () -> {
+                s.setTwoLayout(portrait, sideNow ? Settings.LAYOUT_STACK : Settings.LAYOUT_SIDE);
+                h.applyDisplay();
+                XTiler.poke();
+                h.reopen();
+            }));
             v.add(tile("", str(R.string.rd_qs_swap), false, () -> {
                 XTiler.swapped = !XTiler.swapped;
                 XTiler.poke();
                 Toast.makeText(a, R.string.rd_qs_swapped, Toast.LENGTH_SHORT).show();
             }));
-            grid(body, v, 2);
+            grid(body, v, 3);
         }
     }
 

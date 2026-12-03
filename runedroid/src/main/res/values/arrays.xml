@@ -251,6 +251,16 @@
         <item>auto</item>
         <item>portrait</item>
     </string-array>
+    <string-array name="rd_two_layout_entries">
+        <item>Side by side</item>
+        <item>One above the other</item>
+        <item>Whatever fits best</item>
+    </string-array>
+    <string-array name="rd_two_layout_values">
+        <item>side</item>
+        <item>stack</item>
+        <item>auto</item>
+    </string-array>
     <string-array name="rd_gyro_entries">
         <item>Off</item>
         <item>While holding a button</item>

@@ -4,6 +4,9 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 2 December 2026
 
+- Two clients: pick side by side or one above the other for landscape and for portrait
+  (Settings → Game → Two clients, or the Layout tile in quick settings). Landscape is side by
+  side by default.
 - Two clients: new setting "Leave room for the second client" (Settings → Game). On, as before:
   opening the second one later just works. Off: playing just one gets the full-size interface.
 - Resize each on-screen button on its own: in move mode, hold a button and pinch with a second

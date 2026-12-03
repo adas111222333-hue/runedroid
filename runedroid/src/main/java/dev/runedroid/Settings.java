@@ -66,6 +66,16 @@ public final class Settings {
     public static final String DUAL = "rd_dual_clients";
     public boolean dualClients() { return p.getBoolean(DUAL, false); }
     /** Two clients will actually start: switched on and a second character is logged in. */
+    /** Two clients on screen: side by side, one above the other, or whatever fits best — per orientation. */
+    public static final String TWO_LAYOUT_LAND = "rd_two_layout_land", TWO_LAYOUT_PORT = "rd_two_layout_port";
+    public static final String LAYOUT_SIDE = "side", LAYOUT_STACK = "stack", LAYOUT_AUTO = "auto";
+    public String twoLayout(boolean portrait) {
+        return portrait ? p.getString(TWO_LAYOUT_PORT, LAYOUT_STACK) : p.getString(TWO_LAYOUT_LAND, LAYOUT_SIDE);
+    }
+    public void setTwoLayout(boolean portrait, String v) {
+        p.edit().putString(portrait ? TWO_LAYOUT_PORT : TWO_LAYOUT_LAND, v).apply();
+    }
+
     /** Two clients: start every client at the size that fits next to the other (no reopening needed). */
     public static final String KEEP_ROOM = "rd_two_keep_room";
     public boolean keepRoomForSecond() { return p.getBoolean(KEEP_ROOM, true); }
@@ -397,7 +407,9 @@ public final class Settings {
         // (Decided as if no keyboard were open, so the two don't swap places every time one opens.)
         float sideFitFull = Math.min((viewW / 2f) / (MIN_GAME_W * u), fullH / (MIN_GAME_H * u));
         float stackFitFull = Math.min(viewW / (MIN_GAME_W * u), (fullH / 2f) / (MIN_GAME_H * u));
-        boolean side = viewW >= fullH ? !(sideFitFull < 1f && stackFitFull > sideFitFull) : (stackFitFull < 1f && sideFitFull > stackFitFull);
+        String layout = twoLayout(fullH > viewW); // your choice for this orientation, or "auto"
+        boolean side = LAYOUT_SIDE.equals(layout) || (LAYOUT_AUTO.equals(layout) && (viewW >= fullH
+                ? !(sideFitFull < 1f && stackFitFull > sideFitFull) : (stackFitFull < 1f && sideFitFull > stackFitFull)));
         XTiler.sideBySide = side ? 1 : 0;
         // Each gets half while both are on screen. One (or "only the one you're using"): all of it.
         int[] area = !XTiler.split ? new int[]{viewW, viewH}
