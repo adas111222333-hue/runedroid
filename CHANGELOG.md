@@ -10,6 +10,10 @@ Newest first. Every app update shows the points added here since the version bef
   AFK logout, and RuneLite runs as a background window meanwhile (fewer frames with FPS Control).
 - AFK screen button ☾ on the game screen: tap for black, hold for the game small. Switch it on in
   quick settings → AFK screen, or Settings → Buttons.
+- Key buttons: your own on-screen buttons, one key each (Esc, Space, F1…), that you move and
+  resize like the others. Settings → Buttons → Key buttons. Holding one holds the key.
+- Screenshots to the gallery now also picks up the second client's, and one taken in the last
+  seconds before you stop the game.
 - Battery and temperature corner, switched on in quick settings.
 - Quick settings: a "Screen turns" tile for auto / landscape / portrait.
 - Android sees RuneDroid as a game: game boosters and Game Dashboard work with it, and Android's

@@ -114,7 +114,8 @@ public class GameService extends Service {
             links = new LinkBridge(this, new File(p.tmp, "rd-open"));
             links.start();
             if (s.screenshotsToGallery()) {
-                shots = new ScreenshotSync(this, new File(p.runeliteHome(), "screenshots"));
+                shots = new ScreenshotSync(this, new File(p.runeliteHome(), "screenshots"),
+                        new File(p.rootfs, "root/.rd-client2/.runelite/screenshots")); // see start-runelite.sh
                 shots.start();
             }
             if (s.dualActive()) XTiler.start(new File(p.tmp, ".X11-unix/X0")); // two clients: RuneDroid places them

@@ -203,6 +203,9 @@ public final class Settings {
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }
     public boolean showScrollButton() { return p.getBoolean(SHOW_SCROLL, false); }
     public static final String SHOW_AFK = "rd_show_afk";
+    /** Own on-screen key buttons, same names as the quick-key bar, comma separated ("" = none). */
+    public static final String KEY_BUTTONS = "rd_key_buttons";
+    public String keyButtons() { String v = p.getString(KEY_BUTTONS, ""); return v == null ? "" : v; }
     public boolean showAfkButton() { return p.getBoolean(SHOW_AFK, false); }
     public boolean showKeyboardButton() { return p.getBoolean(SHOW_KEYBOARD, true); }
     public int buttonSize() { return p.getInt(BUTTON_SIZE, 48); }

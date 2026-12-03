@@ -259,6 +259,12 @@
                 app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
                 app:dependency="rd_show_keybar"
                 app:iconSpaceReserved="false" />
+            <EditTextPreference
+                app:key="rd_key_buttons"
+                app:title="Key buttons"
+                app:summary="Your own buttons, one key each, that you can move and resize anywhere (like the other buttons). Comma separated, same keys as the quick-key bar, e.g. Esc, Space, F1. Holding one holds the key, just like a keyboard. Tip: give RuneLite's Screenshot plugin a hotkey (say F12) and add an F12 button."
+                app:defaultValue=""
+                app:iconSpaceReserved="false" />
         </PreferenceCategory>
         <PreferenceCategory app:key="tab_buttons_1" app:title="Size and place" app:iconSpaceReserved="false">
             <SeekBarPreference

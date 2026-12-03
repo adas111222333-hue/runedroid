@@ -25,42 +25,61 @@ final class ScreenshotSync {
     private static final String TAG = "RuneDroidShots";
 
     private final Context ctx;
-    private final File root;
+    private final File[] roots;
     private final long since = System.currentTimeMillis() - 5_000;
     private final Set<String> copied = new HashSet<>();
     private final Map<String, Long> lastSize = new HashMap<>();
     private volatile boolean running;
+    private Thread thread;
 
-    ScreenshotSync(Context ctx, File root) {
+    /** roots: the first client's screenshots folder, and the second client's if it has its own. */
+    ScreenshotSync(Context ctx, File... roots) {
         this.ctx = ctx.getApplicationContext();
-        this.root = root;
+        this.roots = roots;
     }
 
     void start() {
         if (Build.VERSION.SDK_INT < 29) return; // MediaStore without storage permission needs Android 10+
         running = true;
-        new Thread(() -> {
+        thread = new Thread(() -> {
             while (running) {
-                try {
-                    scan(root);
-                } catch (Exception e) {
-                    Log.w(TAG, "scan", e);
-                }
+                scanAll(false);
                 try { Thread.sleep(4000); } catch (InterruptedException e) { return; }
             }
-        }, "runedroid-screenshots").start();
+        }, "runedroid-screenshots");
+        thread.start();
     }
 
+    /** One last look a moment after the game stops, so a screenshot from its last seconds isn't left behind. */
     void stop() {
+        if (!running) return;
         running = false;
+        Thread t = thread;
+        if (t != null) t.interrupt();
+        new Thread(() -> {
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
+            scanAll(true);
+        }, "runedroid-screenshots-last").start();
     }
 
-    private void scan(File dir) {
+    private synchronized void scanAll(boolean last) {
+        for (File r : roots) {
+            // A second client's folder that's just a link to the first one's is the same pictures.
+            if (r == null || java.nio.file.Files.isSymbolicLink(r.toPath())) continue;
+            try {
+                scan(r, last);
+            } catch (Exception e) {
+                Log.w(TAG, "scan", e);
+            }
+        }
+    }
+
+    private void scan(File dir, boolean last) {
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File f : files) {
             if (f.isDirectory()) {
-                scan(f);
+                scan(f, last);
                 continue;
             }
             String path = f.getAbsolutePath();
@@ -68,7 +87,9 @@ final class ScreenshotSync {
                 continue;
             // Only copy once the file stopped growing (RuneLite may still be writing it).
             Long prev = lastSize.put(path, f.length());
-            if (prev == null || prev != f.length() || f.length() == 0)
+            boolean settled = prev != null && prev == f.length()
+                    || last && System.currentTimeMillis() - f.lastModified() > 1000; // the game is gone: nobody writes now
+            if (!settled || f.length() == 0)
                 continue;
             if (copy(f)) copied.add(path);
         }

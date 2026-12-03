@@ -321,7 +321,7 @@ rm -f "$state"
 # downloads, settings) except its login, its logs, and its sound, which goes into its own pipe
 # (the app plays both pipes; quick settings → Sound picks which ones you hear).
 prepare_client2() {
-  mkdir -p "$h2/.runelite"
+  mkdir -p "$h2/.runelite" /root/.runelite/screenshots # shared, so the app finds both clients' screenshots
   local f n
   for f in /root/.runelite/* /root/.runelite/.[!.]*; do
     [ -e "$f" ] || continue

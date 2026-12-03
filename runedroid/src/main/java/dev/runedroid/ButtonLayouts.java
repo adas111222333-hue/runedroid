@@ -20,7 +20,7 @@ final class ButtonLayouts {
     private static final String[] BOOLS = {"rd_show_quick", "rd_show_keyboard_button", "rd_show_right_button",
             "rd_show_shift", "rd_show_scroll", "rd_show_camera", "rd_show_keybar", "rd_show_afk"};
     private static final String[] INTS = {"rd_button_size", "rd_button_opacity", "rd_stick_dead_zone"};
-    private static final String[] STRINGS = {"rd_camera_style", "rd_keybar_keys"};
+    private static final String[] STRINGS = {"rd_camera_style", "rd_keybar_keys", "rd_key_buttons"};
 
     private ButtonLayouts() {}
 

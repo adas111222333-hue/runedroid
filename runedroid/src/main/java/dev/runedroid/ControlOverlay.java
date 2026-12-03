@@ -436,6 +436,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(scrollBtn, "scroll", 0.03f, 0.26f);
             }
 
+            addKeyButtons(size);
+
             if (s.showAfkButton()) {
                 TextView afkBtn = button("\u263E", size); // ☾  tap: black screen, hold: small game
                 afkBtn.setOnClickListener(v -> { if (!editing) startAfk(false); });
@@ -1325,29 +1327,57 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 int code = Keys.code(name);
                 if (code < 0) continue; // unknown names are skipped (settings explains the format)
                 TextView k = keyView(Keys.label(name), h);
-                k.setTag(R.id.rd_key_code, code);
-                if (Keys.isSticky(code)) {
-                    k.setOnClickListener(v -> { if (!editing) toggleLatch(code); });
-                } else {
-                    k.setOnTouchListener((v, e) -> {
-                        if (editing) return false;
-                        switch (e.getActionMasked()) {
-                            case MotionEvent.ACTION_DOWN:
-                                a.getLorieView().sendKeyEvent(0, code, true);
-                                v.setAlpha(1f);
-                                return true;
-                            case MotionEvent.ACTION_UP:
-                            case MotionEvent.ACTION_CANCEL:
-                                a.getLorieView().sendKeyEvent(0, code, false);
-                                v.setAlpha(s.buttonOpacity() / 100f);
-                                return true;
-                        }
-                        return true;
-                    });
-                }
+                bindKey(k, code);
                 bar.addView(k);
             }
             return bar;
+        }
+
+        /** A key on screen: down while the finger is down, exactly like the physical key. Ctrl/Alt/Shift latch. */
+        @SuppressLint("ClickableViewAccessibility")
+        void bindKey(TextView k, int code) {
+            k.setTag(R.id.rd_key_code, code);
+            if (Keys.isSticky(code)) {
+                k.setOnClickListener(v -> { if (!editing) toggleLatch(code); });
+                return;
+            }
+            k.setOnTouchListener((v, e) -> {
+                if (editing) return false;
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        a.getLorieView().sendKeyEvent(0, code, true);
+                        v.setAlpha(1f);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        a.getLorieView().sendKeyEvent(0, code, false);
+                        v.setAlpha(s.buttonOpacity() / 100f);
+                        return true;
+                }
+                return true;
+            });
+        }
+
+        /** Key buttons from settings: one movable, resizable button per key. */
+        void addKeyButtons(int size) {
+            java.util.Map<String, Integer> seen = new java.util.HashMap<>();
+            int i = 0;
+            for (String raw : s.keyButtons().split(",")) {
+                String name = raw.trim();
+                int code = Keys.code(name);
+                if (name.isEmpty() || code < 0) continue; // unknown names are skipped (settings explains the format)
+                String base = "key_" + name.toLowerCase(java.util.Locale.ROOT);
+                int n = seen.merge(base, 1, Integer::sum);
+                String label = Keys.label(name);
+                TextView k = button(label, size);
+                if (label.length() > 4) k.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.24f);
+                else if (label.length() > 2) k.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.30f);
+                else if (OsrsStyle.isDigit(label)) k.setTypeface(OsrsStyle.digits(a));
+                bindKey(k, code);
+                // Fresh ones line up along the top, left of the middle; move them where you like.
+                add(k, n == 1 ? base : base + "_" + n, Math.min(0.92f, 0.22f + 0.07f * i), 0.16f);
+                i++;
+            }
         }
 
         TextView keyView(String label, int h) {
