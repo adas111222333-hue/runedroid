@@ -1,5 +1,7 @@
 package dev.runedroid;
 
+import java.io.File;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -359,7 +361,28 @@ public final class Settings {
                 : launchUiScale(dm.widthPixels, dm.heightPixels, false);
         float solo = dualActive() && keepRoomForSecond() ? dual : launchUiScale(dm.widthPixels, dm.heightPixels, false);
         p.edit().putFloat(RUNNING_UI_SCALE, solo).putFloat(RUNNING_UI_SCALE_DUAL, dual).commit(); // the game window reads them right away
+        writeClientScales(solo, dual);
         return dual;
+    }
+
+    /**
+     * Settings changed while the game runs (UI scale, "Leave room for the second client"): the
+     * next client that starts uses the new sizes. start-runelite.sh reads these files.
+     */
+    public void updateClientScales(Context ctx) {
+        if (GameService.running) startUiScale(ctx);
+    }
+
+    private void writeClientScales(float solo, float dual) {
+        File tmp = new File(new Paths(ctx).rootfs, "tmp");
+        String[][] files = {{"rd-uiscale-solo", formatScale(solo)}, {"rd-uiscale-dual", formatScale(dual)}};
+        for (String[] f : files) {
+            try {
+                java.nio.file.Files.write(new File(tmp, f[0]).toPath(), (f[1] + "\n").getBytes());
+            } catch (java.io.IOException | RuntimeException ignored) {
+                // no environment yet: the start script falls back to what it was started with
+            }
+        }
     }
 
     /** UI scale the running game was started with. */

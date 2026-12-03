@@ -30,6 +30,14 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        // A changed UI scale or "Leave room for the second client" applies to the next client
+        // you open, without restarting the game.
+        new Settings(this).updateClientScales(this);
+    }
+
+    @Override
     public void finish() {
         // The game window lives in its own task, so settings open on top of the main screen;
         // without this, Back would land there instead of in the game.

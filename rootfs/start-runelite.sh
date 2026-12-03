@@ -360,9 +360,12 @@ alive() { [ -n "${pid[$1]:-}" ] && kill -0 "${pid[$1]}" 2>/dev/null; }
 
 # UI scale a client starts with: half a screen's (RD_UI_SCALE) when the other one is open or
 # about to start, the whole screen's (RD_UI_SCALE_SOLO) when it's alone. Java can't change it later.
+# The app rewrites /tmp/rd-uiscale-solo / -dual when those settings change mid-game.
 scale_for() {
-  local o=$((3 - $1))
-  if alive "$o" || [[ "$w" == *$o* ]]; then echo "${RD_UI_SCALE:-1}"; else echo "${RD_UI_SCALE_SOLO:-${RD_UI_SCALE:-1}}"; fi
+  local o=$((3 - $1)) solo dual
+  dual=$(cat /tmp/rd-uiscale-dual 2>/dev/null); dual=${dual:-${RD_UI_SCALE:-1}}
+  solo=$(cat /tmp/rd-uiscale-solo 2>/dev/null); solo=${solo:-${RD_UI_SCALE_SOLO:-$dual}}
+  if alive "$o" || [[ "$w" == *$o* ]]; then echo "$dual"; else echo "$solo"; fi
 }
 
 start_client() {

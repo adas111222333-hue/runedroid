@@ -98,7 +98,7 @@ public class GameService extends Service {
             AudioBridge.setVolume(2, s.gameVolume(2) / 100f);
             //noinspection ResultOfMethodCallIgnored
             new File(p.tmp, "runedroid-audio-2.fifo").delete(); // never a stale pipe nobody reads
-            for (String f : new String[]{"rd-clients-want", "rd-clients-running", "rd-uiscale-1", "rd-uiscale-2"}) // the last session's
+            for (String f : new String[]{"rd-clients-want", "rd-clients-running", "rd-uiscale-1", "rd-uiscale-2", "rd-uiscale-solo", "rd-uiscale-dual"}) // the last session's
                 //noinspection ResultOfMethodCallIgnored
                 new File(p.tmp, f).delete();
             if (s.sound()) {
