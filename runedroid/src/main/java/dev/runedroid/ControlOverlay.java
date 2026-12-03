@@ -1160,7 +1160,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             if (root == null) return;
             if (XTiler.tooSmall && !toldTooSmall) {
                 toldTooSmall = true; // once per game
-                Toast.makeText(a, R.string.rd_two_too_small, Toast.LENGTH_LONG).show();
+                // One started alone with the whole screen's (bigger) UI scale before the other was
+                // opened: they can't share the screen, so show one at a time instead of overlapping.
+                int big = XTiler.clientScale[1] > XTiler.clientScale[2] + 0.01f ? 1
+                        : XTiler.clientScale[2] > XTiler.clientScale[1] + 0.01f ? 2 : 0;
+                if (big != 0 && XTiler.clientScale[3 - big] > 0 && !XTiler.solo) {
+                    XTiler.solo = true;
+                    XTiler.poke();
+                    Toast.makeText(a, a.getString(R.string.rd_two_one_bigger, big), Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(a, R.string.rd_two_too_small, Toast.LENGTH_LONG).show();
+                }
             }
             if (XTiler.split && XTiler.focusedClient != lastFocused) flashFrame();
             lastFocused = XTiler.focusedClient;

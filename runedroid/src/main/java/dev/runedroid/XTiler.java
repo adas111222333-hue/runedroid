@@ -128,6 +128,16 @@ final class XTiler {
         part.renameTo(f);
     }
 
+    /** The UI scale each running client started with (start-runelite.sh writes rd-uiscale-N), 0 = unknown. */
+    static final float[] clientScale = new float[3];
+
+    /** The biggest UI scale among the running clients, or 0 if none is known. */
+    static float biggestClientScale() {
+        float m = 0;
+        for (int n = 1; n <= 2; n++) if ((running & 1 << n) != 0) m = Math.max(m, clientScale[n]);
+        return m;
+    }
+
     /** Reads what start-runelite.sh reports: "12", "1s2" ("s" = that one is still starting). */
     private static boolean readRunning() {
         int run = 0, st = 0;
@@ -140,6 +150,18 @@ final class XTiler {
             }
         } catch (IOException ignored) {
             // not written yet
+        }
+        for (int n = 1; n <= 2; n++) {
+            float sc = 0;
+            if ((run & 1 << n) != 0) {
+                try {
+                    sc = Float.parseFloat(new String(java.nio.file.Files.readAllBytes(
+                            new File(tmp, "rd-uiscale-" + n).toPath())).trim());
+                } catch (IOException | NumberFormatException ignored) {
+                    // not written (older environment)
+                }
+            }
+            clientScale[n] = sc;
         }
         boolean changed = run != running || st != starting;
         int gone = running & ~run;

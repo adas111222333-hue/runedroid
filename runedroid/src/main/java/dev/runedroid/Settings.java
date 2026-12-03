@@ -74,7 +74,12 @@ public final class Settings {
      * picked for this at the start, so a second client can be opened later and still fit.
      */
     int[] clientArea(int w, int h) {
-        if (!dualActive()) return new int[]{w, h};
+        return clientArea(w, h, dualActive());
+    }
+
+    /** dual: as one of two side by side / stacked, otherwise the whole screen. */
+    static int[] clientArea(int w, int h, boolean dual) {
+        if (!dual) return new int[]{w, h};
         return w >= h ? new int[]{w / 2, h} : new int[]{w, h / 2};
     }
 
@@ -289,7 +294,13 @@ public final class Settings {
     static final int MIN_GAME_W = 1048, MIN_GAME_H = 560;
 
     /** Where the UI scale of the running game is kept (Java can't change it while running). */
-    static final String RUNNING_UI_SCALE = "rd_running_ui_scale";
+    static final String RUNNING_UI_SCALE = "rd_running_ui_scale", RUNNING_UI_SCALE_DUAL = "rd_running_ui_scale_dual";
+
+    /** The UI scale a client gets when it starts alone on the screen. */
+    public float soloUiScale() {
+        float u = p.getFloat(RUNNING_UI_SCALE, 0f);
+        return u > 0 ? u : uiScaleValue();
+    }
 
     /** The UI scale setting (what you asked for). */
     public float uiScaleValue() {
@@ -308,10 +319,15 @@ public final class Settings {
      * render resolution (see applyRenderScaleFor), so it still looks as big as it can.
      */
     public float launchUiScale(int screenW, int screenH) {
+        return launchUiScale(screenW, screenH, dualActive());
+    }
+
+    /** dual: for a client sharing the screen with the other one. */
+    public float launchUiScale(int screenW, int screenH, boolean dual) {
         String o = p.getString("forceOrientation", "landscape");
         int big = Math.max(screenW, screenH), small = Math.min(screenW, screenH);
         float max;
-        int[] land = clientArea(big, small), port = clientArea(small, big);
+        int[] land = clientArea(big, small, dual), port = clientArea(small, big, dual);
         if ("landscape".equals(o) || "reverse landscape".equals(o)) max = maxUiScaleFor(land[0], land[1]);
         else if ("portrait".equals(o) || "reverse portrait".equals(o)) max = maxUiScaleFor(port[0], port[1]);
         else max = Math.min(maxUiScaleFor(land[0], land[1]), maxUiScaleFor(port[0], port[1]));
@@ -322,14 +338,23 @@ public final class Settings {
     public float startUiScale(Context ctx) {
         android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
         ((android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-        float u = launchUiScale(dm.widthPixels, dm.heightPixels);
-        p.edit().putFloat(RUNNING_UI_SCALE, u).commit(); // commit: the game window reads it right away
-        return u;
+        // Each client gets its UI scale when it starts: the whole screen's when it's alone, half
+        // a screen's when the other one is open (or both start together).
+        // Returns the one that fits either way (what an older environment uses for both).
+        float solo = launchUiScale(dm.widthPixels, dm.heightPixels, false);
+        float dual = dualActive() ? launchUiScale(dm.widthPixels, dm.heightPixels, true) : solo;
+        p.edit().putFloat(RUNNING_UI_SCALE, solo).putFloat(RUNNING_UI_SCALE_DUAL, dual).commit(); // the game window reads them right away
+        return dual;
     }
 
     /** UI scale the running game was started with. */
     public float runningUiScale() {
-        float u = p.getFloat(RUNNING_UI_SCALE, 0f);
+        // The biggest one a running client actually got (each one picks it when it starts).
+        float live = XTiler.biggestClientScale();
+        if (live > 0) return live;
+        // Not known yet (or an older environment, which starts every client with this one).
+        float u = p.getFloat(RUNNING_UI_SCALE_DUAL, 0f);
+        if (u <= 0) u = p.getFloat(RUNNING_UI_SCALE, 0f);
         return u > 0 ? u : uiScaleValue();
     }
 

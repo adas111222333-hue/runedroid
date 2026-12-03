@@ -4,6 +4,9 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 2 December 2026
 
+- With two accounts set up, playing just one now gets the full UI size (before, it was kept small
+  in case the second one opened). Both started together still fit side by side. Needs the newest
+  Linux environment (the app offers the update).
 - Resize each on-screen button on its own: in move mode, hold a button and pinch with a second
   finger anywhere. Double-tap a button for its normal size. Saved per orientation and in layouts.
 - Gyro aiming for controllers: turn the phone to move the cursor, while holding a button (R2 by

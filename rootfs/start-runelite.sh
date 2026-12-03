@@ -358,17 +358,27 @@ declare -A pid=() since=() lines=() ready=() closing=()
 log_of() { if [ "$1" = 2 ]; then echo "$h2/.runelite/logs/client.log"; else echo /root/.runelite/logs/client.log; fi; }
 alive() { [ -n "${pid[$1]:-}" ] && kill -0 "${pid[$1]}" 2>/dev/null; }
 
+# UI scale a client starts with: half a screen's (RD_UI_SCALE) when the other one is open or
+# about to start, the whole screen's (RD_UI_SCALE_SOLO) when it's alone. Java can't change it later.
+scale_for() {
+  local o=$((3 - $1))
+  if alive "$o" || [[ "$w" == *$o* ]]; then echo "${RD_UI_SCALE:-1}"; else echo "${RD_UI_SCALE_SOLO:-${RD_UI_SCALE:-1}}"; fi
+}
+
 start_client() {
-  local n=$1 fl
+  local n=$1 fl sc opts
   lines[$n]=$(cat "$(log_of "$n")" 2>/dev/null | wc -l)
   mapfile -t fl < <(client_flags "$n")
+  sc=$(scale_for "$n")
+  printf '%s\n' "$sc" > "/tmp/rd-uiscale-$n"
+  opts=${JAVA_TOOL_OPTIONS/-Dsun.java2d.uiScale=${RD_UI_SCALE:-1}/-Dsun.java2d.uiScale=$sc}
   if [ "$n" = 1 ]; then
-    echo "== Starting client 1"
-    java "${fl[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+    echo "== Starting client 1 (UI scale $sc)"
+    JAVA_TOOL_OPTIONS="$opts" java "${fl[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
   else
     prepare_client2
-    echo "== Starting client 2"
-    HOME="$h2" java "${fl[@]}" -Duser.home="$h2" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
+    echo "== Starting client 2 (UI scale $sc)"
+    JAVA_TOOL_OPTIONS="$opts" HOME="$h2" java "${fl[@]}" -Duser.home="$h2" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT &
   fi
   pid[$n]=$!
   since[$n]=$SECONDS
