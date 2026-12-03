@@ -616,6 +616,23 @@
                 app:summary="From a RuneDroid backup, or from a zip of your PC’s .runelite folder (its profiles2 folder is enough) to bring your desktop setup over. Stop the game first."
                 app:iconSpaceReserved="false" />
         </PreferenceCategory>
+        <PreferenceCategory app:key="tab_app_links" app:title="Community" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_discord"
+                app:title="Join the Discord"
+                app:summary="Help, bug reports, ideas and new versions first"
+                app:iconSpaceReserved="false">
+                <intent android:action="android.intent.action.VIEW" android:data="https://discord.gg/CnfX3Uvjxz" />
+            </Preference>
+            <Preference
+                app:key="rd_github"
+                app:title="RuneDroid on GitHub"
+                app:summary="Source code, releases and the changelog"
+                app:iconSpaceReserved="false">
+                <intent android:action="android.intent.action.VIEW"
+                    android:data="https://github.com/adas111222333-hue/runedroid" />
+            </Preference>
+        </PreferenceCategory>
         <PreferenceCategory app:key="tab_app_2" app:title="Updates" app:iconSpaceReserved="false">
             <Preference
                 app:key="rd_check_now"

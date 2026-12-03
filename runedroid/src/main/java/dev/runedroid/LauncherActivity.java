@@ -58,6 +58,7 @@ public class LauncherActivity extends AppCompatActivity {
         handleIntent(getIntent());
         findViewById(R.id.share_log).setOnClickListener(v -> shareLog());
         findViewById(R.id.check_updates).setOnClickListener(v -> checkForUpdates(true));
+        findViewById(R.id.discord).setOnClickListener(v -> openLink(getString(R.string.rd_discord_url)));
         findViewById(R.id.account).setOnClickListener(v -> startActivity(new Intent(this, JagexLoginActivity.class)));
         // Two clients mode: the second character's login.
         findViewById(R.id.account2).setOnClickListener(v -> startActivity(new Intent(this, JagexLoginActivity.class)
@@ -613,6 +614,15 @@ public class LauncherActivity extends AppCompatActivity {
             return new String(b, StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    /** Opens a link in the browser (or the Discord app for invites). */
+    private void openLink(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (android.content.ActivityNotFoundException e) {
+            android.widget.Toast.makeText(this, url, android.widget.Toast.LENGTH_LONG).show();
         }
     }
 }

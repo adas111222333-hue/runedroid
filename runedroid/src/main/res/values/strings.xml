@@ -33,6 +33,8 @@
     <string name="rd_move_done">Done</string>
     <string name="rd_move_hint">Drag the buttons where you want them in %1$s: they line up with each other and the middle. To resize one, hold it and pinch with a second finger anywhere; double-tap it for the normal size. Drop one on 🗑 to take it away, + Add for key buttons. Portrait and landscape each have their own layout.</string>
     <string name="rd_move_add">+ Add</string>
+    <string name="rd_discord">Discord</string>
+    <string name="rd_discord_url" translatable="false">https://discord.gg/CnfX3Uvjxz</string>
     <string name="rd_move_undo">Undo</string>
     <string name="rd_move_nothing_to_undo">Nothing to undo</string>
     <string name="rd_move_thrown">Gone. Undo brings it back.</string>

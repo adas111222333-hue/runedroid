@@ -5,6 +5,7 @@ Newest first. Every app update shows the points added here since the version bef
 ## 3 December 2026
 
 - New app icon: RuneDroid's own dagger.
+- RuneDroid has a Discord now: the Discord button on the main screen, or Settings → App → Community.
 - Move mode: buttons line up with each other as you drag, Undo, + Add (bring back buttons or add
   a key button for any key), and drop a button on the bin to take it away.
 - AFK screen (quick settings ⚙): the game keeps running behind a black screen, or small in the

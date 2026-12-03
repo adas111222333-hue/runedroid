@@ -2,6 +2,9 @@
 
 [![Latest version](https://img.shields.io/github/v/release/adas111222333-hue/runedroid?label=latest)](../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/adas111222333-hue/runedroid/total)](../../releases)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/CnfX3Uvjxz)
+
+Questions, bugs or ideas? Come to the **[RuneDroid Discord](https://discord.gg/CnfX3Uvjxz)**.
 
 ## ⚠️ Use at your own risk
 

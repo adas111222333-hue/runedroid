@@ -109,6 +109,7 @@ public class SettingsActivity extends AppCompatActivity {
         private static final java.util.Map<String, String> KEYWORDS = new java.util.HashMap<>();
         static {
             KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
+            KEYWORDS.put("rd_discord", "discord community help server chat support");
             KEYWORDS.put("rd_key_buttons", "custom key button hotkey esc space f1 f-keys shortcut");
             KEYWORDS.put("rd_show_afk", "afk idle black screen dark sleep battery burn");
             KEYWORDS.put("rd_render_scale", "resolution sharpness quality fps blurry");
