@@ -108,6 +108,31 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     /** The overlay on screen now (for the plugged-in mouse/keyboard watcher). */
     private static Overlay current;
+
+    /** The game window while it's on screen, or null. */
+    static MainActivity gameActivity() {
+        Overlay o = current;
+        return o != null && gameVisible ? o.a : null;
+    }
+
+    /**
+     * Opens something from inside the game (a wiki link, settings, the main screen). In split
+     * screen it must not count as leaving the game: that would shrink the game into
+     * picture-in-picture (if that's on) and end the split. besideGame: open it in the other half
+     * (a browser already there just gets the link).
+     */
+    static void startFromGame(android.content.Context fallback, Intent i, boolean besideGame) {
+        MainActivity a = gameActivity();
+        if (a == null) {
+            fallback.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return;
+        }
+        if (a.isInMultiWindowMode() && !a.isInPictureInPictureMode()) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+            if (besideGame) i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+        a.startActivity(i);
+    }
     private static boolean watchingDevices;
 
     /** A mouse or keyboard plugged in / unplugged: show or hide the on-screen buttons. */

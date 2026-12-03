@@ -65,9 +65,10 @@ final class LinkBridge {
         final String link = url;
         ui.post(() -> {
             try {
-                ctx.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link))
+                // In split screen: in the other half, without the game leaving its half.
+                ControlOverlay.startFromGame(ctx, new Intent(Intent.ACTION_VIEW, Uri.parse(link))
                         .addCategory(Intent.CATEGORY_BROWSABLE)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), true);
             } catch (ActivityNotFoundException e) {
                 Toast.makeText(ctx, R.string.rd_no_browser, Toast.LENGTH_LONG).show();
             } catch (Exception e) {

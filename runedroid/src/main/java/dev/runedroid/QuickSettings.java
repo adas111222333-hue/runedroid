@@ -469,11 +469,11 @@ final class QuickSettings {
         t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
         t.add(tile("", str(R.string.rd_qs_all_settings), false, () -> {
             h.close();
-            a.startActivity(SettingsActivity.fromGame(a));
+            ControlOverlay.startFromGame(a, SettingsActivity.fromGame(a), false);
         }));
         t.add(tile("", str(R.string.rd_qs_main_screen), false, () -> {
             h.close();
-            a.startActivity(new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            ControlOverlay.startFromGame(a, new Intent(a, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), false);
         }));
         long left = 3000 - (System.currentTimeMillis() - stopArmedAt);
         boolean armed = left > 0;

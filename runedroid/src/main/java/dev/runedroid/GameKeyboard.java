@@ -329,7 +329,7 @@ public final class GameKeyboard {
         });
         m.tile(a.getString(R.string.rd_kb_menu_settings), false, () -> {
             close.run();
-            a.startActivity(SettingsActivity.fromGame(a).putExtra(SettingsActivity.EXTRA_SCROLL_TO, Settings.KB_STYLE));
+            ControlOverlay.startFromGame(a, SettingsActivity.fromGame(a).putExtra(SettingsActivity.EXTRA_SCROLL_TO, Settings.KB_STYLE), false);
         });
         return m.scrim;
     }
