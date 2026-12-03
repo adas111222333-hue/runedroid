@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/rd_launcher_bg" />
+    <background android:drawable="@drawable/rd_launcher_bg" />
     <foreground android:drawable="@drawable/rd_launcher_fg" />
+    <!-- Android 13+ themed icons: the dagger's outline in the wallpaper colours. -->
+    <monochrome android:drawable="@drawable/rd_launcher_fg" />
 </adaptive-icon>

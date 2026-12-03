@@ -4,6 +4,9 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- New app icon: RuneDroid's own dagger.
+- Move mode: buttons line up with each other as you drag, Undo, + Add (bring back buttons or add
+  a key button for any key), and drop a button on the bin to take it away.
 - AFK screen (quick settings ⚙): the game keeps running behind a black screen, or small in the
   middle. Swipe the unlock button to get back (tap the screen or press Back to show it), so a
   stray touch doesn't wake it. It wakes up by itself for RuneLite alerts and before the 5-minute

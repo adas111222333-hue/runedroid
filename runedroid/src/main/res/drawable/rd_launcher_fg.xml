@@ -1,7 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RuneDroid's own dagger: steel blade, curled gold guard, wrapped grip, amber stone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
-        <path android:fillColor="#FFFFB300"
-            android:pathData="M19,3l-6,6 -1.5,-1.5 -1.4,1.4 1.5,1.5 -6.6,6.6 -1,3 3,-1 6.6,-6.6 1.5,1.5 1.4,-1.4 -1.5,-1.5 6,-6z" />
+    <group android:pivotX="54" android:pivotY="54" android:rotation="45" android:scaleX="0.97" android:scaleY="0.97">
+        <!-- blade, lit from the left -->
+        <path android:fillColor="#FFEEF3F6" android:pathData="M54,19 C51,26 48.5,32 48.5,40 L49,60 L54,60 Z" />
+        <path android:fillColor="#FF98A6B1" android:pathData="M54,19 C57,26 59.5,32 59.5,40 L59,60 L54,60 Z" />
+        <path android:fillColor="#FF6C7A86" android:pathData="M53.2,30 L54.8,30 L54.8,58 L53.2,58 Z" />
+        <!-- grip -->
+        <path android:fillColor="#FF1F2B38" android:pathData="M50.5,64 L57.5,64 L57.5,80 L50.5,80 Z" />
+        <path android:fillColor="#FF3E5670"
+            android:pathData="M50.5,67 L57.5,65 L57.5,67 L50.5,69 Z M50.5,71 L57.5,69 L57.5,71 L50.5,73 Z M50.5,75 L57.5,73 L57.5,75 L50.5,77 Z" />
+        <!-- guard -->
+        <path android:fillColor="#FFE2AE4A" android:strokeColor="#FF7E5218" android:strokeWidth="0.8"
+            android:pathData="M39,61 Q41,56.5 46,59.5 L62,59.5 Q67,56.5 69,61 Q67,66 62,64.5 L46,64.5 Q41,66 39,61 Z" />
+        <!-- pommel and its stone -->
+        <path android:fillColor="#FFE2AE4A" android:strokeColor="#FF7E5218" android:strokeWidth="0.8"
+            android:pathData="M54,79.4 A4.6,4.6 0 1,0 54,88.6 A4.6,4.6 0 1,0 54,79.4 Z" />
+        <path android:fillColor="#FFFF8A1F" android:pathData="M54,82 A2,2 0 1,0 54,86 A2,2 0 1,0 54,82 Z" />
     </group>
 </vector>
