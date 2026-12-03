@@ -103,7 +103,7 @@ jobs:
       # replacing one file each time would reset the count to zero.
       - name: Publish this version's release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v0.1.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
@@ -124,7 +124,7 @@ jobs:
       # Copies installed before versioned releases look here for updates: keep it current.
       - name: Update "apk-latest" (for older versions' update check)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: apk-latest
           name: RuneDroid v0.1.${{ github.run_number }} (old update link)
@@ -196,7 +196,7 @@ jobs:
 
       - name: Publish "rootfs-latest" release
         if: steps.check.outputs.build == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: rootfs-latest
           name: RuneDroid Linux environment
