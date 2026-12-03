@@ -671,7 +671,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             for (int i = root.getChildCount() - 1; i >= 0; i--) {
                 View v = root.getChildAt(i);
                 if (v.getVisibility() != View.VISIBLE) continue;
-                if (x >= v.getX() && x < v.getX() + v.getWidth() && y >= v.getY() && y < v.getY() + v.getHeight())
+                if (inside(v, x, y, 0))
                     return v;
             }
             return null;
@@ -831,7 +831,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 if (v.getVisibility() != View.VISIBLE || v.getTag(R.id.rd_overlay_id) == null) continue;
-                if (x >= v.getX() - m && x < v.getX() + v.getWidth() + m && y >= v.getY() - m && y < v.getY() + v.getHeight() + m)
+                if (inside(v, x, y, m))
                     return true;
             }
             return false;
@@ -900,7 +900,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             for (int i = root.getChildCount() - 1; i >= 0; i--) { // topmost first
                 View v = root.getChildAt(i);
                 if (v.getVisibility() != View.VISIBLE) continue;
-                if (x >= v.getX() && x < v.getX() + v.getWidth() && y >= v.getY() && y < v.getY() + v.getHeight())
+                if (inside(v, x, y, 0))
                     return v.getTag(R.id.rd_overlay_id) != null || "rd_builtin_kb".equals(v.getTag());
             }
             return false;
@@ -1282,20 +1282,67 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 v.setAlpha(1f);
                 if (v instanceof ViewGroup) disarmChildren((ViewGroup) v); // let drags reach the group
                 final float[] off = new float[2];
+                // Pinch: one finger on the button, a second anywhere (buttons are too small for two).
+                final float[] pinch = new float[2]; // distance and scale when the second finger came down
+                final long[] lastTap = new long[1];
+                final float[] down = new float[2];
                 v.setOnTouchListener((view, e) -> {
                     switch (e.getActionMasked()) {
-                        case MotionEvent.ACTION_DOWN:
+                        case MotionEvent.ACTION_DOWN: {
                             off[0] = view.getX() - e.getRawX();
                             off[1] = view.getY() - e.getRawY();
-                            return true;
-                        case MotionEvent.ACTION_MOVE: {
-                            // With the built-in keyboard open, buttons can't go under it.
-                            int bottom = root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView());
-                            view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - view.getWidth()));
-                            view.setY(clamp(e.getRawY() + off[1], 0, Math.max(0, bottom - view.getHeight())));
+                            down[0] = e.getRawX();
+                            down[1] = e.getRawY();
+                            pinch[0] = 0;
+                            long now = android.os.SystemClock.uptimeMillis();
+                            if (now - lastTap[0] < 300) { // double-tap: back to the normal size
+                                setButtonScale(view, 1f);
+                                saveScale(view);
+                                savePosition(view);
+                                lastTap[0] = 0;
+                            } else {
+                                lastTap[0] = now;
+                            }
                             return true;
                         }
+                        case MotionEvent.ACTION_POINTER_DOWN:
+                            if (e.getPointerCount() == 2) {
+                                pinch[0] = Math.max(1f, spread(e));
+                                pinch[1] = view.getScaleX();
+                                lastTap[0] = 0;
+                            }
+                            return true;
+                        case MotionEvent.ACTION_MOVE: {
+                            if (pinch[0] > 0 && e.getPointerCount() >= 2) {
+                                setButtonScale(view, pinch[1] * spread(e) / pinch[0]);
+                                return true;
+                            }
+                            if (pinch[0] > 0) return true;
+                            // With the built-in keyboard open, buttons can't go under it.
+                            int bottom = root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView());
+                            view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - visualW(view)));
+                            view.setY(clamp(e.getRawY() + off[1], 0, Math.max(0, bottom - visualH(view))));
+                            if (Math.abs(e.getRawX() - down[0]) + Math.abs(e.getRawY() - down[1]) > dp(10))
+                                lastTap[0] = 0; // a drag, not a tap
+                            return true;
+                        }
+                        case MotionEvent.ACTION_POINTER_UP:
+                            if (pinch[0] > 0 && e.getPointerCount() == 2) {
+                                pinch[0] = 0;
+                                saveScale(view);
+                                savePosition(view);
+                                // Dragging carries on with the finger that's left, without a jump.
+                                int keep = e.getActionIndex() == 0 ? 1 : 0;
+                                float rx = e.getRawX() + (e.getX(keep) - e.getX(e.getActionIndex()));
+                                float ry = e.getRawY() + (e.getY(keep) - e.getY(e.getActionIndex()));
+                                off[0] = view.getX() - rx;
+                                off[1] = view.getY() - ry;
+                            }
+                            return true;
                         case MotionEvent.ACTION_UP:
+                        case MotionEvent.ACTION_CANCEL:
+                            if (pinch[0] > 0) saveScale(view);
+                            pinch[0] = 0;
                             savePosition(view);
                             return true;
                     }
@@ -1484,10 +1531,50 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             return root.getHeight() > root.getWidth() ? "port" : "land";
         }
 
+        /** Each button's own size on top of the button size setting (pinch in move mode), 0.5–2.5×. */
+        static final float MIN_SCALE = 0.5f, MAX_SCALE = 2.5f;
+
+        float savedScale(View v) {
+            String key = "rd_pos_" + layoutName() + "_" + v.getTag(R.id.rd_overlay_id);
+            return clamp(p.getFloat(key + "_s", 1f), MIN_SCALE, MAX_SCALE);
+        }
+
+        void saveScale(View v) {
+            String key = "rd_pos_" + layoutName() + "_" + v.getTag(R.id.rd_overlay_id);
+            p.edit().putFloat(key + "_s", v.getScaleX()).apply();
+        }
+
+        /** Resizes a button around its middle, kept on screen. */
+        void setButtonScale(View v, float scale) {
+            scale = clamp(scale, MIN_SCALE, MAX_SCALE);
+            float cx = v.getX() + visualW(v) / 2f, cy = v.getY() + visualH(v) / 2f;
+            v.setPivotX(0);
+            v.setPivotY(0);
+            v.setScaleX(scale);
+            v.setScaleY(scale);
+            v.setX(clamp(cx - visualW(v) / 2f, 0, Math.max(0, root.getWidth() - visualW(v))));
+            v.setY(clamp(cy - visualH(v) / 2f, 0, Math.max(0, root.getHeight() - visualH(v))));
+        }
+
+        /** Size on screen (scaled from the top-left corner). */
+        float visualW(View v) { return widthOf(v) * v.getScaleX(); }
+        float visualH(View v) { return heightOf(v) * v.getScaleY(); }
+
+        /** (x, y) within m of the button as drawn. */
+        boolean inside(View v, float x, float y, float m) {
+            return x >= v.getX() - m && x < v.getX() + visualW(v) + m && y >= v.getY() - m && y < v.getY() + visualH(v) + m;
+        }
+
+        static float spread(MotionEvent e) {
+            float dx = e.getX(0) - e.getX(1), dy = e.getY(0) - e.getY(1);
+            return (float) Math.sqrt(dx * dx + dy * dy);
+        }
+
         void savePosition(View v) {
             String id = (String) v.getTag(R.id.rd_overlay_id);
-            float fx = root.getWidth() > v.getWidth() ? v.getX() / (root.getWidth() - v.getWidth()) : 0;
-            float fy = root.getHeight() > v.getHeight() ? v.getY() / (root.getHeight() - v.getHeight()) : 0;
+            float w = visualW(v), h = visualH(v);
+            float fx = root.getWidth() > w ? v.getX() / (root.getWidth() - w) : 0;
+            float fy = root.getHeight() > h ? v.getY() / (root.getHeight() - h) : 0;
             String key = "rd_pos_" + layoutName() + "_" + id;
             p.edit().putFloat(key + "_x", fx).putFloat(key + "_y", fy).apply();
         }
@@ -1508,19 +1595,19 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 View v = root.getChildAt(i);
                 if (v.getTag(R.id.rd_overlay_id) == null) continue;
                 placeSaved(v);
-                (v.getY() + heightOf(v) > kbTop - m ? covered : fine).add(v);
+                (v.getY() + visualH(v) > kbTop - m ? covered : fine).add(v);
             }
             // Lowest first, each one goes right above the keyboard, or above whatever it would land on.
             covered.sort((v1, v2) -> Float.compare(v2.getY(), v1.getY()));
             for (View v : covered) {
-                float y = kbTop - heightOf(v) - m;
+                float y = kbTop - visualH(v) - m;
                 boolean moved = true;
                 while (moved && y > 0) {
                     moved = false;
                     for (View o : fine)
-                        if (v.getX() < o.getX() + widthOf(o) && o.getX() < v.getX() + widthOf(v)
-                                && y < o.getY() + heightOf(o) && o.getY() < y + heightOf(v)) {
-                            y = o.getY() - heightOf(v) - m;
+                        if (v.getX() < o.getX() + visualW(o) && o.getX() < v.getX() + visualW(v)
+                                && y < o.getY() + visualH(o) && o.getY() < y + visualH(v)) {
+                            y = o.getY() - visualH(v) - m;
                             moved = true;
                         }
                 }
@@ -1546,8 +1633,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 String key = "rd_pos_" + layoutName() + "_" + id;
                 float fx = p.getFloat(key + "_x", p.getFloat("rd_pos_" + id + "_x", def[0]));
                 float fy = p.getFloat(key + "_y", p.getFloat("rd_pos_" + id + "_y", def[1]));
-                int w = v.getWidth() > 0 ? v.getWidth() : v.getLayoutParams().width;
-                int h = v.getHeight() > 0 ? v.getHeight() : v.getLayoutParams().height;
+                float sc = savedScale(v);
+                v.setPivotX(0);
+                v.setPivotY(0);
+                v.setScaleX(sc);
+                v.setScaleY(sc);
+                float w = visualW(v), h = visualH(v);
                 v.setX(clamp(fx * (root.getWidth() - w), 0, Math.max(0, root.getWidth() - w)));
                 v.setY(clamp(fy * (root.getHeight() - h), 0, Math.max(0, root.getHeight() - h)));
             }

@@ -31,7 +31,7 @@
     <string name="rd_credentials_failed">Import failed: %1$s</string>
     <string name="rd_tips">For high fps: in RuneLite turn on the GPU plugin, then in its settings enable \"Unlock FPS\" and set the target FPS. ⚙ opens quick settings (sound, controls, keyboard, sharpness). Right click: tap a second finger (mouse mode), long-press (tap mode), or R then tap. Two fingers: drag = rotate camera, pinch = zoom (also scrolls lists). ⇧ latches Shift for dropping. Links in RuneLite open in your browser.</string>
     <string name="rd_move_done">Done</string>
-    <string name="rd_move_hint">Drag the buttons where you want them in %1$s, then tap Done. Portrait and landscape each have their own layout.</string>
+    <string name="rd_move_hint">Drag the buttons where you want them in %1$s. To resize one, hold it and pinch with a second finger anywhere; double-tap it for the normal size. Tap Done when finished. Portrait and landscape each have their own layout.</string>
     <string name="rd_portrait">portrait</string>
     <string name="rd_landscape">landscape</string>
     <string name="rd_positions_reset">Button positions reset.</string>

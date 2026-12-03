@@ -4,6 +4,8 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 2 December 2026
 
+- Resize each on-screen button on its own: in move mode, hold a button and pinch with a second
+  finger anywhere. Double-tap a button for its normal size. Saved per orientation and in layouts.
 - Gyro aiming for controllers: turn the phone to move the cursor, while holding a button (R2 by
   default) or always. Settings → Controls → Controller and pen. Controllers with their own
   gyroscope (like PlayStation ones) are used when Android allows it.
