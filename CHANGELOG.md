@@ -6,7 +6,6 @@ Newest first. Every app update shows the points added here since the version bef
 
 - Two clients: new setting "Leave room for the second client" (Settings → Game). On, as before:
   opening the second one later just works. Off: playing just one gets the full-size interface.
-  Needs the newest Linux environment (the app offers the update).
 - Resize each on-screen button on its own: in move mode, hold a button and pinch with a second
   finger anywhere. Double-tap a button for its normal size. Saved per orientation and in layouts.
 - Gyro aiming for controllers: turn the phone to move the cursor, while holding a button (R2 by
