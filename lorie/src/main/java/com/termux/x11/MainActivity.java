@@ -424,6 +424,7 @@ public class MainActivity extends AppCompatActivity {
         rdLog("onDestroy act=" + System.identityHashCode(this));
         handler.removeCallbacks(screenIdleTimeoutCheck);
         handler.removeCallbacks(serverWatchdog);
+        handler.removeCallbacks(connectRetry); // RuneDroid: stop knocking once the window is gone
         if (mInputHandler != null)
             mInputHandler.onDestroy();
         instances.values().removeIf(ref -> ref.get() == this);
@@ -801,6 +802,7 @@ public class MainActivity extends AppCompatActivity {
 
     void scheduleConnect() {
         handler.removeCallbacks(connectRetry);
+        if (isDestroyed() || isFinishing()) return; // RuneDroid: the game window closed, nothing to connect
         handler.postDelayed(connectRetry, 250);
     }
 
