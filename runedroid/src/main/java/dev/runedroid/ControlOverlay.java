@@ -495,21 +495,20 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             });
         }
 
-        // ---- Stats corner: FPS, battery, temperature (quick settings) ----
+        // ---- Stats corner: battery and temperature (quick settings; RuneLite's FPS plugin shows FPS) ----
 
         TextView stats;
-        int lastFrames = -1, fps = -1;
-        long lastFramesAt;
         final Runnable statsTick = new Runnable() {
             @Override public void run() {
                 if (stats == null || !stats.isAttachedToWindow()) return;
                 updateStats();
-                root.postDelayed(this, 1000);
+                root.postDelayed(this, 5000);
             }
         };
 
         void showStats() {
             if (root == null) return;
+            root.removeCallbacks(statsTick);
             if (stats != null) root.removeView(stats);
             stats = null;
             if (!s.showStats() || afk) return;
@@ -523,31 +522,21 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             lp.topMargin = dp(2);
             root.addView(stats, lp); // not clickable: touches go through to the game
-            lastFrames = -1;
             updateStats();
-            root.postDelayed(statsTick, 1000);
+            root.postDelayed(statsTick, 5000);
         }
 
         void updateStats() {
-            LorieView lv = a.getLorieView();
-            int f = lv != null ? lv.rdFrameCounter() : -1;
-            long now = SystemClock.uptimeMillis();
-            // The X server zeroes its counter every 5 s: skip the second that happens in.
-            if (f >= 0 && lastFrames >= 0 && f >= lastFrames && now > lastFramesAt)
-                fps = Math.round((f - lastFrames) * 1000f / (now - lastFramesAt));
-            lastFrames = f;
-            lastFramesAt = now;
             StringBuilder b = new StringBuilder();
-            if (fps >= 0) b.append(fps).append(" fps");
-            if (batteryLevel >= 0) b.append(b.length() > 0 ? "  ·  " : "").append(batteryLevel).append('%');
+            if (batteryLevel >= 0) b.append(batteryLevel).append('%');
             if (!Float.isNaN(temperature)) b.append(b.length() > 0 ? "  ·  " : "").append(formatTemp(temperature));
             stats.setText(b);
-            stats.setVisibility(a.isInPictureInPictureMode() ? View.GONE : View.VISIBLE);
+            stats.setVisibility(b.length() == 0 || a.isInPictureInPictureMode() ? View.GONE : View.VISIBLE);
         }
 
         // ---- AFK screen: black (or the game small in the middle) while the game keeps running ----
 
-        View afkView;
+        View afkView, afkControls;
         boolean afkMini, keepOnBefore;
         final java.util.List<View> hiddenForAfk = new java.util.ArrayList<>();
         int lvOldW, lvOldH, lvOldGravity, lvOldLeft, lvOldTop;
@@ -582,27 +571,38 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             }
             FrameLayout cover = new FrameLayout(a);
             cover.setBackgroundColor(mini ? 0 : 0xFF000000); // small game: the black is behind it
-            cover.setClickable(true); // any tap wakes it up (and doesn't reach the game)
-            cover.setOnClickListener(v -> wakeAfk(false));
+            cover.setClickable(true); // a tap shows the unlock button (and doesn't reach the game)
+            cover.setOnClickListener(v -> showAfkControls());
+
+            LinearLayout controls = new LinearLayout(a);
+            controls.setOrientation(LinearLayout.VERTICAL);
+            controls.setGravity(Gravity.CENTER_HORIZONTAL);
             TextView hint = new TextView(a);
             hint.setText(R.string.rd_afk_hint);
             hint.setGravity(Gravity.CENTER);
             OsrsStyle.text(hint, OsrsStyle.DIM);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            hlp.bottomMargin = dp(12);
+            controls.addView(hint, hlp);
+            UnlockSlider slider = new UnlockSlider(a, a.getString(R.string.rd_afk_slide), new UnlockSlider.Listener() {
+                @Override public void touched() { showAfkControls(); }
+                @Override public void unlocked() { wakeAfk(false); }
+            });
+            controls.addView(slider, new LinearLayout.LayoutParams(Math.min(dp(300), Math.max(dp(200), root.getWidth() - dp(48))), dp(56)));
+            FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-            hl.bottomMargin = dp(24);
-            cover.addView(hint, hl);
-            hint.postDelayed(() -> hint.animate().alpha(0f).setDuration(800).start(), 4000); // nothing lit for long
+            cl.bottomMargin = dp(24);
+            cover.addView(controls, cl);
+            afkControls = controls;
             afkView = cover;
             root.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
             Window w = a.getWindow();
-            WindowManager.LayoutParams at = w.getAttributes();
-            keepOnBefore = (at.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
-            at.screenBrightness = mini ? 0.1f : 0.01f;
-            w.setAttributes(at);
+            keepOnBefore = (w.getAttributes().flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
             w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // stays on, just dark
+            showAfkControls(); // lit for a few seconds, then dark
 
             if (mini) shrinkGame(true);
             // RuneLite goes to the background: FPS Control's unfocused limit, and its alerts fire.
@@ -612,11 +612,44 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root.postDelayed(afkTick, 10_000);
         }
 
+        /** The hint and the unlock button light up for a few seconds, then it all goes dark again. */
+        void showAfkControls() {
+            if (!afk || afkControls == null || root == null) return;
+            afkControls.animate().cancel();
+            afkControls.setAlpha(1f);
+            afkControls.setVisibility(View.VISIBLE);
+            setAfkBrightness(0.35f); // readable even in the dark
+            root.removeCallbacks(afkFade);
+            root.postDelayed(afkFade, 5000);
+        }
+
+        final Runnable afkFade = () -> {
+            View c = afkControls;
+            if (!afk || c == null) return;
+            c.animate().alpha(0f).setDuration(800).withEndAction(() -> {
+                if (!afk || afkControls != c) return;
+                c.setVisibility(View.INVISIBLE); // hidden: a touch there just shows it again
+                setAfkBrightness(afkMini ? 0.1f : 0.01f);
+            }).start();
+        };
+
+        void setAfkBrightness(float b) {
+            Window w = a.getWindow();
+            WindowManager.LayoutParams at = w.getAttributes();
+            at.screenBrightness = b;
+            w.setAttributes(at);
+        }
+
         /** alert: lit up by itself (a RuneLite alert, the logout warning), so it buzzes too. */
         void wakeAfk(boolean alert) {
             if (!afk) return;
             afk = false;
-            if (root != null) root.removeCallbacks(afkTick);
+            if (root != null) {
+                root.removeCallbacks(afkTick);
+                root.removeCallbacks(afkFade);
+            }
+            if (afkControls != null) afkControls.animate().cancel();
+            afkControls = null;
             if (afkMini) shrinkGame(false);
             Window w = a.getWindow();
             WindowManager.LayoutParams at = w.getAttributes();
@@ -1166,8 +1199,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         /** Closes the topmost panel over the game; false if none was open. */
         boolean closeTopPanel() {
             if (root == null) return false;
-            if (afk) {
-                wakeAfk(false);
+            if (afk) { // Back doesn't unlock it, it shows the unlock button
+                showAfkControls();
                 return true;
             }
             for (String tag : new String[]{"rd_zones_menu", GameKeyboard.MENU_TAG, QuickSettings.TAG, HowToPlay.TAG}) {

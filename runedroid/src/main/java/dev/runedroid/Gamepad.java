@@ -88,7 +88,15 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     @Override
     public boolean onKey(KeyEvent e) {
-        if (ControlOverlay.afk) ControlOverlay.wakeFromAfk(false); // any key, controller or mouse wakes the AFK screen
+        if (ControlOverlay.afk) {
+            int c = e.getKeyCode();
+            // Back shows the unlock button, volume stays volume.
+            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN
+                    || c == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
+            // A key or controller button press wakes the AFK screen; that press doesn't reach the game.
+            if (e.getAction() == KeyEvent.ACTION_DOWN) ControlOverlay.wakeFromAfk(false);
+            return true;
+        }
         int code = e.getKeyCode();
         boolean padKey = KeyEvent.isGamepadButton(code) || (fromPad(e.getSource()) && isDpad(code));
         if (!padKey) return false;
@@ -168,7 +176,7 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     @Override
     public boolean onMotion(MotionEvent e) {
-        if (ControlOverlay.afk) ControlOverlay.wakeFromAfk(false);
+        if (ControlOverlay.afk) return true; // sticks and mouse moves don't wake it (bumps, drift); nothing reaches the game
         if (!fromPad(e.getSource()) || e.getAction() != MotionEvent.ACTION_MOVE) return false;
         InputDevice d = e.getDevice();
         lx = axis(e, d, MotionEvent.AXIS_X);

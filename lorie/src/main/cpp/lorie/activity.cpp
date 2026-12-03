@@ -574,12 +574,6 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *vm, __unused void *reserved) {
                 env->SetIntArrayRegion(out, 0, 6, values);
                 return true;
             }},
-            // RuneDroid: frames drawn so far (the X server resets it to 0 every 5 s), for the FPS readout.
-            {"rdRenderedFrames", "(J)I", (void *) +[](__unused JNIEnv *env, __unused jobject thiz, jlong ptr) -> jint {
-                auto* r = (LorieViewResources*) ptr;
-                if (!r || r->destroyed || !r->state) return -1;
-                return (jint) r->state->renderedFrames;
-            }},
     };
     vm->AttachCurrentThread(&env, nullptr);
     jclass cls = env->FindClass("com/termux/x11/LorieView");

@@ -5,9 +5,10 @@ Newest first. Every app update shows the points added here since the version bef
 ## 3 December 2026
 
 - AFK screen (quick settings ⚙): the game keeps running behind a black screen, or small in the
-  middle. It wakes up for RuneLite alerts and before the 5-minute AFK logout, and RuneLite runs as
-  a background window meanwhile (fewer frames with FPS Control).
-- FPS · battery · temperature corner, switched on in quick settings.
+  middle. Swipe the unlock button to get back (tap the screen or press Back to show it), so a
+  stray touch doesn't wake it. It wakes up by itself for RuneLite alerts and before the 5-minute
+  AFK logout, and RuneLite runs as a background window meanwhile (fewer frames with FPS Control).
+- Battery and temperature corner, switched on in quick settings.
 - Quick settings: a "Screen turns" tile for auto / landscape / portrait.
 - Android sees RuneDroid as a game: game boosters and Game Dashboard work with it, and Android's
   battery game mode lowers the resolution.

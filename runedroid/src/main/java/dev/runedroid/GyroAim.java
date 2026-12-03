@@ -98,7 +98,7 @@ final class GyroAim implements SensorEventListener {
     public void onSensorChanged(SensorEvent e) {
         float dt = lastTs == 0 ? 0 : (e.timestamp - lastTs) / 1e9f;
         lastTs = e.timestamp;
-        if (!active() || dt <= 0 || dt > 0.1f) return;
+        if (!active() || ControlOverlay.afk || dt <= 0 || dt > 0.1f) return; // AFK screen: the phone moving isn't aiming
         float wx = e.values[0], wy = e.values[1], wz = e.values[2];
         // Turning around the screen's up axis moves the cursor sideways, tilting around its
         // left-right axis moves it up and down (like pointing the back of the phone).
