@@ -217,6 +217,12 @@
                 app:defaultValue="false"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
+                app:key="rd_show_afk"
+                app:title="AFK screen button ☾"
+                app:summary="Tap it for a black screen, hold it for the game small in the middle. The game keeps running; swipe to unlock. Also in quick settings."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
                 app:key="rd_show_camera"
                 app:title="Camera button 🎥"
                 app:summary="Rotate the camera from a button. Pick how it works below."

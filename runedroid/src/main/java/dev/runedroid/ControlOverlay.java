@@ -436,6 +436,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 add(scrollBtn, "scroll", 0.03f, 0.26f);
             }
 
+            if (s.showAfkButton()) {
+                TextView afkBtn = button("\u263E", size); // ☾  tap: black screen, hold: small game
+                afkBtn.setOnClickListener(v -> { if (!editing) startAfk(false); });
+                afkBtn.setOnLongClickListener(v -> {
+                    if (editing) return false;
+                    startAfk(true);
+                    return true;
+                });
+                add(afkBtn, "afk", 0.97f, 0.40f);
+            }
+
             // Volume keys always set the game's volume, even in a quiet moment.
             a.setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
 

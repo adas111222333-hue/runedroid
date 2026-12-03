@@ -8,6 +8,8 @@ Newest first. Every app update shows the points added here since the version bef
   middle. Swipe the unlock button to get back (tap the screen or press Back to show it), so a
   stray touch doesn't wake it. It wakes up by itself for RuneLite alerts and before the 5-minute
   AFK logout, and RuneLite runs as a background window meanwhile (fewer frames with FPS Control).
+- AFK screen button ☾ on the game screen: tap for black, hold for the game small. Switch it on in
+  quick settings → AFK screen, or Settings → Buttons.
 - Battery and temperature corner, switched on in quick settings.
 - Quick settings: a "Screen turns" tile for auto / landscape / portrait.
 - Android sees RuneDroid as a game: game boosters and Game Dashboard work with it, and Android's

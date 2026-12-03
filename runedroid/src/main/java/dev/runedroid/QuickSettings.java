@@ -508,7 +508,12 @@ final class QuickSettings {
         List<View> t = new ArrayList<>();
         t.add(tile("", str(R.string.rd_qs_afk_black), false, () -> h.startAfk(false)));
         t.add(tile("", str(R.string.rd_qs_afk_small), false, () -> h.startAfk(true)));
-        grid(body, t, 2);
+        boolean btn = s.showAfkButton();
+        t.add(tile(str(R.string.rd_qs_afk_button), str(btn ? R.string.rd_qs_on : R.string.rd_qs_off), btn, () -> {
+            s.setBool(Settings.SHOW_AFK, !btn);
+            h.rebuildButtons();
+        }));
+        grid(body, t, 3);
     }
 
     private void game(LinearLayout body) {

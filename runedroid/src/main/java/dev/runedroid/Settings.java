@@ -202,6 +202,8 @@ public final class Settings {
     public void setTouchMode(String mode) { p.edit().putString(TOUCH_MODE, mode).apply(); }
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }
     public boolean showScrollButton() { return p.getBoolean(SHOW_SCROLL, false); }
+    public static final String SHOW_AFK = "rd_show_afk";
+    public boolean showAfkButton() { return p.getBoolean(SHOW_AFK, false); }
     public boolean showKeyboardButton() { return p.getBoolean(SHOW_KEYBOARD, true); }
     public int buttonSize() { return p.getInt(BUTTON_SIZE, 48); }
     public int buttonOpacity() { return p.getInt(BUTTON_OPACITY, 55); }
