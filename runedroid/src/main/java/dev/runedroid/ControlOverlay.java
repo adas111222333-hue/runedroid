@@ -6,6 +6,9 @@ import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.Window;
+import android.view.WindowManager;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -69,6 +72,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             fahrenheit = new Settings(activity).fahrenheit();
             applySustained(activity);
             AudioBridge.from = new Settings(activity).soundFrom(); // may have changed in the full settings
+            if (android.os.Build.VERSION.SDK_INT >= 31) { // Android's game mode (Game Dashboard)
+                android.app.GameManager gm = activity.getSystemService(android.app.GameManager.class);
+                Settings.androidBatteryMode = gm != null && gm.getGameMode() == android.app.GameManager.GAME_MODE_BATTERY;
+            }
             Overlay o = new Overlay((MainActivity) activity);
             current = o;
             watchDevices(activity);
@@ -90,6 +97,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     public void onActivityPaused(Activity activity) {
         // Never leave Shift/Ctrl stuck down in the game while we're not looking.
         if (activity instanceof MainActivity) {
+            Overlay cur = current;
+            if (afk && cur != null) cur.wakeAfk(false); // leaving the game ends the AFK screen
             gameVisible = false;
             Gamepad g = gamepad;
             if (g != null) g.release(); // nothing stays held while we're away
@@ -108,6 +117,15 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     /** The overlay on screen now (for the plugged-in mouse/keyboard watcher). */
     private static Overlay current;
+
+    /** The AFK screen is up (black, or the game small in the middle). */
+    static volatile boolean afk;
+
+    /** Light the screen up again (a RuneLite alert, or a key / controller / mouse). */
+    static void wakeFromAfk(boolean alert) {
+        Overlay o = current;
+        if (afk && o != null && o.root != null) o.root.post(() -> o.wakeAfk(alert));
+    }
 
     /** The game window while it's on screen, or null. */
     static MainActivity gameActivity() {
@@ -473,7 +491,201 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 // Settings or the running UI scale may have changed while we were away.
                 applyScale();
                 TouchInputHandler.rdCameraFactor = cameraFactor();
+                showStats();
             });
+        }
+
+        // ---- Stats corner: FPS, battery, temperature (quick settings) ----
+
+        TextView stats;
+        int lastFrames = -1, fps = -1;
+        long lastFramesAt;
+        final Runnable statsTick = new Runnable() {
+            @Override public void run() {
+                if (stats == null || !stats.isAttachedToWindow()) return;
+                updateStats();
+                root.postDelayed(this, 1000);
+            }
+        };
+
+        void showStats() {
+            if (root == null) return;
+            if (stats != null) root.removeView(stats);
+            stats = null;
+            if (!s.showStats() || afk) return;
+            stats = new TextView(a);
+            stats.setTag("rd_stats");
+            OsrsStyle.text(stats, OsrsStyle.YELLOW);
+            stats.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            stats.setBackgroundColor(0x99000000);
+            stats.setPadding(dp(6), dp(1), dp(6), dp(1));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            lp.topMargin = dp(2);
+            root.addView(stats, lp); // not clickable: touches go through to the game
+            lastFrames = -1;
+            updateStats();
+            root.postDelayed(statsTick, 1000);
+        }
+
+        void updateStats() {
+            LorieView lv = a.getLorieView();
+            int f = lv != null ? lv.rdFrameCounter() : -1;
+            long now = SystemClock.uptimeMillis();
+            // The X server zeroes its counter every 5 s: skip the second that happens in.
+            if (f >= 0 && lastFrames >= 0 && f >= lastFrames && now > lastFramesAt)
+                fps = Math.round((f - lastFrames) * 1000f / (now - lastFramesAt));
+            lastFrames = f;
+            lastFramesAt = now;
+            StringBuilder b = new StringBuilder();
+            if (fps >= 0) b.append(fps).append(" fps");
+            if (batteryLevel >= 0) b.append(b.length() > 0 ? "  ·  " : "").append(batteryLevel).append('%');
+            if (!Float.isNaN(temperature)) b.append(b.length() > 0 ? "  ·  " : "").append(formatTemp(temperature));
+            stats.setText(b);
+            stats.setVisibility(a.isInPictureInPictureMode() ? View.GONE : View.VISIBLE);
+        }
+
+        // ---- AFK screen: black (or the game small in the middle) while the game keeps running ----
+
+        View afkView;
+        boolean afkMini, keepOnBefore;
+        final java.util.List<View> hiddenForAfk = new java.util.ArrayList<>();
+        int lvOldW, lvOldH, lvOldGravity, lvOldLeft, lvOldTop;
+        final java.util.Random drift = new java.util.Random();
+
+        /** Every 10 s: wake up before the game's 5-minute AFK logout; nudge the small game around. */
+        final Runnable afkTick = new Runnable() {
+            @Override public void run() {
+                if (!afk) return;
+                long last = LorieView.getLastInputTimestamp();
+                if (s.afkWake() && last > 0 && SystemClock.uptimeMillis() - last >= 270_000) {
+                    wakeAfk(true);
+                    Toast.makeText(a, R.string.rd_afk_logout_soon, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (afkMini && SystemClock.uptimeMillis() / 10_000 % 9 == 0) placeMini(true); // every ~90 s
+                root.postDelayed(this, 10_000);
+            }
+        };
+
+        void startAfk(boolean mini) {
+            if (afk || root == null) return;
+            afk = true;
+            afkMini = mini;
+            hiddenForAfk.clear();
+            for (int i = 0; i < root.getChildCount(); i++) { // our buttons go away meanwhile
+                View c = root.getChildAt(i);
+                if (c.getVisibility() == View.VISIBLE) {
+                    c.setVisibility(View.INVISIBLE);
+                    hiddenForAfk.add(c);
+                }
+            }
+            FrameLayout cover = new FrameLayout(a);
+            cover.setBackgroundColor(mini ? 0 : 0xFF000000); // small game: the black is behind it
+            cover.setClickable(true); // any tap wakes it up (and doesn't reach the game)
+            cover.setOnClickListener(v -> wakeAfk(false));
+            TextView hint = new TextView(a);
+            hint.setText(R.string.rd_afk_hint);
+            hint.setGravity(Gravity.CENTER);
+            OsrsStyle.text(hint, OsrsStyle.DIM);
+            hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            hl.bottomMargin = dp(24);
+            cover.addView(hint, hl);
+            hint.postDelayed(() -> hint.animate().alpha(0f).setDuration(800).start(), 4000); // nothing lit for long
+            afkView = cover;
+            root.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            Window w = a.getWindow();
+            WindowManager.LayoutParams at = w.getAttributes();
+            keepOnBefore = (at.flags & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
+            at.screenBrightness = mini ? 0.1f : 0.01f;
+            w.setAttributes(at);
+            w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // stays on, just dark
+
+            if (mini) shrinkGame(true);
+            // RuneLite goes to the background: FPS Control's unfocused limit, and its alerts fire.
+            XTiler.gameVisible = false;
+            XFocus.blur(xSocket(a));
+            root.removeCallbacks(afkTick);
+            root.postDelayed(afkTick, 10_000);
+        }
+
+        /** alert: lit up by itself (a RuneLite alert, the logout warning), so it buzzes too. */
+        void wakeAfk(boolean alert) {
+            if (!afk) return;
+            afk = false;
+            if (root != null) root.removeCallbacks(afkTick);
+            if (afkMini) shrinkGame(false);
+            Window w = a.getWindow();
+            WindowManager.LayoutParams at = w.getAttributes();
+            at.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+            w.setAttributes(at);
+            if (!keepOnBefore) w.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (afkView != null && root != null) root.removeView(afkView);
+            afkView = null;
+            for (View c : hiddenForAfk) c.setVisibility(View.VISIBLE);
+            hiddenForAfk.clear();
+            XTiler.gameVisible = true;
+            XFocus.restore(xSocket(a));
+            if (alert) buzz();
+            wake();
+            showStats();
+        }
+
+        void buzz() {
+            android.os.Vibrator v = a.getSystemService(android.os.Vibrator.class);
+            if (v == null || !v.hasVibrator()) return;
+            try {
+                v.vibrate(android.os.VibrationEffect.createWaveform(new long[]{0, 180, 120, 180}, -1));
+            } catch (RuntimeException ignored) {
+                // no permission on some builds: the light is enough
+            }
+        }
+
+        /** Small game: the picture shrinks into the middle (the game keeps its size, like picture-in-picture). */
+        void shrinkGame(boolean small) {
+            LorieView lv = a.getLorieView();
+            if (lv == null || !(lv.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) lv.getLayoutParams();
+            if (small) {
+                lvOldW = lp.width;
+                lvOldH = lp.height;
+                lvOldGravity = lp.gravity;
+                lvOldLeft = lp.leftMargin;
+                lvOldTop = lp.topMargin;
+                lv.freezeDimensions(true);
+                placeMini(false);
+            } else {
+                lp.width = lvOldW;
+                lp.height = lvOldH;
+                lp.gravity = lvOldGravity;
+                lp.leftMargin = lvOldLeft;
+                lp.topMargin = lvOldTop;
+                lv.setLayoutParams(lp);
+                lv.freezeDimensions(false); // full size first, then the X screen may follow the view again
+            }
+        }
+
+        /** About a fifth of the screen, in the middle; moved a little now and then (no burn-in). */
+        void placeMini(boolean nudge) {
+            LorieView lv = a.getLorieView();
+            if (lv == null || !(lv.getLayoutParams() instanceof FrameLayout.LayoutParams) || root.getWidth() == 0) return;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) lv.getLayoutParams();
+            int w = Math.round(root.getWidth() * 0.45f), h = Math.round(root.getHeight() * 0.45f);
+            int freeX = root.getWidth() - w, freeY = root.getHeight() - h;
+            int x = freeX / 2, y = freeY / 2;
+            if (nudge) {
+                x += Math.round((drift.nextFloat() - 0.5f) * freeX * 0.5f);
+                y += Math.round((drift.nextFloat() - 0.5f) * freeY * 0.5f);
+            }
+            lp.width = w;
+            lp.height = h;
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            lp.leftMargin = Math.max(0, Math.min(freeX, x));
+            lp.topMargin = Math.max(0, Math.min(freeY, y));
+            lv.setLayoutParams(lp);
         }
 
         /**
@@ -520,7 +732,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             /** Two clients side by side: a thin yellow frame around the one you're using. */
             @Override
             protected void dispatchDraw(android.graphics.Canvas c) {
-                float[] r = XTiler.split && !a.isInPictureInPictureMode() ? XTiler.rects[XTiler.focusedClient > 0 ? XTiler.focusedClient : 1] : null;
+                float[] r = XTiler.split && !a.isInPictureInPictureMode() && !afk ? XTiler.rects[XTiler.focusedClient > 0 ? XTiler.focusedClient : 1] : null;
                 LorieView lv = a.getLorieView();
                 android.graphics.Rect vp = lv != null ? lv.rdViewport() : null;
                 if (r != null && vp != null && vp.width() > 0 && vp.height() > 0) {
@@ -954,6 +1166,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         /** Closes the topmost panel over the game; false if none was open. */
         boolean closeTopPanel() {
             if (root == null) return false;
+            if (afk) {
+                wakeAfk(false);
+                return true;
+            }
             for (String tag : new String[]{"rd_zones_menu", GameKeyboard.MENU_TAG, QuickSettings.TAG, HowToPlay.TAG}) {
                 View v = root.findViewWithTag(tag);
                 if (v != null) {
@@ -1258,6 +1474,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             }
             @Override public void applySustained() { ControlOverlay.applySustained(a); }
             @Override public void howTo() { closeQuick(); showHowTo(); }
+            @Override public void toggleStats() { showStats(); }
+            @Override public void startAfk(boolean mini) { closeQuick(); Overlay.this.startAfk(mini); }
         };
 
         // ------------------------------------------------------------------ moving buttons

@@ -135,6 +135,7 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("rd_stylus_mouse", "stylus pen s-pen pencil");
             KEYWORDS.put("rd_two_layout_land", "two clients side by side stacked layout landscape split");
             KEYWORDS.put("rd_two_layout_port", "two clients side by side stacked layout portrait split");
+            KEYWORDS.put("rd_afk_wake", "afk screen black dim small idle logout wake oled battery");
             KEYWORDS.put("rd_two_keep_room", "two clients second account size ui scale bigger reopen");
             for (String k : new String[]{"rd_gyro", "rd_gyro_button", "rd_gyro_speed"})
                 KEYWORDS.put(k, "gyro gyroscope motion tilt aim controller gamepad");

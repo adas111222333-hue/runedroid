@@ -88,6 +88,7 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     @Override
     public boolean onKey(KeyEvent e) {
+        if (ControlOverlay.afk) ControlOverlay.wakeFromAfk(false); // any key, controller or mouse wakes the AFK screen
         int code = e.getKeyCode();
         boolean padKey = KeyEvent.isGamepadButton(code) || (fromPad(e.getSource()) && isDpad(code));
         if (!padKey) return false;
@@ -167,6 +168,7 @@ final class Gamepad implements MainActivity.RdInputHook {
 
     @Override
     public boolean onMotion(MotionEvent e) {
+        if (ControlOverlay.afk) ControlOverlay.wakeFromAfk(false);
         if (!fromPad(e.getSource()) || e.getAction() != MotionEvent.ACTION_MOVE) return false;
         InputDevice d = e.getDevice();
         lx = axis(e, d, MotionEvent.AXIS_X);

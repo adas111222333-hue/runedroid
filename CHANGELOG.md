@@ -2,6 +2,16 @@
 
 Newest first. Every app update shows the points added here since the version before it.
 
+## 3 December 2026
+
+- AFK screen (quick settings ⚙): the game keeps running behind a black screen, or small in the
+  middle. It wakes up for RuneLite alerts and before the 5-minute AFK logout, and RuneLite runs as
+  a background window meanwhile (fewer frames with FPS Control).
+- FPS · battery · temperature corner, switched on in quick settings.
+- Quick settings: a "Screen turns" tile for auto / landscape / portrait.
+- Android sees RuneDroid as a game: game boosters and Game Dashboard work with it, and Android's
+  battery game mode lowers the resolution.
+
 ## 2 December 2026
 
 - Two clients: pick side by side or one above the other for landscape and for portrait

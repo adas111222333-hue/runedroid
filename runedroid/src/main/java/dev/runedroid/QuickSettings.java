@@ -44,6 +44,10 @@ final class QuickSettings {
         void applyDisplay();
         void applySustained();
         void howTo();
+        /** The stats corner setting changed. */
+        void toggleStats();
+        /** AFK screen: black, or the game small in the middle. */
+        void startAfk(boolean mini);
     }
 
     private final Activity a;
@@ -139,6 +143,7 @@ final class QuickSettings {
         controls(body);
         keyboard(body);
         display(body);
+        afk(body);
         game(body);
         return scrim;
     }
@@ -462,6 +467,30 @@ final class QuickSettings {
             h.reopen();
         }));
 
+        // Which way the screen turns: auto → landscape → portrait.
+        String[] turns = {"auto", "landscape", "portrait"};
+        int[] turnNames = {R.string.rd_qs_rot_auto, R.string.rd_qs_rot_land, R.string.rd_qs_rot_port};
+        String turn = s.raw().getString("forceOrientation", "landscape");
+        int ti = 0;
+        for (int i = 0; i < turns.length; i++) if (turns[i].equals(turn)) ti = i;
+        final int tAt = ti;
+        t.add(tile(str(R.string.rd_qs_rotation), str(turnNames[tAt]), false, () -> {
+            String next = turns[(tAt + 1) % turns.length];
+            s.setString("forceOrientation", next);
+            if (!a.isInMultiWindowMode())
+                a.setRequestedOrientation("portrait".equals(next) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        : "landscape".equals(next) ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            h.reopen();
+        }));
+
+        boolean statsOn = s.showStats();
+        t.add(toggle(R.string.rd_qs_stats, statsOn, () -> {
+            s.setBool(Settings.SHOW_STATS, !statsOn);
+            h.toggleStats();
+            h.reopen();
+        }));
+
         android.os.PowerManager pm = a.getSystemService(android.os.PowerManager.class);
         if (pm != null && pm.isSustainedPerformanceModeSupported()) {
             boolean steady = s.sustained();
@@ -471,6 +500,15 @@ final class QuickSettings {
             }));
         }
         grid(body, t, Math.min(cols, 3));
+    }
+
+    /** AFK screen: the game keeps running behind a black screen (or small in the middle). */
+    private void afk(LinearLayout body) {
+        header(body, R.string.rd_qs_afk);
+        List<View> t = new ArrayList<>();
+        t.add(tile("", str(R.string.rd_qs_afk_black), false, () -> h.startAfk(false)));
+        t.add(tile("", str(R.string.rd_qs_afk_small), false, () -> h.startAfk(true)));
+        grid(body, t, 2);
     }
 
     private void game(LinearLayout body) {

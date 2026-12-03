@@ -184,6 +184,16 @@
     <string name="rd_qs_two">Two clients</string>
     <string name="rd_qs_screen">Screen</string>
     <string name="rd_qs_layout">Layout</string>
+    <string name="rd_qs_rotation">Screen turns</string>
+    <string name="rd_qs_rot_auto">Auto</string>
+    <string name="rd_qs_rot_land">Landscape</string>
+    <string name="rd_qs_rot_port">Portrait</string>
+    <string name="rd_qs_stats">FPS · battery corner</string>
+    <string name="rd_qs_afk">AFK screen</string>
+    <string name="rd_qs_afk_black">Black screen</string>
+    <string name="rd_qs_afk_small">Small game</string>
+    <string name="rd_afk_hint">The game keeps running. Tap anywhere to wake.\nRuneLite alerts (Idle Notifier) light it up too.</string>
+    <string name="rd_afk_logout_soon">No input for 4½ minutes: the game logs you out at 5. Do something in the game to stay in.</string>
     <string name="rd_qs_side">Side by side</string>
     <string name="rd_qs_stacked">One above the other</string>
     <string name="rd_qs_both_clients">Both clients</string>

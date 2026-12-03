@@ -68,6 +68,17 @@ public final class Settings {
     public static final String DUAL = "rd_dual_clients";
     public boolean dualClients() { return p.getBoolean(DUAL, false); }
     /** Two clients will actually start: switched on and a second character is logged in. */
+    /** Small FPS / battery / temperature readout while playing (quick settings). */
+    public static final String SHOW_STATS = "rd_show_stats";
+    public boolean showStats() { return p.getBoolean(SHOW_STATS, false); }
+
+    /** AFK screen: light up again before the game's 5-minute AFK logout. */
+    public static final String AFK_WAKE = "rd_afk_wake";
+    public boolean afkWake() { return p.getBoolean(AFK_WAKE, true); }
+
+    /** Android's own game mode (Game Dashboard) is set to battery saving for this app. */
+    static volatile boolean androidBatteryMode;
+
     /** Two clients on screen: side by side, one above the other, or whatever fits best — per orientation. */
     public static final String TWO_LAYOUT_LAND = "rd_two_layout_land", TWO_LAYOUT_PORT = "rd_two_layout_port";
     public static final String LAYOUT_SIDE = "side", LAYOUT_STACK = "stack", LAYOUT_AUTO = "auto";
@@ -442,7 +453,7 @@ public final class Settings {
         // Asked for a bigger UI scale than the game could start with: make up the difference here,
         // so the game is as big as fits in every orientation instead of stuck at the lowered scale.
         if (auto && uiScaleValue() > u + 0.01f) preferred = Math.max(preferred, fit);
-        if (lowBatteryNow && lowBatteryMode()) preferred = Math.max(preferred, 250); // battery mode: 40%
+        if ((lowBatteryNow && lowBatteryMode()) || androidBatteryMode) preferred = Math.max(preferred, 250); // battery mode: 40%
         int scale = Math.max(100, Math.min(preferred, fit));
         String mode = scale == 100 ? "native" : "scaled";
         if (p.getInt("displayScale", -1) != scale || !mode.equals(p.getString("displayResolutionMode", "")))

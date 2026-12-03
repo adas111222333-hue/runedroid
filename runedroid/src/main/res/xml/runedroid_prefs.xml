@@ -553,6 +553,12 @@
                 app:summary="When you leave the game or the screen turns off, RuneLite is told it’s in the background, like an unfocused window on a PC. Turn on RuneLite’s FPS Control plugin → Limit FPS Unfocused and set the Unfocused FPS target low (5–10): it then barely draws while you’re away, and goes back to full speed when you return."
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_afk_wake"
+                app:title="AFK screen: wake before the logout"
+                app:summary="The AFK screen (quick settings ⚙ → AFK screen) keeps the game running behind a black screen, or small in the middle. It lights up and buzzes when RuneLite sends an alert (turn on RuneLite’s Idle Notifier), and, with this on, after 4½ minutes without input, before the game’s 5-minute AFK logout. Any tap, key or controller button wakes it too."
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
             <Preference
                 app:key="rd_battery"
                 app:title="Turn off battery optimization"

@@ -69,8 +69,10 @@ final class NotificationBridge {
             //noinspection ResultOfMethodCallIgnored
             f.delete();
         }
+        boolean wasAfk = ControlOverlay.afk;
+        if (wasAfk) ControlOverlay.wakeFromAfk(true); // a RuneLite alert lights the AFK screen up
         if (!settings.notifications()) return;
-        if (ControlOverlay.gameVisible && !settings.notifyWhilePlaying()) return;
+        if (ControlOverlay.gameVisible && !wasAfk && !settings.notifyWhilePlaying()) return;
 
         int nl = text.indexOf('\n');
         String title = nl >= 0 ? text.substring(0, nl) : "RuneLite";

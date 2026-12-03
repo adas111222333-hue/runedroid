@@ -837,6 +837,12 @@ public class LorieView extends FrameLayout implements InputStub {
     @FastNative private native void setFollowCursorPan(long ptr, boolean enabled);
     @FastNative private native long getCursorPosition(long ptr);
     @FastNative private native boolean getCursorState(long ptr, int[] state);
+    @FastNative private native int rdRenderedFrames(long ptr);
+
+    /** RuneDroid: frames drawn since the X server last reset its counter (every 5 s), -1 if not connected. */
+    public int rdFrameCounter() {
+        return mNativeContext == 0 ? -1 : rdRenderedFrames(mNativeContext);
+    }
     @FastNative private native void sendSync(long ptr, int serial);
 
     // Public API stays free of the native pointer; it's threaded through to an overload below.
