@@ -57,6 +57,10 @@
     <string name="rd_check_updates">Check for updates</string>
     <string name="rd_version_line">App v%1$s · Environment %2$s</string>
     <string name="rd_env_none">not installed</string>
+    <string name="rd_risk_title">⚠️ Your account can get banned</string>
+    <string name="rd_risk_text">RuneDroid is unofficial and isn\'t made or endorsed by Jagex or RuneLite.\n\nJagex only approves certain clients, and running RuneLite this way isn\'t one of them. The r/osrs moderators consider apps like this not allowed by Jagex, and players have reported bans from similar projects.\n\nOnly use an account you can afford to lose. You\'re responsible for your own account.</string>
+    <string name="rd_risk_ok">I understand</string>
+    <string name="rd_risk_close">Close</string>
     <string name="rd_whats_new_link">What\'s new ›</string>
     <string name="rd_whats_new_in">What\'s new in v%1$s</string>
     <string name="rd_update_app_available_v">RuneDroid v%1$s is available (you have v%2$s).</string>

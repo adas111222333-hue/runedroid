@@ -175,11 +175,33 @@ public class LauncherActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         ui.post(ticker);
-        promptIfEnvRequired();
         checkForUpdates(false);
         updateShortcuts();
+        if (!new Settings(this).raw().getBoolean(RISK_SEEN, false)) {
+            showRiskWarning(); // the other prompts come after it's been read
+            return;
+        }
+        promptIfEnvRequired();
         offerReopen();
         showWhatsNew();
+    }
+
+    private static final String RISK_SEEN = "rd_risk_warning_seen";
+
+    /** Once: the account risk, before anything else (also for people who never read the README). */
+    private void showRiskWarning() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.rd_risk_title)
+                .setMessage(R.string.rd_risk_text)
+                .setCancelable(false)
+                .setPositiveButton(R.string.rd_risk_ok, (d, w) -> {
+                    new Settings(this).raw().edit().putBoolean(RISK_SEEN, true).apply();
+                    promptIfEnvRequired();
+                    offerReopen();
+                    showWhatsNew();
+                })
+                .setNegativeButton(R.string.rd_risk_close, (d, w) -> finish())
+                .show();
     }
 
     /** First start of a new version (after an update, not a fresh install): what's new in it. */

@@ -4,6 +4,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 2 December 2026
 
+- A one-time warning about the account risk when you first open the app.
 - Split screen: wiki and other links from RuneLite open in your browser on the other half, and the
   game stays where it is (it no longer drops into picture-in-picture and ends the split).
 - Every update now tells you what's new, on the update banner and the first time you open the
