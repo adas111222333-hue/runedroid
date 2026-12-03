@@ -16,7 +16,7 @@ import android.widget.TextView;
  */
 final class GamePanel {
     final FrameLayout scrim;
-    private final LinearLayout panel;
+    private final LinearLayout panel, body;
     private final Context c;
     private final float d;
     private final int cols;
@@ -40,7 +40,9 @@ final class GamePanel {
         int pad = dp(14);
         panel.setPadding(pad, dp(8), pad, pad);
         int w = viewW > 0 ? Math.min(viewW - dp(24), dp(520)) : dp(360);
-        scrim.addView(panel, new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        plp.topMargin = plp.bottomMargin = dp(12);
+        scrim.addView(panel, plp);
 
         LinearLayout bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -61,6 +63,25 @@ final class GamePanel {
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.bottomMargin = dp(6);
         panel.addView(bar, blp);
+
+        // The tiles scroll when there are more than fit (a phone held sideways).
+        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
+        scroll.setVerticalScrollBarEnabled(true);
+        body = new LinearLayout(c);
+        body.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(body, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** A small heading between groups of tiles. */
+    void section(String text) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        OsrsStyle.text(t, OsrsStyle.YELLOW);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setPadding(dp(4), dp(8), dp(4), dp(2));
+        body.addView(t);
+        row = null;
     }
 
     /** Adds a tile to the current row (a new row once this one is full). On = red, like a selected tab. */
@@ -93,7 +114,7 @@ final class GamePanel {
     void newRow() {
         row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        panel.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /** A line of small text under the tiles. */
@@ -103,7 +124,7 @@ final class GamePanel {
         OsrsStyle.text(t, OsrsStyle.DIM);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         t.setPadding(dp(4), dp(6), dp(4), 0);
-        panel.addView(t);
+        body.addView(t);
         row = null;
     }
 

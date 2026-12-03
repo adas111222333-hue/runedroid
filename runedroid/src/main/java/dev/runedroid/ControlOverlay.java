@@ -1362,8 +1362,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void addKeyButtons(int size) {
             java.util.Map<String, Integer> seen = new java.util.HashMap<>();
             int i = 0;
-            for (String raw : s.keyButtons().split(",")) {
-                String name = raw.trim();
+            String[] list = s.keyButtons().split(",");
+            for (int at = 0; at < list.length; at++) {
+                String name = list[at].trim();
                 int code = Keys.code(name);
                 if (name.isEmpty() || code < 0) continue; // unknown names are skipped (settings explains the format)
                 String base = "key_" + name.toLowerCase(java.util.Locale.ROOT);
@@ -1374,6 +1375,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 else if (label.length() > 2) k.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.30f);
                 else if (OsrsStyle.isDigit(label)) k.setTypeface(OsrsStyle.digits(a));
                 bindKey(k, code);
+                k.setTag(R.id.rd_key_index, at); // its place in the list, to take it out (move mode's bin)
                 // Fresh ones line up along the top, left of the middle; move them where you like.
                 add(k, n == 1 ? base : base + "_" + n, Math.min(0.92f, 0.22f + 0.07f * i), 0.16f);
                 i++;
@@ -1556,102 +1558,152 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         @SuppressLint("ClickableViewAccessibility")
         void startEditing() {
+            startEditing(false);
+        }
+
+        /** quiet: coming back after the buttons were rebuilt (added / removed / undone), no hint again. */
+        void startEditing(boolean quiet) {
             wake();
             root.removeCallbacks(fadeTask);
             editing = true; // the built-in keyboard stays open: buttons are placed above it
             applyVisibility(); // hidden buttons (mouse plugged in) come back while moving
-            // Top of the screen: "Zones" (mark the inventory / minimap / chat / sidebar) and "Done".
+            // Top of the screen: "Zones" (mark the inventory / minimap / chat / sidebar), "+ Add", "Undo", "Done".
             editBar = new LinearLayout(a);
             editBar.setOrientation(LinearLayout.HORIZONTAL);
             zonesChip = editChip(a.getString(R.string.rd_zones_title));
             zonesChip.setOnClickListener(v -> showZonesMenu());
+            TextView addChip = editChip(a.getString(R.string.rd_move_add));
+            addChip.setOnClickListener(v -> showAddMenu());
+            undoChip = editChip(a.getString(R.string.rd_move_undo));
+            undoChip.setOnClickListener(v -> undoLast());
             doneChip = editChip(a.getString(R.string.rd_move_done));
             doneChip.setOnClickListener(v -> stopEditing());
-            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            gap.setMarginEnd(dp(12));
-            editBar.addView(zonesChip, gap);
-            editBar.addView(doneChip);
+            for (TextView chip : new TextView[]{zonesChip, addChip, undoChip, doneChip}) {
+                LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (chip != doneChip) gap.setMarginEnd(dp(8));
+                editBar.addView(chip, gap);
+            }
+            updateUndoChip();
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             lp.topMargin = dp(16);
             root.addView(editBar, lp);
-            Toast.makeText(a, a.getString(R.string.rd_move_hint,
-                    a.getString("port".equals(layoutName()) ? R.string.rd_portrait : R.string.rd_landscape)), Toast.LENGTH_LONG).show();
+            if (!quiet)
+                Toast.makeText(a, a.getString(R.string.rd_move_hint,
+                        a.getString("port".equals(layoutName()) ? R.string.rd_portrait : R.string.rd_landscape)), Toast.LENGTH_LONG).show();
+
+            guides = new Guides(a, dp(1.5f));
+            root.addView(guides, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            addBin();
 
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 if (v.getTag(R.id.rd_overlay_id) == null) continue;
-                v.setAlpha(1f);
-                if (v instanceof ViewGroup) disarmChildren((ViewGroup) v); // let drags reach the group
-                final float[] off = new float[2];
-                // Pinch: one finger on the button, a second anywhere (buttons are too small for two).
-                final float[] pinch = new float[2]; // distance and scale when the second finger came down
-                final long[] lastTap = new long[1];
-                final float[] down = new float[2];
-                v.setOnTouchListener((view, e) -> {
-                    switch (e.getActionMasked()) {
-                        case MotionEvent.ACTION_DOWN: {
-                            off[0] = view.getX() - e.getRawX();
-                            off[1] = view.getY() - e.getRawY();
-                            down[0] = e.getRawX();
-                            down[1] = e.getRawY();
-                            pinch[0] = 0;
-                            long now = android.os.SystemClock.uptimeMillis();
-                            if (now - lastTap[0] < 300) { // double-tap: back to the normal size
-                                setButtonScale(view, 1f);
-                                saveScale(view);
-                                savePosition(view);
-                                lastTap[0] = 0;
-                            } else {
-                                lastTap[0] = now;
-                            }
-                            return true;
-                        }
-                        case MotionEvent.ACTION_POINTER_DOWN:
-                            if (e.getPointerCount() == 2) {
-                                pinch[0] = Math.max(1f, spread(e));
-                                pinch[1] = view.getScaleX();
-                                lastTap[0] = 0;
-                            }
-                            return true;
-                        case MotionEvent.ACTION_MOVE: {
-                            if (pinch[0] > 0 && e.getPointerCount() >= 2) {
-                                setButtonScale(view, pinch[1] * spread(e) / pinch[0]);
-                                return true;
-                            }
-                            if (pinch[0] > 0) return true;
-                            // With the built-in keyboard open, buttons can't go under it.
-                            int bottom = root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView());
-                            view.setX(clamp(e.getRawX() + off[0], 0, root.getWidth() - visualW(view)));
-                            view.setY(clamp(e.getRawY() + off[1], 0, Math.max(0, bottom - visualH(view))));
-                            if (Math.abs(e.getRawX() - down[0]) + Math.abs(e.getRawY() - down[1]) > dp(10))
-                                lastTap[0] = 0; // a drag, not a tap
-                            return true;
-                        }
-                        case MotionEvent.ACTION_POINTER_UP:
-                            if (pinch[0] > 0 && e.getPointerCount() == 2) {
-                                pinch[0] = 0;
-                                saveScale(view);
-                                savePosition(view);
-                                // Dragging carries on with the finger that's left, without a jump.
-                                int keep = e.getActionIndex() == 0 ? 1 : 0;
-                                float rx = e.getRawX() + (e.getX(keep) - e.getX(e.getActionIndex()));
-                                float ry = e.getRawY() + (e.getY(keep) - e.getY(e.getActionIndex()));
-                                off[0] = view.getX() - rx;
-                                off[1] = view.getY() - ry;
-                            }
-                            return true;
-                        case MotionEvent.ACTION_UP:
-                        case MotionEvent.ACTION_CANCEL:
-                            if (pinch[0] > 0) saveScale(view);
-                            pinch[0] = 0;
-                            savePosition(view);
-                            return true;
-                    }
-                    return true;
-                });
+                armForMoving(v);
             }
             showZoneBoxes(); // marked panels, to adjust
+        }
+
+        @SuppressLint("ClickableViewAccessibility")
+        void armForMoving(View v) {
+            v.setAlpha(1f);
+            if (v instanceof ViewGroup) disarmChildren((ViewGroup) v); // let drags reach the group
+            final float[] off = new float[2];
+            // Pinch: one finger on the button, a second anywhere (buttons are too small for two).
+            final float[] pinch = new float[2]; // distance and scale when the second finger came down
+            final long[] lastTap = new long[1];
+            final float[] down = new float[2];
+            final boolean[] dragging = new boolean[1];
+            final UndoStep[] before = new UndoStep[1];
+            v.setOnTouchListener((view, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN: {
+                        before[0] = snapshot(false, posKeys(view)); // what Undo goes back to
+                        off[0] = view.getX() - e.getRawX();
+                        off[1] = view.getY() - e.getRawY();
+                        down[0] = e.getRawX();
+                        down[1] = e.getRawY();
+                        pinch[0] = 0;
+                        dragging[0] = false;
+                        collectSnapLines(view);
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if (now - lastTap[0] < 300) { // double-tap: back to the normal size
+                            setButtonScale(view, 1f);
+                            saveScale(view);
+                            savePosition(view);
+                            lastTap[0] = 0;
+                        } else {
+                            lastTap[0] = now;
+                        }
+                        return true;
+                    }
+                    case MotionEvent.ACTION_POINTER_DOWN:
+                        if (e.getPointerCount() == 2) {
+                            pinch[0] = Math.max(1f, spread(e));
+                            pinch[1] = view.getScaleX();
+                            lastTap[0] = 0;
+                            endDrag(view);
+                            dragging[0] = false;
+                        }
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        if (pinch[0] > 0 && e.getPointerCount() >= 2) {
+                            setButtonScale(view, pinch[1] * spread(e) / pinch[0]);
+                            return true;
+                        }
+                        if (pinch[0] > 0) return true;
+                        // With the built-in keyboard open, buttons can't go under it.
+                        int bottom = root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView());
+                        float w = visualW(view), h = visualH(view);
+                        float maxX = Math.max(0, root.getWidth() - w), maxY = Math.max(0, bottom - h);
+                        float[] sx = snap(clamp(e.getRawX() + off[0], 0, maxX), w, snapX, maxX);
+                        float[] sy = snap(clamp(e.getRawY() + off[1], 0, maxY), h, snapY, maxY);
+                        view.setX(sx[0]);
+                        view.setY(sy[0]);
+                        if (Math.abs(e.getRawX() - down[0]) + Math.abs(e.getRawY() - down[1]) > dp(10)) {
+                            lastTap[0] = 0; // a drag, not a tap
+                            if (!dragging[0]) {
+                                dragging[0] = true;
+                                view.bringToFront(); // over the bin and the lines
+                                if (bin != null) bin.setVisibility(View.VISIBLE);
+                            }
+                        }
+                        if (guides != null) guides.show(sx[1], sy[1]);
+                        if (dragging[0]) hoverBin(overBin(view));
+                        return true;
+                    }
+                    case MotionEvent.ACTION_POINTER_UP:
+                        if (pinch[0] > 0 && e.getPointerCount() == 2) {
+                            pinch[0] = 0;
+                            saveScale(view);
+                            savePosition(view);
+                            // Dragging carries on with the finger that's left, without a jump.
+                            int keep = e.getActionIndex() == 0 ? 1 : 0;
+                            float rx = e.getRawX() + (e.getX(keep) - e.getX(e.getActionIndex()));
+                            float ry = e.getRawY() + (e.getY(keep) - e.getY(e.getActionIndex()));
+                            off[0] = view.getX() - rx;
+                            off[1] = view.getY() - ry;
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        boolean binned = dragging[0] && e.getActionMasked() == MotionEvent.ACTION_UP && overBin(view);
+                        endDrag(view);
+                        dragging[0] = false;
+                        if (binned) {
+                            root.post(() -> throwAway(view)); // after this touch is done: it rebuilds the buttons
+                            return true;
+                        }
+                        if (pinch[0] > 0) saveScale(view);
+                        pinch[0] = 0;
+                        savePosition(view);
+                        if (before[0] != null && before[0].changed(p)) pushUndo(before[0]);
+                        before[0] = null;
+                        return true;
+                    }
+                }
+                return true;
+            });
         }
 
         void disarmChildren(ViewGroup g) {
@@ -1667,16 +1719,296 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void stopEditing() {
             editing = false;
+            undo.clear();
             root.removeView(editBar);
             attach(); // rebuild with normal touch handling (zone boxes go with the old layout)
+        }
+
+        /** Buttons were added or taken away: build them all again and stay in move mode. */
+        void rebuildEditing() {
+            editing = false;
+            attach();
+            FrameLayout r = root;
+            r.post(() -> { if (root == r && !editing) startEditing(true); });
+        }
+
+        // ---- Move mode: snapping ----
+
+        TextView undoChip;
+        Guides guides;
+        TextView bin;
+        float[] snapX = new float[0], snapY = new float[0];
+
+        /** Lines a button can line up with: the middle of the screen, and the edges and middles of the others. */
+        void collectSnapLines(View moving) {
+            java.util.List<Float> xs = new java.util.ArrayList<>(), ys = new java.util.ArrayList<>();
+            xs.add(0f);
+            xs.add(root.getWidth() / 2f);
+            xs.add((float) root.getWidth());
+            ys.add(0f);
+            ys.add(root.getHeight() / 2f);
+            ys.add((float) (root.getHeight() - GameKeyboard.dockHeight(builtinKeyboardView())));
+            for (int i = 0; i < root.getChildCount(); i++) {
+                View o = root.getChildAt(i);
+                if (o == moving || o.getVisibility() != View.VISIBLE || o.getTag(R.id.rd_overlay_id) == null) continue;
+                float w = visualW(o), h = visualH(o);
+                xs.add(o.getX());
+                xs.add(o.getX() + w / 2f);
+                xs.add(o.getX() + w);
+                ys.add(o.getY());
+                ys.add(o.getY() + h / 2f);
+                ys.add(o.getY() + h);
+            }
+            snapX = toArray(xs);
+            snapY = toArray(ys);
+        }
+
+        static float[] toArray(java.util.List<Float> l) {
+            float[] out = new float[l.size()];
+            for (int i = 0; i < out.length; i++) out[i] = l.get(i);
+            return out;
+        }
+
+        /**
+         * pos is the button's left (or top), len its size: if its start, middle or end comes within a few
+         * dp of a line, it moves onto it. Returns {position, line it sits on or NaN}.
+         */
+        float[] snap(float pos, float len, float[] lines, float max) {
+            float reach = dp(8), best = Float.NaN, line = Float.NaN;
+            for (float l : lines)
+                for (float own : new float[]{pos, pos + len / 2f, pos + len}) {
+                    float d = l - own;
+                    if (Math.abs(d) <= reach && (Float.isNaN(best) || Math.abs(d) < Math.abs(best))) {
+                        best = d;
+                        line = l;
+                    }
+                }
+            if (Float.isNaN(best) || pos + best < 0 || pos + best > max) return new float[]{pos, Float.NaN};
+            return new float[]{pos + best, line};
+        }
+
+        // ---- Move mode: the bin ----
+
+        void addBin() {
+            bin = new TextView(a);
+            bin.setText("\uD83D\uDDD1"); // 🗑
+            bin.setGravity(Gravity.CENTER);
+            bin.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
+            bin.setBackground(new OsrsStyle.Bevel(a, true));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(64), dp(64), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            lp.bottomMargin = dp(20) + GameKeyboard.dockHeight(builtinKeyboardView());
+            bin.setVisibility(View.INVISIBLE); // laid out already, shown while a button is dragged
+            root.addView(bin, lp);
+        }
+
+        boolean overBin(View v) {
+            if (bin == null || bin.getVisibility() != View.VISIBLE) return false;
+            float cx = v.getX() + visualW(v) / 2f, cy = v.getY() + visualH(v) / 2f, m = dp(10);
+            return cx >= bin.getLeft() - m && cx <= bin.getRight() + m && cy >= bin.getTop() - m && cy <= bin.getBottom() + m;
+        }
+
+        void hoverBin(boolean on) {
+            if (bin == null) return;
+            paintActive(bin, on);
+            bin.setScaleX(on ? 1.15f : 1f);
+            bin.setScaleY(on ? 1.15f : 1f);
+        }
+
+        void endDrag(View v) {
+            if (guides != null) guides.show(Float.NaN, Float.NaN);
+            if (bin != null) {
+                hoverBin(false);
+                bin.setVisibility(View.INVISIBLE);
+            }
+        }
+
+        /** Which setting shows each built-in button (the 🖱 / 👆 button always stays). */
+        String showPref(String id) {
+            switch (id) {
+                case "quick": return Settings.SHOW_QUICK;
+                case "kbd": return "rd_show_keyboard_button";
+                case "right": return "rd_show_right_button";
+                case "shift": return "rd_show_shift";
+                case "scroll": return Settings.SHOW_SCROLL;
+                case "cam": return "rd_show_camera";
+                case "keybar": return "rd_show_keybar";
+                case "afk": return Settings.SHOW_AFK;
+                default: return null;
+            }
+        }
+
+        /** Dropped on the bin: the button goes (Undo, "+ Add" or settings bring it back). */
+        void throwAway(View v) {
+            String id = (String) v.getTag(R.id.rd_overlay_id);
+            Object at = v.getTag(R.id.rd_key_index);
+            if (id != null && id.startsWith("key_") && at instanceof Integer) {
+                String[] list = s.keyButtons().split(",");
+                StringBuilder b = new StringBuilder();
+                for (int i = 0; i < list.length; i++) {
+                    if (i == (Integer) at || list[i].trim().isEmpty()) continue;
+                    if (b.length() > 0) b.append(", ");
+                    b.append(list[i].trim());
+                }
+                pushUndo(snapshot(true, Settings.KEY_BUTTONS));
+                p.edit().putString(Settings.KEY_BUTTONS, b.toString()).apply();
+            } else {
+                String pref = id == null ? null : showPref(id);
+                if (pref == null) { // the touch mode button: it's also the way to quick settings
+                    Toast.makeText(a, R.string.rd_move_keep_mode, Toast.LENGTH_SHORT).show();
+                    placeAll(); // back where it was
+                    return;
+                }
+                pushUndo(snapshot(true, pref));
+                p.edit().putBoolean(pref, false).apply();
+            }
+            Toast.makeText(a, R.string.rd_move_thrown, Toast.LENGTH_SHORT).show();
+            rebuildEditing();
+        }
+
+        // ---- Move mode: "+ Add" ----
+
+        static final String[][] ADD_KEYS = {
+                {"Esc", "Space", "Enter", "Tab", "Backspace", "Delete", "Ctrl", "Alt", "Shift", "Up", "Down", "Left",
+                        "Right", "PgUp", "PgDn", "Home", "End", "Insert"},
+                {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"},
+                {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
+                {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
+                        "T", "U", "V", "W", "X", "Y", "Z"},
+                {"-", "=", "[", "]", ";", "'", ".", "/", "\\", "`"},
+        };
+        static final int[] ADD_KEY_SECTIONS = {R.string.rd_move_add_keys, R.string.rd_move_add_fkeys,
+                R.string.rd_move_add_numbers, R.string.rd_move_add_letters, R.string.rd_move_add_symbols};
+
+        /** Built-in buttons that are switched off come back from here; any key becomes its own button. */
+        void showAddMenu() {
+            if (!editing || root == null) return;
+            Runnable close = () -> { View m = root.findViewWithTag("rd_add_menu"); if (m != null) root.removeView(m); };
+            close.run();
+            GamePanel m = new GamePanel(a, "rd_add_menu", a.getString(R.string.rd_move_add_title), root.getWidth(), 6, close);
+            String[][] builtIn = {
+                    {"quick", a.getString(R.string.rd_move_add_quick)}, {"kbd", a.getString(R.string.rd_move_add_kbd)},
+                    {"right", a.getString(R.string.rd_move_add_right)}, {"shift", a.getString(R.string.rd_move_add_shift)},
+                    {"scroll", a.getString(R.string.rd_move_add_scroll)}, {"cam", a.getString(R.string.rd_move_add_cam)},
+                    {"keybar", a.getString(R.string.rd_move_add_keybar)}, {"afk", a.getString(R.string.rd_move_add_afk)}};
+            boolean header = false;
+            for (String[] b : builtIn) {
+                String pref = showPref(b[0]);
+                boolean defaultOn = !Settings.SHOW_SCROLL.equals(pref) && !Settings.SHOW_AFK.equals(pref);
+                if (p.getBoolean(pref, defaultOn)) continue;
+                if (!header) {
+                    m.section(a.getString(R.string.rd_move_add_buttons));
+                    header = true;
+                }
+                m.tile(b[1], false, () -> {
+                    close.run();
+                    pushUndo(snapshot(true, pref));
+                    p.edit().putBoolean(pref, true).apply();
+                    rebuildEditing();
+                });
+            }
+            for (int sec = 0; sec < ADD_KEYS.length; sec++) {
+                m.section(a.getString(ADD_KEY_SECTIONS[sec]));
+                for (String name : ADD_KEYS[sec])
+                    m.tile(Keys.label(name), false, () -> { close.run(); addKeyButton(name); });
+            }
+            m.hint(a.getString(R.string.rd_move_add_hint));
+            root.addView(m.scrim);
+        }
+
+        /** A new key button, in the middle of the screen to drag where you want it. */
+        void addKeyButton(String name) {
+            String list = s.keyButtons().trim();
+            String next = list.isEmpty() ? name : list + ", " + name;
+            // Its id, the same way addKeyButtons() counts: the n-th button for this key.
+            String base = "key_" + name.toLowerCase(java.util.Locale.ROOT);
+            int n = 0;
+            for (String k : next.split(","))
+                if (Keys.code(k.trim()) >= 0 && ("key_" + k.trim().toLowerCase(java.util.Locale.ROOT)).equals(base)) n++;
+            String pos = "rd_pos_" + layoutName() + "_" + (n == 1 ? base : base + "_" + n);
+            pushUndo(snapshot(true, Settings.KEY_BUTTONS, pos + "_x", pos + "_y", pos + "_s"));
+            p.edit().putString(Settings.KEY_BUTTONS, next)
+                    .putFloat(pos + "_x", 0.5f).putFloat(pos + "_y", 0.5f).putFloat(pos + "_s", 1f).apply();
+            rebuildEditing();
+        }
+
+        // ---- Move mode: undo ----
+
+        /** Settings as they were before one change (null = wasn't set); rebuild: buttons came or went. */
+        static final class UndoStep {
+            final String[] keys;
+            final Object[] values;
+            final boolean rebuild;
+
+            UndoStep(String[] keys, Object[] values, boolean rebuild) {
+                this.keys = keys;
+                this.values = values;
+                this.rebuild = rebuild;
+            }
+
+            boolean changed(SharedPreferences p) {
+                java.util.Map<String, ?> now = p.getAll();
+                for (int i = 0; i < keys.length; i++)
+                    if (!java.util.Objects.equals(values[i], now.get(keys[i]))) return true;
+                return false;
+            }
+        }
+
+        /** Kept while move mode is open (also across rebuilds), cleared by Done. */
+        final java.util.ArrayDeque<UndoStep> undo = new java.util.ArrayDeque<>();
+
+        UndoStep snapshot(boolean rebuild, String... keys) {
+            java.util.Map<String, ?> all = p.getAll();
+            Object[] v = new Object[keys.length];
+            for (int i = 0; i < keys.length; i++) v[i] = all.get(keys[i]);
+            return new UndoStep(keys, v, rebuild);
+        }
+
+        String[] posKeys(View v) {
+            String key = "rd_pos_" + layoutName() + "_" + v.getTag(R.id.rd_overlay_id);
+            return new String[]{key + "_x", key + "_y", key + "_s"};
+        }
+
+        void pushUndo(UndoStep u) {
+            undo.addLast(u);
+            while (undo.size() > 50) undo.removeFirst();
+            updateUndoChip();
+        }
+
+        void updateUndoChip() {
+            if (undoChip != null) undoChip.setAlpha(undo.isEmpty() ? 0.45f : 1f);
+        }
+
+        void undoLast() {
+            UndoStep u = undo.pollLast();
+            if (u == null) {
+                Toast.makeText(a, R.string.rd_move_nothing_to_undo, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            SharedPreferences.Editor e = p.edit();
+            for (int i = 0; i < u.keys.length; i++) {
+                Object o = u.values[i];
+                String k = u.keys[i];
+                if (o == null) e.remove(k);
+                else if (o instanceof Boolean) e.putBoolean(k, (Boolean) o);
+                else if (o instanceof Float) e.putFloat(k, (Float) o);
+                else if (o instanceof Integer) e.putInt(k, (Integer) o);
+                else if (o instanceof String) e.putString(k, (String) o);
+            }
+            e.apply();
+            if (u.rebuild) {
+                rebuildEditing();
+                return;
+            }
+            placeAll(); // everything from the saved spots, the undone one included
+            updateUndoChip();
         }
 
         TextView editChip(String text) {
             TextView t = new TextView(a);
             t.setText(text);
             OsrsStyle.text(t, OsrsStyle.YELLOW);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            t.setPadding(dp(22), dp(10), dp(22), dp(10));
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            t.setPadding(dp(14), dp(9), dp(14), dp(9));
             t.setBackground(new OsrsStyle.Bevel(a, false));
             return t;
         }
@@ -1949,6 +2281,34 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         static float clamp(float v, float lo, float hi) { return Math.max(lo, Math.min(hi, v)); }
 
         int dp(float v) { return Math.round(v * density); }
+    }
+
+    /** Move mode: the line a dragged button just lined up with (vertical, horizontal or both). */
+    static final class Guides extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private float gx = Float.NaN, gy = Float.NaN;
+
+        Guides(android.content.Context c, float width) {
+            super(c);
+            paint.setColor(0xCCFFFF00);
+            paint.setStrokeWidth(width);
+            paint.setPathEffect(new android.graphics.DashPathEffect(new float[]{width * 6, width * 4}, 0));
+            setWillNotDraw(false);
+        }
+
+        void show(float x, float y) {
+            if (Float.compare(x, gx) == 0 && Float.compare(y, gy) == 0) return;
+            gx = x;
+            gy = y;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            // The screen's own edges need no line.
+            if (!Float.isNaN(gx) && gx > 1 && gx < getWidth() - 1) c.drawLine(gx, 0, gx, getHeight(), paint);
+            if (!Float.isNaN(gy) && gy > 1 && gy < getHeight() - 1) c.drawLine(0, gy, getWidth(), gy, paint);
+        }
     }
 
     /** Two clients frame: alpha while resting, and right after switching. */
