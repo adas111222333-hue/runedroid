@@ -66,6 +66,10 @@ public final class Settings {
     public static final String DUAL = "rd_dual_clients";
     public boolean dualClients() { return p.getBoolean(DUAL, false); }
     /** Two clients will actually start: switched on and a second character is logged in. */
+    /** Two clients: start every client at the size that fits next to the other (no reopening needed). */
+    public static final String KEEP_ROOM = "rd_two_keep_room";
+    public boolean keepRoomForSecond() { return p.getBoolean(KEEP_ROOM, true); }
+
     public boolean dualActive() { return dualClients() && new Paths(ctx).credentials2().isFile(); }
 
     /**
@@ -341,8 +345,9 @@ public final class Settings {
         // Each client gets its UI scale when it starts: the whole screen's when it's alone, half
         // a screen's when the other one is open (or both start together).
         // Returns the one that fits either way (what an older environment uses for both).
-        float solo = launchUiScale(dm.widthPixels, dm.heightPixels, false);
-        float dual = dualActive() ? launchUiScale(dm.widthPixels, dm.heightPixels, true) : solo;
+        float dual = dualActive() ? launchUiScale(dm.widthPixels, dm.heightPixels, true)
+                : launchUiScale(dm.widthPixels, dm.heightPixels, false);
+        float solo = dualActive() && keepRoomForSecond() ? dual : launchUiScale(dm.widthPixels, dm.heightPixels, false);
         p.edit().putFloat(RUNNING_UI_SCALE, solo).putFloat(RUNNING_UI_SCALE_DUAL, dual).commit(); // the game window reads them right away
         return dual;
     }

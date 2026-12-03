@@ -500,6 +500,13 @@
                 app:summary="Play a second character next to the first: side by side in landscape, one above the other in portrait. Log the second character in from the main screen. Play then asks who’s playing: either one or both, and quick settings ⚙ opens or closes each one later. Touch a client to pick it (in tap-to-click mode the first touch only picks it); the keyboard types into the one you picked. Pick whose sound you hear in quick settings. Two running use about twice the memory and battery, and each gets about half the fps. Multi-logging is allowed by Jagex, as long as the accounts don’t work together to exploit the game."
                 app:defaultValue="false"
                 app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_two_keep_room"
+                app:title="Leave room for the second client"
+                app:summary="On: every client starts at a size that fits next to the other, so opening the second one later just works. Off: a client you start alone gets the full-size interface, but opening the other one later shows them one at a time until you reopen it. Applies to the next client you start."
+                app:defaultValue="true"
+                app:dependency="rd_dual_clients"
+                app:iconSpaceReserved="false" />
         </PreferenceCategory>
         <PreferenceCategory app:key="tab_game_2" app:title="Notifications" app:iconSpaceReserved="false">
             <SwitchPreferenceCompat
