@@ -4,6 +4,9 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- First Play asks to set RuneLite up for smooth play: GPU plugin with unlocked FPS, and a low frame rate in the background (AFK screen). Also in Settings → Graphics.
+- When RuneLite closes by itself, the main screen says why in plain words (out of memory, a Java or graphics crash, Android closing it) and what to try, and a notification tells you if you weren't looking.
+- Monitor or TV connected? Play asks which screen to use, and RuneLite's size fits that screen. In desktop mode the game window opens at a useful size.
 - Copy / Paste / Cut: tap Fn on the built-in keyboard and C / V / X become them (the phone and the game share the clipboard). Also as key buttons and on the quick-key bar.
 - Safer installs: the app only unpacks a Linux environment signed with RuneDroid's own key.
 - New app icon: RuneDroid's own dagger.

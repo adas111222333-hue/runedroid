@@ -121,6 +121,19 @@ public class GameService extends Service {
             if (s.dualActive()) XTiler.start(new File(p.tmp, ".X11-unix/X0")); // two clients: RuneDroid places them
             if (s.keepRunning()) acquireWakeLock();
 
+            if (s.raw().getBoolean(RuneLiteSetup.PENDING, false)) {
+                try {
+                    String done = RuneLiteSetup.apply(p.runeliteHome());
+                    if (done != null) {
+                        s.raw().edit().remove(RuneLiteSetup.PENDING).apply();
+                        write(log, "== Set up RuneLite for smooth play: " + done + "\n");
+                    } else {
+                        write(log, "== RuneLite gets set up for smooth play at the next start (its first start sets up its settings)\n");
+                    }
+                } catch (IOException e) {
+                    write(log, "== Couldn't set up RuneLite for smooth play: " + e.getMessage() + "\n");
+                }
+            }
             float ui = s.startUiScale(this);
             List<String> cmd = serverCommand(p, s, ui);
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -173,8 +186,10 @@ public class GameService extends Service {
             if (log != null) try { log.close(); } catch (IOException ignored) {}
             // Ended without anyone pressing Stop: RuneLite closed by itself (crash, out of memory…).
             // The main screen offers to open it again.
-            if (!stopping)
+            if (!stopping) {
                 new Settings(this).raw().edit().putLong(CLOSED_BY_ITSELF, System.currentTimeMillis()).apply();
+                notifyClosed();
+            }
             running = false;
             stopping = false;
             // Close the game window if it's still open.
@@ -372,6 +387,28 @@ public class GameService extends Service {
             return nul >= 0 ? s.substring(0, nul) : s;
         } catch (IOException e) {
             return "";
+        }
+    }
+
+    /** If you weren't looking (AFK screen, another app), a notification says the game closed. */
+    private void notifyClosed() {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            String ch = "runedroid_closed";
+            nm.createNotificationChannel(new NotificationChannel(ch, getString(R.string.rd_closed_channel),
+                    NotificationManager.IMPORTANCE_DEFAULT));
+            PendingIntent open = PendingIntent.getActivity(this, 2,
+                    new Intent(this, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            nm.notify(3, new Notification.Builder(this, ch)
+                    .setSmallIcon(R.drawable.rd_notification)
+                    .setContentTitle(getString(R.string.rd_closed_title))
+                    .setContentText(getString(R.string.rd_closed_notify))
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .build());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "closed notification", e);
         }
     }
 

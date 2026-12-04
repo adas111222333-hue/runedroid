@@ -382,6 +382,11 @@
 
     <PreferenceCategory app:key="tab_graphics" app:title="Graphics" app:iconSpaceReserved="false">
         <PreferenceCategory app:key="tab_graphics_0" app:title="Speed" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_rl_setup"
+                app:title="Set RuneLite up for smooth play"
+                app:summary="Turns on RuneLite’s GPU plugin with unlocked FPS (60), and FPS Control’s lower frame rate when RuneLite is in the background (AFK screen). Only RuneLite’s own settings change, and you can change them back in RuneLite. Applies the next time you press Play."
+                app:iconSpaceReserved="false" />
             <ListPreference
                 app:key="rd_renderer"
                 app:title="Graphics driver"

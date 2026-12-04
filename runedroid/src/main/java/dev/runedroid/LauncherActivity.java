@@ -146,10 +146,11 @@ public class LauncherActivity extends AppCompatActivity {
         long at = p.getLong(GameService.CLOSED_BY_ITSELF, 0);
         if (at == 0 || GameService.running) return;
         p.edit().remove(GameService.CLOSED_BY_ITSELF).apply();
+        getSystemService(android.app.NotificationManager.class).cancel(3); // the "closed by itself" one
         if (System.currentTimeMillis() - at > 10 * 60_000L) return;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.rd_closed_title)
-                .setMessage(R.string.rd_closed_text)
+                .setMessage(CrashReason.explain(tail(paths.sessionLog(), 30_000)))
                 .setPositiveButton(R.string.rd_reopen, (d, w) -> { shortcutStart = true; onPlay(); })
                 .setNeutralButton(R.string.rd_share_log, (d, w) -> shareLog())
                 .setNegativeButton(android.R.string.cancel, null)
@@ -348,6 +349,23 @@ public class LauncherActivity extends AppCompatActivity {
             return;
         }
         Settings s = new Settings(this);
+        if (!GameService.running && !s.raw().getBoolean(RuneLiteSetup.ASKED, false)) {
+            // Once: most people never find RuneLite's GPU plugin on their own and think it's slow.
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rd_rl_setup_title)
+                    .setMessage(getString(R.string.rd_rl_setup_text, RuneLiteSetup.FPS, RuneLiteSetup.BACKGROUND_FPS))
+                    .setPositiveButton(R.string.rd_rl_setup_yes, (d, w) -> {
+                        s.raw().edit().putBoolean(RuneLiteSetup.ASKED, true).putBoolean(RuneLiteSetup.PENDING, true).apply();
+                        onPlay();
+                    })
+                    .setNegativeButton(R.string.rd_rl_setup_no, (d, w) -> {
+                        s.raw().edit().putBoolean(RuneLiteSetup.ASKED, true).apply();
+                        onPlay();
+                    })
+                    .setCancelable(false)
+                    .show();
+            return;
+        }
         boolean askWho = !shortcutStart;
         shortcutStart = false;
         if (!GameService.running && s.dualActive() && askWho) {
@@ -372,12 +390,60 @@ public class LauncherActivity extends AppCompatActivity {
     }
 
     private void launch() {
+        // A monitor or TV is connected (and we're on the phone's screen): play on which one?
+        android.view.Display tv = GameService.running ? null : externalDisplay();
+        if (tv != null && pickedDisplay == null) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.rd_where_title)
+                    .setItems(new String[]{getString(R.string.rd_where_phone), getString(R.string.rd_where_tv, tv.getName())},
+                            (d, w) -> { pickedDisplay = w == 1 ? tv.getDisplayId() : android.view.Display.DEFAULT_DISPLAY; launch(); })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            return;
+        }
+        int displayId = pickedDisplay != null ? pickedDisplay : myDisplayId();
+        pickedDisplay = null;
         if (!GameService.running) {
+            Settings s = new Settings(this);
+            s.raw().edit().putInt(Settings.GAME_DISPLAY, displayId).apply();
             // Decided here too (not only in the service) so the game window already knows it.
-            new Settings(this).startUiScale(this);
+            s.startUiScale(this);
             startForegroundService(new Intent(this, GameService.class).setAction(GameService.ACTION_START));
         }
-        startActivity(new Intent(this, MainActivity.class));
+        Intent game = new Intent(this, MainActivity.class);
+        if (displayId != myDisplayId()) {
+            try {
+                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                o.setLaunchDisplayId(displayId);
+                startActivity(game.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), o.toBundle());
+                return;
+            } catch (RuntimeException e) { // that screen only mirrors the phone
+                android.widget.Toast.makeText(this, R.string.rd_where_failed, android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
+        startActivity(game);
+    }
+
+    /** Chosen in the "where to play" question, for the launch() right after it. */
+    private Integer pickedDisplay;
+
+    @SuppressWarnings("deprecation")
+    private int myDisplayId() {
+        android.view.Display d = android.os.Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+        return d != null ? d.getDisplayId() : android.view.Display.DEFAULT_DISPLAY;
+    }
+
+    /** A connected monitor or TV that apps can open on, when we're on the phone's own screen. */
+    private android.view.Display externalDisplay() {
+        if (myDisplayId() != android.view.Display.DEFAULT_DISPLAY) return null; // already on it
+        android.hardware.display.DisplayManager dm = getSystemService(android.hardware.display.DisplayManager.class);
+        if (dm == null) return null;
+        for (android.view.Display d : dm.getDisplays(android.hardware.display.DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
+            if (d.getDisplayId() == android.view.Display.DEFAULT_DISPLAY || d.getState() != android.view.Display.STATE_ON) continue;
+            if ((d.getFlags() & android.view.Display.FLAG_PRIVATE) != 0) continue;
+            return d;
+        }
+        return null;
     }
 
     private void confirmInstall() {

@@ -367,9 +367,19 @@ public final class Settings {
     }
 
     /** Works out and remembers the UI scale for the game that's about to start. */
+    /** The screen the game window opens on (a monitor or TV, or the phone's own). */
+    public static final String GAME_DISPLAY = "rd_game_display";
+
     public float startUiScale(Context ctx) {
         android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
-        ((android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
+        android.view.Display d = null;
+        int id = p.getInt(GAME_DISPLAY, android.view.Display.DEFAULT_DISPLAY);
+        if (id != android.view.Display.DEFAULT_DISPLAY) {
+            android.hardware.display.DisplayManager dms = ctx.getSystemService(android.hardware.display.DisplayManager.class);
+            if (dms != null) d = dms.getDisplay(id); // sized for the TV, not the phone
+        }
+        if (d == null) d = ((android.view.WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
+        d.getRealMetrics(dm);
         // Each client gets its UI scale when it starts: the whole screen's when it's alone, half
         // a screen's when the other one is open (or both start together).
         // Returns the one that fits either way (what an older environment uses for both).

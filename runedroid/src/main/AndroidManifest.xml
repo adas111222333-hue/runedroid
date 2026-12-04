@@ -82,6 +82,11 @@
         <!-- The game window comes from Termux:X11; it should not show up as its own launcher icon. -->
         <activity android:name="com.termux.x11.MainActivity" tools:node="merge">
             <intent-filter tools:node="removeAll" />
+            <!-- Desktop mode (monitor / TV): the game window opens at a useful size. -->
+            <layout
+                android:defaultWidth="1280dp"
+                android:defaultHeight="800dp"
+                android:gravity="center" />
         </activity>
         <activity android:name="com.termux.x11.LoriePreferences" tools:node="merge">
             <intent-filter tools:node="removeAll" />

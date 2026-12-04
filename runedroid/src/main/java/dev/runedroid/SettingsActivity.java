@@ -109,6 +109,7 @@ public class SettingsActivity extends AppCompatActivity {
         private static final java.util.Map<String, String> KEYWORDS = new java.util.HashMap<>();
         static {
             KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
+            KEYWORDS.put("rd_rl_setup", "gpu plugin fps unlock smooth laggy slow recommended runelite settings");
             KEYWORDS.put("rd_discord", "discord community help server chat support");
             KEYWORDS.put("rd_key_buttons", "custom key button hotkey esc space f1 f-keys shortcut");
             KEYWORDS.put("rd_show_afk", "afk idle black screen dark sleep battery burn");
@@ -501,6 +502,11 @@ public class SettingsActivity extends AppCompatActivity {
                         java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(BuildConfig.BUILD_TIME))));
             }
             click("rd_check_now", this::checkForUpdatesNow);
+            click("rd_rl_setup", () -> {
+                new Settings(requireContext()).raw().edit().putBoolean(RuneLiteSetup.ASKED, true)
+                        .putBoolean(RuneLiteSetup.PENDING, true).apply();
+                android.widget.Toast.makeText(requireContext(), R.string.rd_rl_setup_queued, android.widget.Toast.LENGTH_LONG).show();
+            });
             click("rd_advanced_display", () -> startActivity(new Intent(requireContext(), LoriePreferences.class)));
         }
 
