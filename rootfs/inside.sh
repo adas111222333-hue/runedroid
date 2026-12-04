@@ -41,6 +41,7 @@ fi
 echo ">> Building Mesa $MESA_VERSION"
 curl -fsSL "https://archive.mesa3d.org/mesa-$MESA_VERSION.tar.xz" | tar -xJ -C /tmp
 cd "/tmp/mesa-$MESA_VERSION"
+python3 /build/mesa-patches/venus-format-chain.py "$PWD"   # Android GPU server reply order
 meson setup build \
   --prefix=/opt/mesa --libdir=lib --buildtype=release \
   -Dgallium-drivers=zink \
