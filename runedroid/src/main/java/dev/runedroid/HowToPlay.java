@@ -58,7 +58,8 @@ final class HowToPlay {
         row(a, body, "👆", R.string.rd_howto_tap, cursor ? R.string.rd_howto_tap_cursor : R.string.rd_howto_tap_tap);
         row(a, body, "✋", R.string.rd_howto_hold, R.string.rd_howto_hold_text);
         if (s.twoFingerRotate() || s.pinchZoom())
-            row(a, body, "✌", R.string.rd_howto_two, R.string.rd_howto_two_text);
+            row(a, body, "✌", R.string.rd_howto_two,
+                    s.twoFingerRotate() && s.twoFingerKeys() ? R.string.rd_howto_two_keys_text : R.string.rd_howto_two_text);
         row(a, body, "↕", R.string.rd_howto_scroll, R.string.rd_howto_scroll_text);
         if (s.showKeyboardButton())
             row(a, body, "⌨", R.string.rd_howto_keyboard, R.string.rd_howto_keyboard_text);

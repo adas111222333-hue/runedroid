@@ -376,6 +376,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdPinchToWheel = s.pinchZoom();
             TouchInputHandler.rdPinchInvert = s.pinchInvert();
             TouchInputHandler.rdTwoFingerRotate = s.twoFingerRotate();
+            TouchInputHandler.rdTwoFingerKeys = s.twoFingerKeys();
             TouchInputHandler.rdCameraFactor = cameraFactor();
             TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
             applyControlHooks();

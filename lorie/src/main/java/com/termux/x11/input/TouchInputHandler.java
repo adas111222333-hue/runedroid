@@ -100,6 +100,23 @@ public class TouchInputHandler {
     /** Finger pixels → X pixels multiplier for camera rotation (render scale × user speed). */
     public static volatile float rdCameraFactor = 1f;
     private boolean mRdRotating;
+    /**
+     * Two-finger camera drag holds the arrow keys instead, like the camera stick: drag away from
+     * where the fingers started and the camera keeps turning until you come back or let go.
+     * Never touches the mouse.
+     */
+    public static volatile boolean rdTwoFingerKeys = false;
+    /** The drag in progress uses the arrow keys (picked when it starts). */
+    private boolean mRdRotateKeys;
+    /** Finger travel since the arrow-key drag started (px; right / down positive). */
+    private float mRdKeyDx, mRdKeyDy;
+    /** Arrow keys held: left, right, up, down. */
+    private final boolean[] mRdKeysHeld = new boolean[4];
+    private static final int[] RD_ARROWS = {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN};
+    /** Near a diagonal (within this share of the distance) both directions are held, as on the stick. */
+    private static final float RD_DIAGONAL_BAND = 0.25f;
     /** Cursor mode: while one finger moves the cursor, a quick tap with a second finger right-clicks. */
     private int mRdSecondId = -1;
     private long mRdSecondDownAt;
@@ -169,7 +186,36 @@ public class TouchInputHandler {
     private void rdEndRotate() {
         if (mRdRotating) {
             mRdRotating = false;
-            rdFinishRotate();
+            if (mRdRotateKeys) rdHoldArrows(new boolean[4]);
+            else rdFinishRotate();
+        }
+    }
+
+    /**
+     * RuneDroid, two-finger arrow-key camera: which arrows the fingers' travel from where they
+     * started asks for. Same rules as the camera stick: a dead zone first (so a small wobble
+     * does nothing), then the main direction, both near a diagonal.
+     */
+    private void rdArrowsFor(float dx, float dy) {
+        float dead = 24 * mActivity.getResources().getDisplayMetrics().density;
+        float ax = Math.abs(dx), ay = Math.abs(dy);
+        boolean[] want = new boolean[4];
+        if (ax > dead || ay > dead) {
+            boolean diagonal = Math.abs(ax - ay) < RD_DIAGONAL_BAND * Math.max(ax, ay);
+            boolean horizontal = ax >= ay || diagonal, vertical = ay >= ax || diagonal;
+            if (horizontal) { want[0] = dx < 0; want[1] = dx > 0; }
+            if (vertical) { want[2] = dy < 0; want[3] = dy > 0; }
+        }
+        rdHoldArrows(want);
+    }
+
+    /** Presses / releases arrow keys so exactly the wanted ones are held. */
+    private void rdHoldArrows(boolean[] want) {
+        LorieView lv = mActivity.getLorieView();
+        for (int i = 0; i < 4; i++) {
+            if (want[i] == mRdKeysHeld[i]) continue;
+            mRdKeysHeld[i] = want[i];
+            lv.sendKeyEvent(0, RD_ARROWS[i], want[i]);
         }
     }
 
@@ -932,8 +978,23 @@ public class TouchInputHandler {
 
             if (pointerCount == 2 && mSwipePinchDetector.isSwiping() && rdTwoFingerRotate) {
                 // RuneDroid: hold the middle button and move the mouse = rotate the OSRS camera.
+                if (mRdRotating ? mRdRotateKeys : rdTwoFingerKeys) {
+                    // Arrow keys, like the camera stick: held while the fingers are away from
+                    // where they started.
+                    if (!mRdRotating) {
+                        mRdRotating = true;
+                        mRdRotateKeys = true;
+                        mRdKeyDx = mRdKeyDy = 0;
+                    }
+                    mRdKeyDx -= distanceX;
+                    mRdKeyDy -= distanceY;
+                    rdArrowsFor(mRdKeyDx, mRdKeyDy);
+                    mSuppressCursorMovement = true;
+                    return true;
+                }
                 LorieView lv = mActivity.getLorieView();
                 if (!mRdRotating) {
+                    mRdRotateKeys = false;
                     float mx = Float.NaN, my = Float.NaN;
                     if (e2 != null && e2.getPointerCount() >= 2) {
                         mx = (e2.getX(0) + e2.getX(1)) / 2;

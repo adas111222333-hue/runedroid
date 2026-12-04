@@ -45,6 +45,13 @@
                 app:summary="Off = two-finger drag scrolls instead"
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_two_finger_keys"
+                app:title="Two-finger rotate uses arrow keys"
+                app:summary="Like the camera stick: drag away from where your fingers started and the camera keeps turning until you come back or let go. Never moves the mouse. Off = smooth mouse drag"
+                app:defaultValue="false"
+                app:dependency="rd_two_finger_rotate"
+                app:iconSpaceReserved="false" />
             <SeekBarPreference
                 app:key="rd_camera_speed"
                 app:title="Camera drag speed (%)"

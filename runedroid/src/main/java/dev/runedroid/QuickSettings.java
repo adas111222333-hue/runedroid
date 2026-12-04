@@ -390,11 +390,18 @@ final class QuickSettings {
             s.setBool(Settings.PINCH_ZOOM, !pinch);
             TouchInputHandler.rdPinchToWheel = !pinch;
         }));
-        boolean rotate = s.twoFingerRotate();
-        t.add(toggle(R.string.rd_qs_rotate, rotate, () -> {
-            s.setBool(Settings.TWO_FINGER_ROTATE, !rotate);
-            TouchInputHandler.rdTwoFingerRotate = !rotate;
-        }));
+        // Two-finger drag: Drag (mouse) → Arrow keys → Off (scrolls) → Drag.
+        boolean rotate = s.twoFingerRotate(), keys = s.twoFingerKeys();
+        t.add(tile(str(R.string.rd_qs_rotate),
+                str(!rotate ? R.string.rd_qs_off : keys ? R.string.rd_qs_rotate_keys : R.string.rd_qs_camera_mouse),
+                rotate, () -> {
+                    boolean nextRotate = !(rotate && keys), nextKeys = rotate && !keys;
+                    s.setBool(Settings.TWO_FINGER_ROTATE, nextRotate);
+                    s.setBool(Settings.TWO_FINGER_KEYS, nextKeys);
+                    TouchInputHandler.rdTwoFingerRotate = nextRotate;
+                    TouchInputHandler.rdTwoFingerKeys = nextKeys;
+                    h.reopen();
+                }));
         boolean buzz = s.haptics();
         t.add(toggle(R.string.rd_qs_haptics, buzz, () -> s.setBool(Settings.HAPTICS, !buzz)));
 

@@ -4,6 +4,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- New: two-finger rotate can use the arrow keys instead, like the camera stick: drag away from where your fingers started and the camera keeps turning until you come back or let go. It never moves the mouse. Settings → Controls → Gestures, or the Two-finger rotate tile in quick settings (Drag → Arrow keys → Off).
 - Camera rotation (two-finger drag or the 🎥 button) always turns the camera, even if your last tap was on the inventory, minimap or RuneLite's side panel. In cursor mode the cursor goes back where you put it afterwards.
 - Experimental: phones without a Snapdragon (Mali, Xclipse, PowerVR GPUs) try the phone's own GPU driver instead of slow CPU rendering. It runs the GPU plugin (interface included) on a Snapdragon tablet with Qualcomm's own driver; other GPUs still need testers. On Snapdragon you can try it too: Settings → Graphics → Graphics driver → Phone's own GPU driver. Needs the environment update.
 - First Play asks to set RuneLite up for smooth play: GPU plugin with unlocked FPS, and a low frame rate in the background (AFK screen). Also in Settings → Graphics.

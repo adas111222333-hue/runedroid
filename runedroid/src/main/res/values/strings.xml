@@ -146,6 +146,7 @@
     <string name="rd_howto_hold_text">Hold your finger still for a moment to right-click (or tap with two fingers, or use R).</string>
     <string name="rd_howto_two">Two fingers</string>
     <string name="rd_howto_two_text">Drag with two fingers to turn the camera. Pinch to zoom.</string>
+    <string name="rd_howto_two_keys_text">Drag with two fingers to turn the camera: it keeps turning while your fingers are away from where they started, like the camera stick. Pinch to zoom.</string>
     <string name="rd_howto_scroll">Chat and sidebar</string>
     <string name="rd_howto_scroll_text">Drag up and down on the chat or the RuneLite sidebar to scroll them.</string>
     <string name="rd_howto_keyboard">Keyboard</string>
@@ -261,6 +262,7 @@
     <string name="rd_qs_camera_stick">Joystick</string>
     <string name="rd_qs_pinch">Pinch to zoom</string>
     <string name="rd_qs_rotate">Two-finger rotate</string>
+    <string name="rd_qs_rotate_keys">Arrow keys</string>
     <string name="rd_qs_haptics">Vibration</string>
     <string name="rd_qs_buttons">On-screen buttons</string>
     <string name="rd_qs_shown">Shown</string>
