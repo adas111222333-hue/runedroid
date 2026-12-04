@@ -342,7 +342,9 @@ public class GameService extends Service {
             pb.redirectErrorStream(true);
             Map<String, String> env = pb.environment();
             env.put("LD_LIBRARY_PATH", p.nativeLib.getAbsolutePath());
-            env.put("VIRGL_RENDERER_RENDER_SERVER", new File(p.nativeLib, "libvirgl_render_server.so").getAbsolutePath());
+            // Venus contexts live in a separate render server process; virglrenderer finds it
+            // here (its built-in path points into Termux, which isn't there).
+            env.put("RENDER_SERVER_EXEC_PATH", new File(p.nativeLib, "libvirgl_render_server.so").getAbsolutePath());
             env.put("TMPDIR", p.tmp.getAbsolutePath());
             Process proc = pb.start();
             gpuServer = proc;
