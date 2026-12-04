@@ -35,6 +35,8 @@ public class SwipeDetector {
      * Threshold squared-distance, in pixels, to use for motion-detection.
      */
     private final int mTouchSlopSquare;
+    /** Finger travel (squared, px) before rotate-or-zoom is decided. */
+    private final float mDecideSquare;
 
     private void reset() {
         mState = UNKNOWN;
@@ -46,6 +48,8 @@ public class SwipeDetector {
         ViewConfiguration config = ViewConfiguration.get(context);
         int touchSlop = config.getScaledTouchSlop();
         mTouchSlopSquare = touchSlop * touchSlop;
+        float decide = touchSlop * 1.5f; // about 12 dp
+        mDecideSquare = decide * decide;
     }
 
     /** Returns whether a swipe is in progress. */
@@ -102,32 +106,18 @@ public class SwipeDetector {
             return;
         }
 
-        float deltaX0 = currentX0 - mFirstX0;
-        float deltaY0 = currentY0 - mFirstY0;
-        float deltaX1 = currentX1 - mFirstX1;
-        float deltaY1 = currentY1 - mFirstY1;
-
-        float squaredDistance0 = deltaX0 * deltaX0 + deltaY0 * deltaY0;
-        float squaredDistance1 = deltaX1 * deltaX1 + deltaY1 * deltaY1;
-
-        // If both fingers have moved beyond the touch-slop, it is safe to recognize the gesture.
-        // However, one finger might be held stationary whilst the other finger is moved a long
-        // distance. In this case, it is preferable to trigger a PINCH. This should be detected
-        // soon enough to avoid triggering a sudden large change in the zoom level, but not so
-        // soon that SWIPE never gets triggered.
-
-        boolean finger0Moved = squaredDistance0 > mTouchSlopSquare;
-        boolean finger1Moved = squaredDistance1 > mTouchSlopSquare;
-
-        if ((!finger0Moved && !finger1Moved) || (finger0Moved != finger1Moved))
+        // RuneDroid: decide by what the fingers did together, once they've done enough of it to
+        // tell: the point between them travelling = SWIPE (camera rotation), the gap between them
+        // changing = PINCH (zoom). The old test (both fingers past the touch slop, same direction
+        // or not) decided after a millimetre or two, so a rotation with fingers drifting apart
+        // could lock in as a zoom (or the other way round), and a pinch with one finger still
+        // never decided. Locked for the rest of the gesture, as before.
+        float travel = (float) Math.hypot((currentX0 + currentX1 - mFirstX0 - mFirstX1) / 2,
+                (currentY0 + currentY1 - mFirstY0 - mFirstY1) / 2);
+        float spanChange = Math.abs((float) Math.hypot(currentX1 - currentX0, currentY1 - currentY0)
+                - (float) Math.hypot(mFirstX1 - mFirstX0, mFirstY1 - mFirstY0));
+        if (travel * travel < mDecideSquare && spanChange * spanChange < mDecideSquare)
             return;
-
-        // Both fingers have moved, so determine SWIPE/PINCH status. If the fingers have moved in
-        // the same direction, this is a SWIPE, otherwise it's a PINCH. This can be measured by
-        // taking the scalar product of the direction vectors. This product is positive if the
-        // vectors are pointing in the same direction, and negative if they're in opposite
-        // directions.
-        float scalarProduct = deltaX0 * deltaX1 + deltaY0 * deltaY1;
-        mState = scalarProduct > 0 ? SWIPE : PINCH;
+        mState = travel > spanChange ? SWIPE : PINCH;
     }
 }

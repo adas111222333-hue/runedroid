@@ -225,53 +225,134 @@ public class TouchInputHandler {
      */
     public interface RdRotateSpot { void at(float x, float y, float[] out); }
     public static volatile RdRotateSpot rdRotateSpot = null;
-    /** Cursor position to go back to when the rotation ends (NaN = not known). */
+    /** Cursor position to go back to when the rotation / zoom ends (NaN = not known). */
     private final PointF mRdRotateFrom = new PointF(Float.NaN, Float.NaN);
+    /** The cursor is away at the middle of the game window (rotation or zoom in progress). */
+    private boolean mRdAway;
+    /**
+     * The game reads the mouse once per frame. A jump and a button press in the same frame read
+     * as a drag across the whole jump (the camera snapped round), and a release and the jump back
+     * likewise; so the button waits this long after the jump, and the jump back after the release.
+     */
+    private static final long RD_SETTLE_MS = 60;
+    /** Middle-button press waiting for the cursor jump to settle; drag collected meanwhile. */
+    private Runnable mRdPendingPress;
+    private float mRdPendingDx, mRdPendingDy;
+    private Runnable mRdPendingBack;
 
     /**
-     * RuneDroid: starts a camera rotation (middle button held down). OSRS only rotates when the
-     * middle button goes down over the game world, not over its interface or RuneLite's side
-     * panel, and the button goes down wherever the cursor last was. So the cursor first goes to
-     * the middle of the game window (of the client under the fingers, with two clients); no click
-     * goes with that move. viewX/viewY: the touch in this view (NaN = none).
+     * RuneDroid: puts the cursor at the middle of the game window, the game world in every layout
+     * (the player stands there), not its interface or RuneLite's side panel. With two clients,
+     * the one under the touch. No click goes with the move. viewX/viewY: the touch in this view
+     * (NaN = none). Returns false if it didn't move (screen size not known yet).
      */
-    public void rdBeginRotate(float viewX, float viewY) {
+    private boolean rdGoToGame(float viewX, float viewY) {
         LorieView lv = mActivity.getLorieView();
-        PointF c = mRenderData.getCursorPosition();
-        mRdRotateFrom.set(c.x, c.y);
-        float w = mRenderData.screenWidth, h = mRenderData.screenHeight;
-        if (w > 0 && h > 0) {
-            float fx = Float.NaN, fy = Float.NaN;
-            if (!Float.isNaN(viewX) && !Float.isNaN(viewY)) {
-                mRenderData.mapScreenPoint(viewX, viewY, mappedPoint);
-                fx = mappedPoint[0] / w;
-                fy = mappedPoint[1] / h;
-            }
-            float[] spot = {0.5f, 0.5f};
-            RdRotateSpot r = rdRotateSpot;
-            if (r != null) r.at(fx, fy, spot);
-            // Only the real cursor moves: the position kept here is where it goes back to.
-            mInjector.sendCursorMove(spot[0] * w, spot[1] * h, false);
+        if (mRdPendingBack != null) {
+            lv.removeCallbacks(mRdPendingBack); // still away from an earlier one: same way back
+            mRdPendingBack = null;
+        } else if (!mRdAway) {
+            PointF c = mRenderData.getCursorPosition();
+            mRdRotateFrom.set(c.x, c.y);
         }
-        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+        float w = mRenderData.screenWidth, h = mRenderData.screenHeight;
+        if (w <= 0 || h <= 0) return false;
+        float fx = Float.NaN, fy = Float.NaN;
+        if (!Float.isNaN(viewX) && !Float.isNaN(viewY)) {
+            mRenderData.mapScreenPoint(viewX, viewY, mappedPoint);
+            fx = mappedPoint[0] / w;
+            fy = mappedPoint[1] / h;
+        }
+        float[] spot = {0.5f, 0.5f};
+        RdRotateSpot r = rdRotateSpot;
+        if (r != null) r.at(fx, fy, spot);
+        // Only the real cursor moves: the position kept here is where it goes back to.
+        mInjector.sendCursorMove(spot[0] * w, spot[1] * h, false);
+        mRdAway = true;
+        return true;
     }
 
     /**
-     * RuneDroid: ends a camera rotation (middle button up). Cursor mode: the cursor goes back to
-     * where you put it (it would jump there on your next move anyway). Touch-to-click mode: it
-     * stays, since the next tap puts it where you tap; no extra move.
+     * RuneDroid: rotation / zoom over. Cursor mode: the cursor goes back to where you put it, a
+     * moment after the button is up (it would jump there on your next move anyway). Touch-to-click
+     * mode: it stays, since the next tap puts it where you tap; no extra move.
      */
-    public void rdFinishRotate() {
-        mActivity.getLorieView().sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+    private void rdLeaveGame() {
+        if (!mRdAway) return;
+        mRdAway = false;
         float x = mRdRotateFrom.x, y = mRdRotateFrom.y;
-        mRdRotateFrom.set(Float.NaN, Float.NaN);
         if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)
                 || Float.isNaN(x) || Float.isNaN(y)) {
+            mRdRotateFrom.set(Float.NaN, Float.NaN);
             rdInvalidateCursor(); // the next tap sends its move, wherever it is
             return;
         }
-        mRenderData.setCursorPosition(x, y);
-        mInjector.sendCursorMove(x, y, false);
+        mRdAway = true; // until the move back has gone
+        mRdPendingBack = () -> {
+            mRdPendingBack = null;
+            mRdAway = false;
+            mRdRotateFrom.set(Float.NaN, Float.NaN);
+            mRenderData.setCursorPosition(x, y);
+            mInjector.sendCursorMove(x, y, false);
+        };
+        mActivity.getLorieView().postDelayed(mRdPendingBack, RD_SETTLE_MS);
+    }
+
+    /**
+     * RuneDroid: starts a camera rotation (middle button held down). OSRS only rotates when the
+     * middle button goes down over the game world, and it goes down wherever the cursor is, so
+     * the cursor goes to the middle of the game window first (rdGoToGame) and the button follows
+     * once the game has seen it there. viewX/viewY: the touch in this view (NaN = none).
+     */
+    public void rdBeginRotate(float viewX, float viewY) {
+        LorieView lv = mActivity.getLorieView();
+        if (mRdPendingPress != null) lv.removeCallbacks(mRdPendingPress);
+        mRdPendingDx = mRdPendingDy = 0;
+        if (!rdGoToGame(viewX, viewY)) {
+            mRdPendingPress = null;
+            lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+            return;
+        }
+        mRdPendingPress = () -> {
+            mRdPendingPress = null;
+            lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+            // The drag so far: with the button down, so it turns the camera like the rest.
+            if (mRdPendingDx != 0 || mRdPendingDy != 0)
+                lv.sendMouseEvent(mRdPendingDx, mRdPendingDy, InputStub.BUTTON_UNDEFINED, false, true);
+            mRdPendingDx = mRdPendingDy = 0;
+        };
+        lv.postDelayed(mRdPendingPress, RD_SETTLE_MS);
+    }
+
+    /** RuneDroid: camera rotation drag (X pixels), while rdBeginRotate's button is held. */
+    public void rdRotateBy(float dx, float dy) {
+        if (mRdPendingPress != null) { // button not down yet: keep it for when it is
+            mRdPendingDx += dx;
+            mRdPendingDy += dy;
+            return;
+        }
+        mActivity.getLorieView().sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
+    }
+
+    /** RuneDroid: ends a camera rotation: middle button up, then rdLeaveGame. */
+    public void rdFinishRotate() {
+        LorieView lv = mActivity.getLorieView();
+        if (mRdPendingPress != null) { // let go before the button went down: nothing to release
+            lv.removeCallbacks(mRdPendingPress);
+            mRdPendingPress = null;
+        } else {
+            lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+        }
+        rdLeaveGame();
+    }
+
+    /** RuneDroid: pinch zoom (mouse wheel) in progress; the wheel goes where the cursor is. */
+    private boolean mRdZooming;
+
+    private void rdEndZoom() {
+        if (!mRdZooming) return;
+        mRdZooming = false;
+        rdLeaveGame();
     }
 
     /**
@@ -641,8 +722,10 @@ public class TouchInputHandler {
 
             // RuneDroid: a two-finger camera drag ends when either finger lifts.
             int rdAction = event.getActionMasked();
-            if (rdAction == MotionEvent.ACTION_POINTER_UP || rdAction == MotionEvent.ACTION_UP || rdAction == MotionEvent.ACTION_CANCEL)
+            if (rdAction == MotionEvent.ACTION_POINTER_UP || rdAction == MotionEvent.ACTION_UP || rdAction == MotionEvent.ACTION_CANCEL) {
                 rdEndRotate();
+                rdEndZoom();
+            }
 
             // For hardware touchpad in DeX (captured mode), handle physical click buttons
             if ((event.getSource() & InputDevice.SOURCE_TOUCHPAD) == InputDevice.SOURCE_TOUCHPAD) {
@@ -1003,7 +1086,7 @@ public class TouchInputHandler {
                     rdBeginRotate(mx, my);
                     mRdRotating = true;
                 }
-                lv.sendMouseEvent(-distanceX * rdCameraFactor, -distanceY * rdCameraFactor, InputStub.BUTTON_UNDEFINED, false, true);
+                rdRotateBy(-distanceX * rdCameraFactor, -distanceY * rdCameraFactor);
                 mSuppressCursorMovement = true;
                 return true;
             }
@@ -1051,6 +1134,12 @@ public class TouchInputHandler {
                 if (rdSecondFingerPending())
                     return true; // second finger hasn't moved: may be a right-click tap, not a pinch
                 if (mSwipePinchDetector.isPinching()) {
+                    if (!mRdZooming) {
+                        // The wheel zooms only over the game world (over the chat or RuneLite's
+                        // panel it scrolls those): the cursor goes to the middle of the game first.
+                        mRdZooming = true;
+                        rdGoToGame(detector.getFocusX(), detector.getFocusY());
+                    }
                     // Spreading fingers = zoom in (wheel up), like maps/photos. Lightly smoothed so
                     // finger jitter doesn't produce uneven zoom steps.
                     float d = -(detector.getCurrentSpan() - detector.getPreviousSpan());

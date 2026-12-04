@@ -877,8 +877,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                             if (cameraHeld) {
                                 float k = cameraFactor();
                                 if (dx != 0 || dy != 0) {
-                                    a.getLorieView().sendMouseEvent(dx * k, dy * k, InputStub.BUTTON_UNDEFINED, false, true);
-                                    if (TouchInputHandler.rdMain != null) TouchInputHandler.rdMain.rdInvalidateCursor();
+                                    TouchInputHandler mh = TouchInputHandler.rdMain;
+                                    if (mh != null) mh.rdRotateBy(dx * k, dy * k);
+                                    else a.getLorieView().sendMouseEvent(dx * k, dy * k, InputStub.BUTTON_UNDEFINED, false, true);
                                 }
                             } else if (scrollHeld) {
                                 wheelBy(-dy); // the page follows the finger, like scrolling on a phone
@@ -1008,8 +1009,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                         float dx = (e.getRawX() - last[0]) * k, dy = (e.getRawY() - last[1]) * k;
                         last[0] = e.getRawX();
                         last[1] = e.getRawY();
-                        if (dx != 0 || dy != 0)
-                            lv.sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
+                        if (dx != 0 || dy != 0) {
+                            TouchInputHandler mh = TouchInputHandler.rdMain;
+                            if (mh != null) mh.rdRotateBy(dx, dy);
+                            else lv.sendMouseEvent(dx, dy, InputStub.BUTTON_UNDEFINED, false, true);
+                        }
                         return true;
                     }
                     case MotionEvent.ACTION_UP:
