@@ -48,10 +48,10 @@
                 app:showSeekBarValue="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
-                app:key="rd_menu_slide"
+                app:key="rd_menu_slide_pick"
                 app:title="Slide to pick in the right-click menu"
-                app:summary="Touch-to-click mode: after a long-press opens the menu, keep your finger down, slide to an option and lift to pick it. Lift where you started (or don't move) to pick nothing"
-                app:defaultValue="true"
+                app:summary="Touch-to-click mode: after a long-press opens the menu, keep your finger down, slide to an option and lift to pick it (lifting anywhere else clicks there too). Off: lifting does nothing, tap an option"
+                app:defaultValue="false"
                 app:iconSpaceReserved="false" />
         </PreferenceCategory>
         <PreferenceCategory app:key="tab_controls_1" app:title="Gestures" app:iconSpaceReserved="false">

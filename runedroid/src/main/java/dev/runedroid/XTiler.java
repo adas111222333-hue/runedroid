@@ -329,7 +329,7 @@ final class XTiler {
                     }
                 }
                 boolean moved = rescaled || !sameRects(f, frames) || !sameRects(gm, games);
-                if (!sameRects(gm, games)) noteGame(gm[1], f[1]);
+                if (!sameRects(gm, games)) noteGame(1, gm[1], f[1]);
                 if (moved) { // new arrays only when something changed (the overlay compares them)
                     frames = f;
                     games = gm;
@@ -389,6 +389,8 @@ final class XTiler {
                 if (g != null) gm[n] = frac(gameCanvas(w, g), sw, sh);
             }
             if (!sameRects(gm, games)) {
+                for (int n = 1; n <= 2; n++)
+                    if (!java.util.Arrays.equals(gm[n], games[n]) && r[n] != null) noteGame(n, gm[n], r[n]);
                 changed = true;
                 games = gm;
             }
@@ -770,13 +772,20 @@ final class XTiler {
         }
     }
 
-    /** Session log: where the game area is in the RuneLite window (from the window sizes alone). */
-    private static void noteGame(float[] game, float[] frame) {
+    /** Session log: where client n's game area is in its window (from the window sizes alone), for the zones. */
+    private static void noteGame(int n, float[] game, float[] frame) {
         java.util.function.Consumer<String> l = log;
         if (l == null) return;
-        if (game == null || frame == null) { l.accept("game area not found"); return; }
-        l.accept(String.format(java.util.Locale.ROOT, "game area %.0f%% of the RuneLite window's width (the rest: RuneLite's sidebar)",
-                game[2] / frame[2] * 100));
+        int sw = screenW, sh = screenH;
+        if (game == null || frame == null) {
+            l.accept("client " + n + ": game area not found (zones stay where they're put on screen)");
+            return;
+        }
+        float sc = clientScale[n];
+        l.accept(String.format(java.util.Locale.ROOT,
+                "client %d: game area %dx%d in a %dx%d window, UI scale %s: zones %s",
+                n, Math.round(game[2] * sw), Math.round(game[3] * sh), Math.round(frame[2] * sw), Math.round(frame[3] * sh),
+                sc > 0 ? String.valueOf(sc) : "not known", sc > 0 ? "follow the game" : "stay where they're put"));
     }
 
     private static boolean sameRects(float[][] a, float[][] b) {

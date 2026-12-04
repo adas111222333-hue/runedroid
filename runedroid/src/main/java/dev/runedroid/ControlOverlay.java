@@ -2151,6 +2151,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             Runnable close = () -> { View m = root.findViewWithTag("rd_zones_menu"); if (m != null) root.removeView(m); };
             close.run();
             GamePanel m = new GamePanel(a, "rd_zones_menu", a.getString(R.string.rd_zones_title), root.getWidth(), 2, close);
+            // Whether they fit every layout here, or why not (the old way: screen spots per orientation).
+            int[] g = gameRect();
+            Zones.Space sp = zoneSpace(Float.NaN, Float.NaN, g[2], g[3]);
+            m.hint(sp.exact() ? a.getString(R.string.rd_zones_fit)
+                    : a.getString(sp.game == null ? R.string.rd_zones_no_game : R.string.rd_zones_no_scale));
             for (String id : Zones.IDS) {
                 final TextView[] tile = new TextView[1];
                 tile[0] = m.tile(zoneName(id), zones.enabled(orient, id), () -> {
