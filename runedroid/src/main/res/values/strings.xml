@@ -55,6 +55,11 @@
     <string name="rd_move_add_cam">🎥\nCamera</string>
     <string name="rd_move_add_keybar">⌨ ▸\nKey bar</string>
     <string name="rd_move_add_afk">☾\nAFK</string>
+    <string name="rd_move_add_worldcam">↻\nOne-finger camera</string>
+    <string name="rd_world_cam_on">One-finger camera on</string>
+    <string name="rd_world_cam_off">One-finger camera off: drags drag</string>
+    <string name="rd_qs_rl_sidebar">RuneLite sidebar</string>
+    <string name="rd_qs_rl_sidebar_toggle">Show / hide</string>
     <string name="rd_portrait">portrait</string>
     <string name="rd_landscape">landscape</string>
     <string name="rd_positions_reset">Button positions reset.</string>

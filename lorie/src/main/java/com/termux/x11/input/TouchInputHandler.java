@@ -109,6 +109,24 @@ public class TouchInputHandler {
      */
     public static volatile boolean rdWorldDragCamera = false;
     public static final long RD_HOLD_TO_DRAG_MS = 200;
+    /** RuneDroid: vibration for touch feedback is on (Settings → haptics). */
+    public static volatile boolean rdHaptics = true;
+    /** A tick once a finger held still on the world long enough to drag (not turn the camera). */
+    private final Runnable mRdHoldTick = () -> {
+        if (rdHaptics) this.mActivity.getLorieView().performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+    };
+
+    /** RuneDroid: a touch on the game world with one-finger camera on: tick when it can drag. */
+    public void rdArmHoldTick() {
+        View v = mActivity.getLorieView();
+        v.removeCallbacks(mRdHoldTick);
+        v.postDelayed(mRdHoldTick, RD_HOLD_TO_DRAG_MS);
+    }
+
+    /** RuneDroid: the touch moved, lifted or became something else before the tick. */
+    public void rdDisarmHoldTick() {
+        mActivity.getLorieView().removeCallbacks(mRdHoldTick);
+    }
     public static volatile RdZones rdZones = null;
     /** Finger pixels per mouse-wheel notch when a one-finger drag scrolls (set from the density). */
     public static volatile float rdScrollPxPerNotch = 96f;

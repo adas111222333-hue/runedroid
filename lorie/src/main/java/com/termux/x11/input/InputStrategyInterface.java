@@ -187,6 +187,9 @@ public interface InputStrategyInterface {
                     mZone = TouchInputHandler.rdZoneAt(mDownX, mDownY);
                     mGesture = G_NONE;
                     mDownTime = event.getEventTime();
+                    if (TouchInputHandler.rdWorldDragCamera && mZone == TouchInputHandler.RD_ZONE_WORLD
+                            && TouchInputHandler.rdMain != null)
+                        TouchInputHandler.rdMain.rdArmHoldTick(); // a tick once holding still means "drag"
                     break;
 
                 case MotionEvent.ACTION_MOVE: {
@@ -203,6 +206,7 @@ public interface InputStrategyInterface {
                             if (Math.hypot(dx, dy) <= TouchInputHandler.rdTapSlop(mTouchSlop))
                                 break;
                             TouchInputHandler h = TouchInputHandler.rdMain;
+                            if (h != null) h.rdDisarmHoldTick();
                             if (TouchInputHandler.rdWorldDragCamera && h != null
                                     && mZone == TouchInputHandler.RD_ZONE_WORLD
                                     && event.getEventTime() - mDownTime < TouchInputHandler.RD_HOLD_TO_DRAG_MS) {
@@ -260,10 +264,9 @@ public interface InputStrategyInterface {
                         mInjector.sendMouseUp(mHeldButton, false);
                         mHeldButton = InputStub.BUTTON_UNDEFINED;
                     }
-                    if (mGesture == G_CAMERA) {
-                        TouchInputHandler h = TouchInputHandler.rdMain;
-                        if (h != null) h.rdCameraDragEnd();
-                    }
+                    TouchInputHandler th = TouchInputHandler.rdMain;
+                    if (th != null) th.rdDisarmHoldTick();
+                    if (mGesture == G_CAMERA && th != null) th.rdCameraDragEnd();
                     mGesture = G_NONE;
                     break;
 

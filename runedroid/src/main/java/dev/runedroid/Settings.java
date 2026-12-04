@@ -211,6 +211,8 @@ public final class Settings {
     public boolean showCameraButton() { return p.getBoolean(SHOW_CAMERA, true); }
     public boolean showScrollButton() { return p.getBoolean(SHOW_SCROLL, false); }
     public static final String SHOW_AFK = "rd_show_afk";
+    /** The one-finger camera on / off button. */
+    public static final String SHOW_WORLD_CAM = "rd_show_world_cam";
     /** Own on-screen key buttons, same names as the quick-key bar, comma separated ("" = none). */
     public static final String KEY_BUTTONS = "rd_key_buttons";
     public String keyButtons() { String v = p.getString(KEY_BUTTONS, ""); return v == null ? "" : v; }

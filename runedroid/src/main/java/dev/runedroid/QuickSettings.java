@@ -42,6 +42,8 @@ final class QuickSettings {
         void moveButtons();
         /** Move mode with the zones panel open, for this screen layout. */
         void editZones();
+        /** Shows / hides RuneLite's sidebar (its Ctrl+F11 shortcut). */
+        void runeliteSidebar();
         void applyVisibility();
         void applyDisplay();
         void applySustained();
@@ -547,6 +549,10 @@ final class QuickSettings {
         header(body, R.string.rd_qs_game);
         List<View> t = new ArrayList<>();
         t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
+        t.add(tile(str(R.string.rd_qs_rl_sidebar), str(R.string.rd_qs_rl_sidebar_toggle), false, () -> {
+            h.close();
+            h.runeliteSidebar();
+        }));
         t.add(tile("", str(R.string.rd_qs_all_settings), false, () -> {
             h.close();
             ControlOverlay.startFromGame(a, SettingsActivity.fromGame(a), false);

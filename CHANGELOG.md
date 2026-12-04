@@ -4,6 +4,8 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 4 December 2026
 
+- One-finger camera: touching the middle of the screen and holding still for a moment gives a small buzz: drag then and it drags (bank, world map, scroll bars) instead of turning the camera. New ↻ button (move mode → + Add) turns one-finger camera on and off with one tap.
+- Quick settings → Game: RuneLite sidebar Show / hide (RuneLite's Ctrl+F11), in case it gets hidden.
 - Slide to pick in the right-click menu is off by default: after a long-press, lifting your finger does nothing; tap the option you want. It can still be turned on in Settings → Controls.
 - Interface zones: each screen layout keeps its own (portrait, landscape, each split-screen size, render resolution, a keyboard that changes the game's size, one or two clients). Mark a layout once: drag the boxes onto the panels and tap Done, which saves them all for that layout. When a keyboard only draws the game smaller, the zones shrink with it. New Zones button in quick settings; the Zones panel says whether the layout you're in is saved yet.
 - Quick settings are regrouped: Sound, Two clients, AFK, Touch (tap or cursor, long-press, one-finger camera, two-finger rotate, pinch, vibration), Buttons and zones, Button layouts, Keyboard, Display, Game.

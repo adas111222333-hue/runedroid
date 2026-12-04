@@ -414,6 +414,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdTwoFingerRotate = s.twoFingerRotate();
             TouchInputHandler.rdTwoFingerKeys = s.twoFingerKeys();
             TouchInputHandler.rdWorldDragCamera = s.worldDragCamera();
+            TouchInputHandler.rdHaptics = s.haptics();
             TouchInputHandler.rdCameraFactor = cameraFactor();
             TouchInputHandler.rdPinchSpeed = s.pinchSpeed() / 100f;
             applyControlHooks();
@@ -512,6 +513,23 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     return true;
                 });
                 add(afkBtn, "afk", 0.97f, 0.40f);
+            }
+
+            if (p.getBoolean(Settings.SHOW_WORLD_CAM, false)) {
+                // One-finger camera on / off: off for a while in the bank or on the world map,
+                // where a quick drag should drag (holding still first does too).
+                TextView wc = button("\u21BB", size); // ↻
+                styleWorldCam(wc);
+                wc.setOnClickListener(v -> {
+                    if (editing) return;
+                    boolean on = !s.worldDragCamera();
+                    s.setBool(Settings.WORLD_DRAG_CAMERA, on);
+                    if (on) new Zones(p).enableAll();
+                    TouchInputHandler.rdWorldDragCamera = on;
+                    styleWorldCam(wc);
+                    Toast.makeText(a, on ? R.string.rd_world_cam_on : R.string.rd_world_cam_off, Toast.LENGTH_SHORT).show();
+                });
+                add(wc, "worldcam", 0.97f, 0.52f);
             }
 
             // Volume keys always set the game's volume, even in a quiet moment.
@@ -1649,6 +1667,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             @Override public void touchModeChanged() { if (modeBtn != null) modeBtn.setText(modeLabel()); }
             @Override public void toggleKeyboard() { Overlay.this.toggleKeyboard(); }
             @Override public void moveButtons() { startEditing(); }
+            @Override public void runeliteSidebar() {
+                // RuneLite's own "Sidebar toggle key" (default Ctrl+F11), to the client in use.
+                Keys.sendShortcut(a.getLorieView(), android.view.KeyEvent.KEYCODE_F11);
+            }
             @Override public void editZones() {
                 closeQuick();
                 if (!editing) startEditing();
@@ -1940,6 +1962,13 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             }
         }
 
+        /** The one-finger camera button: bright when it's on, dim when off. */
+        void styleWorldCam(TextView b) {
+            boolean on = s.worldDragCamera();
+            OsrsStyle.text(b, on ? OsrsStyle.YELLOW : OsrsStyle.DIM);
+            b.setContentDescription(a.getString(on ? R.string.rd_world_cam_on : R.string.rd_world_cam_off));
+        }
+
         /** Which setting shows each built-in button (the 🖱 / 👆 button always stays). */
         String showPref(String id) {
             switch (id) {
@@ -1951,6 +1980,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 case "cam": return "rd_show_camera";
                 case "keybar": return "rd_show_keybar";
                 case "afk": return Settings.SHOW_AFK;
+                case "worldcam": return Settings.SHOW_WORLD_CAM;
                 default: return null;
             }
         }
@@ -2007,11 +2037,13 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     {"quick", a.getString(R.string.rd_move_add_quick)}, {"kbd", a.getString(R.string.rd_move_add_kbd)},
                     {"right", a.getString(R.string.rd_move_add_right)}, {"shift", a.getString(R.string.rd_move_add_shift)},
                     {"scroll", a.getString(R.string.rd_move_add_scroll)}, {"cam", a.getString(R.string.rd_move_add_cam)},
-                    {"keybar", a.getString(R.string.rd_move_add_keybar)}, {"afk", a.getString(R.string.rd_move_add_afk)}};
+                    {"keybar", a.getString(R.string.rd_move_add_keybar)}, {"afk", a.getString(R.string.rd_move_add_afk)},
+                    {"worldcam", a.getString(R.string.rd_move_add_worldcam)}};
             boolean header = false;
             for (String[] b : builtIn) {
                 String pref = showPref(b[0]);
-                boolean defaultOn = !Settings.SHOW_SCROLL.equals(pref) && !Settings.SHOW_AFK.equals(pref);
+                boolean defaultOn = !Settings.SHOW_SCROLL.equals(pref) && !Settings.SHOW_AFK.equals(pref)
+                        && !Settings.SHOW_WORLD_CAM.equals(pref);
                 if (p.getBoolean(pref, defaultOn)) continue;
                 if (!header) {
                     m.section(a.getString(R.string.rd_move_add_buttons));
