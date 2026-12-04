@@ -149,6 +149,32 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
     }
 
+    /**
+     * The RuneLite window the zones apply to, and its game area, in a view of w × h showing the
+     * whole screen: {window, game area (null if not known)}. The window under the point (fractions
+     * of the screen; NaN = the client you're using); the whole view if no window is known.
+     */
+    static android.graphics.RectF[] zoneSpace(float fx, float fy, float w, float h) {
+        float[][] fr = XTiler.frames, gm = XTiler.games;
+        int n = 0;
+        if (!Float.isNaN(fx) && !Float.isNaN(fy))
+            for (int i = 1; i <= 2 && n == 0; i++) {
+                float[] q = fr[i];
+                if (q != null && fx >= q[0] && fx < q[0] + q[2] && fy >= q[1] && fy < q[1] + q[3]) n = i;
+            }
+        if (n == 0) {
+            int f = XTiler.focusedClient;
+            n = f >= 1 && f <= 2 && fr[f] != null ? f : fr[1] != null ? 1 : fr[2] != null ? 2 : 0;
+        }
+        android.graphics.RectF frame = n > 0 ? scaled(fr[n], w, h) : new android.graphics.RectF(0, 0, w, h);
+        android.graphics.RectF game = n > 0 && gm[n] != null ? scaled(gm[n], w, h) : null;
+        return new android.graphics.RectF[]{frame, game};
+    }
+
+    private static android.graphics.RectF scaled(float[] q, float w, float h) {
+        return new android.graphics.RectF(q[0] * w, q[1] * h, (q[0] + q[2]) * w, (q[1] + q[3]) * h);
+    }
+
     static void wakeFromAfk(boolean alert) {
         Overlay o = current;
         if (afk && o != null && o.root != null) o.root.post(() -> o.wakeAfk(alert));
@@ -343,6 +369,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         /** Two clients: last seen state, to react only to real changes. */
         boolean lastSplit;
         int lastRunning = -1, lastStarting = -1;
+        /** The window / game area sizes the zone boxes were last drawn for. */
+        float[][] lastFrames, lastGames;
         final android.graphics.Paint framePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         /** The frame shows clearly for a moment after you switch clients, then fades to faint. */
         int frameAlpha = FRAME_REST, lastFocused;
@@ -1494,7 +1522,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdZones = (x, y) -> {
                 android.graphics.Rect vp = a.getLorieView().rdViewport(); // the game picture (above a keyboard)
                 if (vp.width() <= 0 || vp.height() <= 0) return TouchInputHandler.RD_ZONE_NONE;
-                return zones.at(layoutName(), x - vp.left, y - vp.top, vp.width(), vp.height());
+                float lx = x - vp.left, ly = y - vp.top;
+                android.graphics.RectF[] sp = zoneSpace(lx / vp.width(), ly / vp.height(), vp.width(), vp.height());
+                return zones.at(layoutName(), lx, ly, sp[0], sp[1]);
             };
         }
 
@@ -1526,6 +1556,19 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 lastSplit = XTiler.split;
                 applyScale();
                 TouchInputHandler.rdCameraFactor = cameraFactor();
+            }
+            // RuneLite's side panel opened / closed (the game area changed): the zone boxes follow.
+            float[][] fr = XTiler.frames, gm = XTiler.games;
+            if (fr != lastFrames || gm != lastGames) {
+                lastFrames = fr;
+                lastGames = gm;
+                if (editing) {
+                    for (String id : Zones.IDS) {
+                        View old = root.findViewWithTag("rd_zone_" + id);
+                        if (old != null) root.removeView(old);
+                    }
+                    showZoneBoxes();
+                }
             }
             if (XTiler.running != lastRunning || XTiler.starting != lastStarting) {
                 boolean first = lastRunning < 0;
@@ -2133,7 +2176,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             String orient = layoutName();
             int[] g = gameRect();
             if (g[2] <= 0 || g[3] <= 0) return;
-            android.graphics.RectF r = zones.rect(orient, id, g[2], g[3]);
+            android.graphics.RectF[] sp = zoneSpace(Float.NaN, Float.NaN, g[2], g[3]);
+            android.graphics.RectF r = zones.rect(orient, id, sp[0], sp[1]);
+            boolean auto = Zones.automatic(id, sp[1]);
+            if (r.width() < 1 || r.height() < 1) return; // the sidebar with RuneLite's panel hidden altogether
             int color = ZONE_COLORS[java.util.Arrays.asList(Zones.IDS).indexOf(id)];
 
             FrameLayout box = new FrameLayout(a);
@@ -2144,7 +2190,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             box.setBackground(bg);
 
             TextView label = new TextView(a);
-            label.setText(zoneName(id));
+            // The sidebar follows RuneLite's panel by itself; too narrow for its name when closed.
+            label.setText(auto ? (r.width() > dp(120) ? a.getString(R.string.rd_zone_sidebar_auto) : "") : zoneName(id));
             label.setGravity(Gravity.CENTER);
             OsrsStyle.text(label, 0xFFFFFFFF);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -2155,13 +2202,14 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             handle.setGravity(Gravity.CENTER);
             handle.setTextColor(color);
             handle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-            box.addView(handle, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END));
+            if (!auto) box.addView(handle, new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM | Gravity.END));
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(r.width()), Math.round(r.height()));
             box.setLayoutParams(lp);
             box.setX(g[0] + r.left);
             box.setY(g[1] + r.top);
             root.addView(box);
+            if (auto) return; // nothing to move or resize
 
             boolean full = Zones.fullHeight(id);
             int min = dp(48);
@@ -2212,8 +2260,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             int[] g = gameRect();
             if (g[2] <= 0 || g[3] <= 0) return;
             float left = box.getX() - g[0], top = box.getY() - g[1];
+            android.graphics.RectF[] sp = zoneSpace(Float.NaN, Float.NaN, g[2], g[3]);
             new Zones(p).save(layoutName(), id,
-                    new android.graphics.RectF(left, top, left + box.getWidth(), top + box.getHeight()), g[2], g[3]);
+                    new android.graphics.RectF(left, top, left + box.getWidth(), top + box.getHeight()), sp[0], sp[1]);
         }
 
         /** Portrait and landscape each keep their own button layout: "port" or "land". */

@@ -2,6 +2,10 @@
 
 Newest first. Every app update shows the points added here since the version before it.
 
+## 4 December 2026
+
+- Interface zones follow RuneLite's side panel: open or close it and the inventory and minimap zones move with the game, while the sidebar zone shrinks to the icon strip (it follows the panel by itself now, nothing to resize). If an inventory or minimap box sits in the wrong spot after this update, drag it once.
+
 ## 3 December 2026
 
 - Taps are more forgiving: a finger can move a little more (2 mm, adjustable in Settings → Controls → Tap wiggle room) and still count as a tap or long-press instead of a tiny drag.

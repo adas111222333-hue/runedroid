@@ -48,6 +48,15 @@ final class XTiler {
     static volatile boolean tooSmall;
     /** Where each client is, as fractions of the screen {x, y, w, h}; [1] and [2], null = not shown. */
     static volatile float[][] rects = new float[3][];
+    /**
+     * Each client's window and, inside it, its game area (the game's own canvas, without RuneLite's
+     * side panel), as fractions of the screen: {x, y, width, height}, or null if not known. Read
+     * with one client too (see start), for the interface zones.
+     */
+    static volatile float[][] frames = new float[3][], games = new float[3][];
+    /** Two clients mode: windows are placed and the keyboard follows the cursor. Otherwise it only measures. */
+    private static volatile boolean placing;
+    private static volatile boolean started;
     /** Called (on the tiler's thread) when any of the above changes. */
     static volatile Runnable onChange;
     /** Writes a line into the session log (Share log), for keyboard-focus problems. */
@@ -77,8 +86,12 @@ final class XTiler {
 
     private XTiler() {}
 
-    static synchronized void start(File socket) {
+    /** place: two clients mode (place the windows, move the keyboard); false: only measure. */
+    static synchronized void start(File socket, boolean place) {
         stop();
+        placing = place;
+        frames = new float[3][];
+        games = new float[3][];
         synchronized (numbers) { numbers.clear(); }
         closeAsked[1] = closeAsked[2] = false;
         lastRawFocus = -1;
@@ -89,7 +102,8 @@ final class XTiler {
         rects = new float[3][];
         XTiler.socket = socket;
         tmp = socket.getParentFile().getParentFile(); // <rootfs>/tmp/.X11-unix/X0
-        active = true;
+        active = place;
+        started = true;
         timer = Executors.newSingleThreadScheduledExecutor();
         timer.scheduleWithFixedDelay(XTiler::tick, 1, 400, TimeUnit.MILLISECONDS);
     }
@@ -199,6 +213,9 @@ final class XTiler {
 
     static synchronized void stop() {
         active = false;
+        started = false;
+        frames = new float[3][];
+        games = new float[3][];
         if (timer != null) {
             timer.shutdownNow();
             timer = null;
@@ -213,7 +230,7 @@ final class XTiler {
         try {
             if (conn == null) {
                 File sock = socket;
-                if (!active || sock == null || !sock.exists()) return;
+                if (!started || sock == null || !sock.exists()) return;
                 conn = Conn.open(sock);
             }
             conn.layout();
@@ -292,6 +309,24 @@ final class XTiler {
                 if (g == null || g[2] < 500 || g[3] < 300) continue;        // a splash screen
                 clients.add(w);
             }
+            if (!placing) { // one client: only where its game area is
+                float[][] f = new float[3][], gm = new float[3][];
+                if (!clients.isEmpty()) {
+                    int w = clients.get(0);
+                    int[] g = geometry(w);
+                    if (g != null) {
+                        f[1] = frac(g, sw, sh);
+                        gm[1] = frac(gameCanvas(w, g), sw, sh);
+                    }
+                }
+                boolean moved = !sameRects(f, frames) || !sameRects(gm, games);
+                if (!sameRects(gm, games)) noteGame(gm[1], f[1]);
+                frames = f;
+                games = gm;
+                Runnable c = onChange;
+                if (moved && c != null) c.run();
+                return;
+            }
             boolean changed = readRunning();
             synchronized (numbers) {
                 numbers.keySet().retainAll(clients);
@@ -335,6 +370,16 @@ final class XTiler {
             if (nowSplit != split || !sameRects(r, rects)) changed = true;
             split = nowSplit;
             rects = r;
+            // Each one's game area, for the interface zones.
+            float[][] gm = new float[3][];
+            for (int w : clients) {
+                int n = number(w);
+                int[] g = n >= 1 && n <= 2 ? geometry(w) : null;
+                if (g != null) gm[n] = frac(gameCanvas(w, g), sw, sh);
+            }
+            if (!sameRects(gm, games)) changed = true;
+            games = gm;
+            frames = r;
 
             // Keyboard follows the cursor (it stays where you last tapped), like a window manager.
             // Left alone while the game is off screen (battery saver) or a dialog has the focus.
@@ -433,6 +478,42 @@ final class XTiler {
         private static float[] frac(int[] p, int sw, int sh) {
             if (p == null || sw <= 0 || sh <= 0) return null;
             return new float[]{p[0] / (float) sw, p[1] / (float) sh, p[2] / (float) sw, p[3] / (float) sh};
+        }
+
+        /**
+         * Where the game itself draws inside a RuneLite window, {x, y, width, height} in screen
+         * pixels, or null. Java gives the game's canvas an X window of its own, while RuneLite's
+         * side panel and its icon strip are drawn into the frame; so it's the deepest big window
+         * in there (big: at least 40% of the frame's width and half its height, which leaves out
+         * Java's tiny focus window). Only window sizes are read, nothing of what's drawn.
+         * frame: the RuneLite window's own geometry (it's a child of the root, so x/y are on screen).
+         */
+        private int[] gameCanvas(int top, int[] frame) throws IOException {
+            int[] best = null;
+            int bestDepth = 0;
+            List<int[]> level = new ArrayList<>();
+            level.add(new int[]{top, frame[0] + frame[4], frame[1] + frame[4]}); // window, its inside on screen
+            for (int depth = 1; depth <= 4 && !level.isEmpty(); depth++) {
+                List<int[]> next = new ArrayList<>();
+                for (int[] parent : level) {
+                    for (int c : children(parent[0])) {
+                        int[] attr = attributes(c);
+                        if (attr == null || attr[0] != 2) continue; // not viewable
+                        int[] g = geometry(c);
+                        if (g == null) continue;
+                        int x = parent[1] + g[0] + g[4], y = parent[2] + g[1] + g[4];
+                        next.add(new int[]{c, x, y});
+                        if (g[2] < frame[2] * 0.4f || g[3] < frame[3] * 0.5f) continue;
+                        if (depth > bestDepth || (depth == bestDepth && best != null
+                                && (long) g[2] * g[3] > (long) best[2] * best[3])) {
+                            best = new int[]{x, y, g[2], g[3]};
+                            bestDepth = depth;
+                        }
+                    }
+                }
+                level = next;
+            }
+            return best;
         }
 
         /** The top-level window (child of the root) that window w is inside; w itself for 0 / 1. */
@@ -674,6 +755,15 @@ final class XTiler {
             }
             return b;
         }
+    }
+
+    /** Session log: where the game area is in the RuneLite window (from the window sizes alone). */
+    private static void noteGame(float[] game, float[] frame) {
+        java.util.function.Consumer<String> l = log;
+        if (l == null) return;
+        if (game == null || frame == null) { l.accept("game area not found"); return; }
+        l.accept(String.format(java.util.Locale.ROOT, "game area %.0f%% of the RuneLite window's width (the rest: RuneLite's sidebar)",
+                game[2] / frame[2] * 100));
     }
 
     private static boolean sameRects(float[][] a, float[][] b) {

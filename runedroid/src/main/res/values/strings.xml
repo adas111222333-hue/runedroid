@@ -127,6 +127,7 @@
     <string name="rd_zone_inventory">Inventory</string>
     <string name="rd_zone_minimap">Minimap</string>
     <string name="rd_zone_chat">Chat</string>
+    <string name="rd_zone_sidebar_auto">RuneLite sidebar\n(follows the panel)</string>
     <string name="rd_zone_sidebar">RuneLite sidebar</string>
     <string name="rd_kb_reset_done">Keyboard size and position reset</string>
     <string name="rd_account_login">Log in with Jagex Account</string>

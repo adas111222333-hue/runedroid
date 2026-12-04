@@ -89,7 +89,8 @@ public class GameService extends Service {
             installStartScript(p);
             log = new FileOutputStream(p.sessionLog(), false);
             final OutputStream sessionLog = log;
-            XTiler.log = line -> write(sessionLog, "== Two clients: " + line + "\n");
+            String tilerTag = s.dualActive() ? "== Two clients: " : "== Game window: ";
+            XTiler.log = line -> write(sessionLog, tilerTag + line + "\n");
             //noinspection ResultOfMethodCallIgnored
             new File(p.logs, "conn.log").delete(); // connection log starts fresh with each game session
             cleanStaleXLocks(p);
@@ -118,7 +119,8 @@ public class GameService extends Service {
                         new File(p.rootfs, "root/.rd-client2/.runelite/screenshots")); // see start-runelite.sh
                 shots.start();
             }
-            if (s.dualActive()) XTiler.start(new File(p.tmp, ".X11-unix/X0")); // two clients: RuneDroid places them
+            // Two clients: RuneDroid places them. One: it only reads where the game area is (zones).
+            XTiler.start(new File(p.tmp, ".X11-unix/X0"), s.dualActive());
             if (s.keepRunning()) acquireWakeLock();
 
             if (s.raw().getBoolean(RuneLiteSetup.PENDING, false)) {

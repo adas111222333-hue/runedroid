@@ -105,7 +105,7 @@
             <Preference
                 app:key="rd_zones_help"
                 app:title="Interface zones (inventory, minimap, chat, sidebar)"
-                app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). Inventory and minimap are kept for later. In the game: ⚙ → Move them → Zones. Tap here to start."
+                app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). The inventory and minimap zones move with the game when you open or close RuneLite's side panel, and the sidebar zone follows the panel by itself. In the game: ⚙ → Move them → Zones. Tap here to start."
                 app:iconSpaceReserved="false" />
             <Preference
                 app:key="rd_zones_reset"
