@@ -433,6 +433,14 @@ public class TouchInputHandler {
 
     private static final float EPSILON = 0.001f;
 
+    /** Whether a point in this view is outside the X screen's picture (used by the tap listener too). */
+    private boolean screenPointLiesOutsideImageBoundary(float screenX, float screenY) {
+        mRenderData.mapScreenPoint(screenX, screenY, mappedPoint);
+
+        return mappedPoint[0] < -EPSILON || mappedPoint[0] > mRenderData.screenWidth + EPSILON ||
+                mappedPoint[1] < -EPSILON || mappedPoint[1] > mRenderData.screenHeight + EPSILON;
+    }
+
     /** Must match Renderer::panToCursor()'s edge fraction in renderer.cpp. */
     private static final float PAN_EDGE_FRACTION = 0.05f;
 
@@ -1437,12 +1445,6 @@ public class TouchInputHandler {
         }
 
         /** Determines whether the given screen point lies outside the desktop image. */
-        private boolean screenPointLiesOutsideImageBoundary(float screenX, float screenY) {
-            mRenderData.mapScreenPoint(screenX, screenY, mappedPoint);
-
-            return mappedPoint[0] < -EPSILON || mappedPoint[0] > mRenderData.screenWidth + EPSILON ||
-                    mappedPoint[1] < -EPSILON || mappedPoint[1] > mRenderData.screenHeight + EPSILON;
-        }
     }
 
     /**
