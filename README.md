@@ -44,6 +44,25 @@ Play Old School RuneScape with the official, unmodified **RuneLite** on Android,
 rendering (the GPU plugin and 117 HD, with high frame rates on Snapdragon phones and tablets), a
 touch-friendly overlay, a built-in game keyboard and portrait mode.
 
+## Screenshots
+
+![Playing on a tablet, with the on-screen buttons](docs/screenshots/tablet-buttons.jpg)
+
+![Two clients side by side](docs/screenshots/two-clients-side-by-side.jpg)
+
+![RuneLite's Quest Helper panel next to the game](docs/screenshots/tablet-quest-helper.jpg)
+
+<p align="center">
+  <img src="docs/screenshots/two-clients-stacked.jpg" width="32%" alt="Two clients stacked on a phone">
+  <img src="docs/screenshots/main-screen.jpg" width="32%" alt="The main screen">
+  <img src="docs/screenshots/whos-playing.jpg" width="32%" alt="Picking who plays">
+</p>
+<p align="center">
+  <img src="docs/screenshots/quick-settings.jpg" width="32%" alt="Quick settings">
+  <img src="docs/screenshots/quick-settings-more.jpg" width="32%" alt="More quick settings">
+  <img src="docs/screenshots/settings-buttons.jpg" width="32%" alt="Settings">
+</p>
+
 ## How it works
 
 ```
