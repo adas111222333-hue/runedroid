@@ -308,6 +308,8 @@ public final class Settings {
     public boolean keybarCollapsed() { return p.getBoolean(KEYBAR_COLLAPSED, false); }
     public void setKeybarCollapsed(boolean c) { p.edit().putBoolean(KEYBAR_COLLAPSED, c).apply(); }
     public String renderer() { return p.getString(RENDERER, "gpu"); }
+    /** "The phone's own driver" (Venus through the GPU server), also on Adreno for testing. */
+    public static final String RENDERER_PHONE = "phone";
     public String present() { return p.getString(PRESENT, "compat"); }
     public String uiScale() { return p.getString(UI_SCALE, "1"); }
     public String heap() { return p.getString(HEAP, "1024m"); }

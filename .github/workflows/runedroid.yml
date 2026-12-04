@@ -65,8 +65,10 @@ jobs:
 
       - name: Fetch proot
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq patchelf binutils
+          sudo apt-get update -qq && sudo apt-get install -y -qq patchelf binutils zstd
           scripts/fetch-proot.sh
+          # GPU server for phones without Adreno. Optional: without it those phones use the CPU.
+          scripts/fetch-virgl.sh || echo "::warning::GPU server for non-Adreno phones left out of this build (scripts/fetch-virgl.sh failed)"
 
       - name: Signing key
         env:

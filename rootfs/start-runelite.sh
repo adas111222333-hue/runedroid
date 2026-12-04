@@ -14,7 +14,21 @@ echo "== CPU: $(nproc) of $(nproc --all) cores usable ($(awk '/^Cpus_allowed_lis
 for _ in $(seq 1 50); do [ -S /tmp/.X11-unix/X0 ] && break; sleep 0.1; done
 
 use_gpu=0
-if [ "${RD_RENDERER:-gpu}" = gpu ]; then
+venus=0
+venus_icd=$(ls /opt/mesa/share/vulkan/icd.d/virtio_icd.*.json 2>/dev/null | head -1)
+if [ "${RD_VENUS:-0}" = 1 ]; then
+  # Phones without Adreno (or "Phone's own GPU driver" in Settings): the app runs a GPU server
+  # on the Android side with the phone's own Vulkan driver; Mesa's Venus driver talks to it
+  # over /tmp/.virgl_test and Zink puts OpenGL on top, like with Turnip.
+  if [ -z "$venus_icd" ]; then
+    echo "!! This environment has no Venus driver yet - update it on the main screen. Using CPU rendering"
+  elif [ ! -S /tmp/.virgl_test ]; then
+    echo "!! GPU server socket missing, using CPU rendering"
+  else
+    use_gpu=1; venus=1
+    echo "== GPU: the phone's own driver through Venus (GPU server)"
+  fi
+elif [ "${RD_RENDERER:-gpu}" = gpu ]; then
   if [ ! -e /dev/kgsl-3d0 ]; then
     echo "!! /dev/kgsl-3d0 not found – this device has no Adreno KGSL GPU node, using CPU rendering"
   elif [ ! -d /opt/mesa ]; then
@@ -26,6 +40,10 @@ fi
 
 if [ $use_gpu = 1 ]; then
   icd=$(ls /opt/mesa/share/vulkan/icd.d/freedreno_icd.*.json 2>/dev/null | head -1)
+  if [ $venus = 1 ]; then
+    icd=$venus_icd
+    export VN_DEBUG=vtest VTEST_SOCKET_NAME=/tmp/.virgl_test
+  fi
   egl=$(ls /opt/mesa/share/glvnd/egl_vendor.d/*mesa*.json 2>/dev/null | head -1)
   export LD_LIBRARY_PATH=/opt/mesa/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
   export LIBGL_DRIVERS_PATH=/opt/mesa/lib/dri
@@ -33,7 +51,7 @@ if [ $use_gpu = 1 ]; then
   [ -n "$egl" ] && export __EGL_VENDOR_LIBRARY_FILENAMES=$egl
   export __GLX_VENDOR_LIBRARY_NAME=mesa
   export MESA_LOADER_DRIVER_OVERRIDE=zink GALLIUM_DRIVER=zink
-  export TU_DEBUG=${TU_DEBUG:-noconform}   # expose everything the Adreno can do
+  [ $venus = 1 ] || export TU_DEBUG=${TU_DEBUG:-noconform}   # expose everything the Adreno can do
   export MESA_NO_ERROR=1
   export vblank_mode=0                     # RuneLite's own FPS target does the limiting
   if [ "${RD_GLTHREAD:-0}" = 1 ]; then
@@ -107,7 +125,7 @@ fi
 
 gpu_check() {
   [ -f /tmp/runedroid-zink-probe.txt ] && cat /tmp/runedroid-zink-probe.txt
-  echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat}, use_gpu=$use_gpu, zink setup=${zink_combo:-none})"
+  echo "== GPU check (renderer=${RD_RENDERER:-gpu}, present=${RD_PRESENT:-compat}, use_gpu=$use_gpu, venus=$venus, zink setup=${zink_combo:-none})"
   ls -l /dev/kgsl-3d0 2>&1 | sed 's/^/   /'
   echo "   mesa: $(ls /opt/mesa/lib/libgallium-* 2>/dev/null | head -1)"
   if [ $use_gpu = 1 ] && command -v vulkaninfo >/dev/null; then

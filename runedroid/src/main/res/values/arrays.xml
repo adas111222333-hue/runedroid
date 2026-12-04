@@ -60,11 +60,13 @@
     </string-array>
 
     <string-array name="rd_renderer_entries">
-        <item>GPU – Turnip + Zink (fast)</item>
+        <item>GPU (automatic: Turnip on Snapdragon, the phone’s own driver on others)</item>
+        <item>Phone’s own GPU driver – Venus (experimental, also on Snapdragon)</item>
         <item>CPU – llvmpipe (slow, for troubleshooting)</item>
     </string-array>
     <string-array name="rd_renderer_values">
         <item>gpu</item>
+        <item>phone</item>
         <item>software</item>
     </string-array>
 

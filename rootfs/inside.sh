@@ -29,7 +29,9 @@ apt-get install -y --no-install-recommends "${RUNTIME[@]}" "${BUILD[@]}"
 apt-get install -y --no-install-recommends matchbox-window-manager \
   || echo "!! matchbox-window-manager not available, windows won't auto-maximize"
 
-# ---------------------------------------------------------------- Mesa (Turnip + Zink)
+# ---------------------------------------------------------------- Mesa (Turnip + Venus + Zink)
+# Turnip drives Adreno GPUs directly; Venus ("virtio") reaches the phone's own Vulkan driver
+# through the app's GPU server, for Mali and other GPUs.
 pip3 install --break-system-packages 'meson>=1.4'
 if [ "${MESA_VERSION:-latest}" = latest ]; then
   MESA_VERSION=$(curl -fsSL https://archive.mesa3d.org/ \
@@ -42,7 +44,7 @@ cd "/tmp/mesa-$MESA_VERSION"
 meson setup build \
   --prefix=/opt/mesa --libdir=lib --buildtype=release \
   -Dgallium-drivers=zink \
-  -Dvulkan-drivers=freedreno \
+  -Dvulkan-drivers=freedreno,virtio \
   -Dfreedreno-kmds=kgsl \
   -Dplatforms=x11 \
   -Dglx=dri -Degl=enabled -Dglvnd=enabled \

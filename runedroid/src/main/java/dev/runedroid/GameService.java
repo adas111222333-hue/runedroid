@@ -134,6 +134,7 @@ public class GameService extends Service {
                     write(log, "== Couldn't set up RuneLite for smooth play: " + e.getMessage() + "\n");
                 }
             }
+            venusOn = wantsPhoneDriver(s) && startGpuServer(p, log);
             float ui = s.startUiScale(this);
             List<String> cmd = serverCommand(p, s, ui);
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -249,6 +250,7 @@ public class GameService extends Service {
         c.add("DISPLAY=:0");
         c.add("PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         c.add("RD_RENDERER=" + s.renderer());
+        c.add("RD_VENUS=" + (venusOn ? "1" : "0")); // the phone's own GPU driver, via the GPU server
         c.add("RD_PRESENT=" + s.present());
         c.add("RD_UI_SCALE=" + Settings.formatScale(uiScale));
         c.add("RD_UI_SCALE_SOLO=" + Settings.formatScale(s.soloUiScale())); // alone on the screen
@@ -306,6 +308,69 @@ public class GameService extends Service {
         new File(p.tmp, ".X11-unix/X0").delete();
     }
 
+    // ---- GPU server: the phone's own Vulkan driver for phones without an Adreno GPU ----
+
+    /** The GPU server is up for this session (start-runelite.sh then uses Venus + Zink). */
+    private static volatile boolean venusOn;
+    private static volatile Process gpuServer;
+
+    /**
+     * Turnip only drives Adreno GPUs (/dev/kgsl-3d0). Everything else (Mali, Xclipse, PowerVR)
+     * gets the phone's own driver through the GPU server; Settings can pick it on Adreno too.
+     */
+    static boolean wantsPhoneDriver(Settings s) {
+        return Settings.RENDERER_PHONE.equals(s.renderer())
+                || ("gpu".equals(s.renderer()) && !new File("/dev/kgsl-3d0").exists());
+    }
+
+    /**
+     * Starts virglrenderer's vtest server (Venus) on the Android side, where Android's GPU driver
+     * can be loaded. Inside the environment, Mesa's Venus driver reaches it at /tmp/.virgl_test.
+     */
+    private boolean startGpuServer(Paths p, OutputStream log) {
+        File exe = new File(p.nativeLib, "libvirgl_test_server.so");
+        if (!exe.exists()) {
+            write(log, "== No GPU server in this build: CPU rendering\n");
+            return false;
+        }
+        File sock = new File(p.tmp, ".virgl_test");
+        //noinspection ResultOfMethodCallIgnored
+        sock.delete();
+        try {
+            ProcessBuilder pb = new ProcessBuilder(exe.getAbsolutePath(), "--venus", "--no-virgl",
+                    "--socket-path=" + sock.getAbsolutePath());
+            pb.redirectErrorStream(true);
+            Map<String, String> env = pb.environment();
+            env.put("LD_LIBRARY_PATH", p.nativeLib.getAbsolutePath());
+            env.put("VIRGL_RENDERER_RENDER_SERVER", new File(p.nativeLib, "libvirgl_render_server.so").getAbsolutePath());
+            env.put("TMPDIR", p.tmp.getAbsolutePath());
+            Process proc = pb.start();
+            gpuServer = proc;
+            Thread t = new Thread(() -> {
+                try (BufferedReader r = new BufferedReader(new java.io.InputStreamReader(proc.getInputStream()))) {
+                    String line;
+                    while ((line = r.readLine()) != null) write(log, "[gpu server] " + line + "\n");
+                } catch (IOException ignored) {
+                    // closed with the session
+                }
+            }, "runedroid-gpu-server-log");
+            t.setDaemon(true);
+            t.start();
+            for (int i = 0; i < 50 && !sock.exists() && proc.isAlive(); i++) Thread.sleep(100);
+            if (!sock.exists()) {
+                write(log, "!! GPU server didn't start" + (proc.isAlive() ? "" : " (exit code " + proc.exitValue() + ")") + ": CPU rendering\n");
+                proc.destroy();
+                gpuServer = null;
+                return false;
+            }
+            write(log, "== GPU server running: the phone's own Vulkan driver, through Venus\n");
+            return true;
+        } catch (IOException | InterruptedException e) {
+            write(log, "!! GPU server failed to start: " + e + "\n");
+            return false;
+        }
+    }
+
     private static void pump(InputStream in, OutputStream log) throws IOException {
         byte[] buf = new byte[8192];
         int n;
@@ -339,7 +404,8 @@ public class GameService extends Service {
             if (pid == self) continue;
             int ppid = readPpid(pid);
             if (ppid > 0) children.computeIfAbsent(ppid, k -> new ArrayList<>()).add(pid);
-            if (NICE_NAME.equals(readCmdline(pid)))
+            String cmd = readCmdline(pid);
+            if (NICE_NAME.equals(cmd) || cmd.endsWith("/libvirgl_test_server.so") || cmd.endsWith("/libvirgl_render_server.so"))
                 roots.add(pid);
         }
 
@@ -357,6 +423,10 @@ public class GameService extends Service {
 
         Process proc = server;
         if (proc != null) proc.destroy();
+        Process gpu = gpuServer;
+        if (gpu != null) gpu.destroy();
+        gpuServer = null;
+        venusOn = false;
     }
 
     private static void signal(List<Integer> pids, int sig) {
@@ -379,7 +449,7 @@ public class GameService extends Service {
 
     private static String readCmdline(int pid) {
         try (FileReader r = new FileReader("/proc/" + pid + "/cmdline")) {
-            char[] buf = new char[64];
+            char[] buf = new char[512]; // long enough for a path in nativeLibraryDir
             int n = r.read(buf);
             if (n <= 0) return "";
             String s = new String(buf, 0, n);
