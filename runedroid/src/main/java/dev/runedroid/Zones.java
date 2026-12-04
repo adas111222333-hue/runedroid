@@ -21,6 +21,8 @@ import com.termux.x11.input.TouchInputHandler;
  *
  * Until the game area and the UI scale are known (older environment, game still starting), zones
  * fall back to the old way: screen pixels from the window's edges, portrait and landscape apart.
+ * Zones marked that way aren't converted (they were marked at some render resolution that
+ * isn't known any more); the game-pixel ones start over their panels instead.
  */
 final class Zones {
     static final String[] IDS = {"inventory", "minimap", "chat", "sidebar"};
@@ -64,9 +66,19 @@ final class Zones {
         return "rd_zone_" + orient + "_" + id + "_" + field;
     }
 
-    /** Game-pixel keys, the same for every orientation and layout. */
+    /** Game-pixel keys, the same for every orientation and layout (gkey: on/off). */
     private static String gkey(String id, String field) {
         return "rd_zone_game_" + id + "_" + field;
+    }
+
+    /**
+     * Where a zone is, in game pixels. New keys: the first version converted zones marked the
+     * old way using the render resolution of the moment, which was wrong whenever it had been
+     * changed since they were marked (zones came out too big and off their panels everywhere).
+     * Zones now start right over their panels and are only ever set by dragging them.
+     */
+    private static String pkey(String id, String field) {
+        return "rd_zone_px_" + id + "_" + field;
     }
 
     /**
@@ -124,26 +136,16 @@ final class Zones {
     }
 
     /**
-     * The zone in game pixels, {width, height, from its side edge, from its top/bottom edge}.
-     * Never set: converted from the old way if it was marked before (where it is now), else the
-     * panel's own size right in its corner.
+     * The zone in game pixels, {width, height, from its side edge, from its top/bottom edge}:
+     * where it was dragged to, else the panel's own size right in its corner.
      */
     private float[] gameRect(String orient, String id, Space sp) {
-        if (!p.contains(gkey(id, "w"))) {
-            float[] g;
-            if (p.contains(key(orient, id, "w"))) {
-                RectF r = oldRect(orient, id, sp.frame, sp.game);
-                g = toGame(id, r, sp);
-            } else {
-                float[] d = gameDefaults(id);
-                g = new float[]{d[0], d[1], 0, 0};
-            }
-            p.edit().putFloat(gkey(id, "w"), g[0]).putFloat(gkey(id, "h"), g[1])
-                    .putFloat(gkey(id, "ax"), g[2]).putFloat(gkey(id, "ay"), g[3]).apply();
-            return g;
+        if (!p.contains(pkey(id, "w"))) {
+            float[] d = gameDefaults(id);
+            return new float[]{d[0], d[1], 0, 0};
         }
-        return new float[]{p.getFloat(gkey(id, "w"), 0), p.getFloat(gkey(id, "h"), 0),
-                p.getFloat(gkey(id, "ax"), 0), p.getFloat(gkey(id, "ay"), 0)};
+        return new float[]{p.getFloat(pkey(id, "w"), 0), p.getFloat(pkey(id, "h"), 0),
+                p.getFloat(pkey(id, "ax"), 0), p.getFloat(pkey(id, "ay"), 0)};
     }
 
     /** A box (view coordinates) in game pixels from the game area's edges. */
@@ -178,8 +180,8 @@ final class Zones {
         if (automatic(id, sp.game)) return;
         if (sp.exact()) {
             float[] g = toGame(id, r, sp);
-            p.edit().putFloat(gkey(id, "w"), g[0]).putFloat(gkey(id, "h"), g[1])
-                    .putFloat(gkey(id, "ax"), g[2]).putFloat(gkey(id, "ay"), g[3]).apply();
+            p.edit().putFloat(pkey(id, "w"), g[0]).putFloat(pkey(id, "h"), g[1])
+                    .putFloat(pkey(id, "ax"), g[2]).putFloat(pkey(id, "ay"), g[3]).apply();
             return;
         }
         // Game area not known yet: the old way, for this orientation.

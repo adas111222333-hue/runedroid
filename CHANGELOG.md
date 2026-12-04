@@ -6,7 +6,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 - Slide to pick in the right-click menu is off by default: after a long-press, lifting your finger does nothing; tap the option you want. It can still be turned on in Settings → Controls.
 - The Zones panel (⚙ → Move them → Zones) says whether the zones follow the game on your device, and the log notes the game area and UI scale.
-- Interface zones: set them up once and they fit everywhere: portrait and landscape, two clients side by side, any UI scale or render resolution, RuneLite's side panel open or closed. They're kept in the game's own pixels now, and a zone you switch on starts right over its panel. Zones you marked before are converted the first time you play.
+- Interface zones: set them up once and they fit everywhere: portrait and landscape, two clients side by side, any UI scale or render resolution, RuneLite's side panel open or closed. They're kept in the game's own pixels now, and the inventory, minimap and chat zones start right over their panels (adjust once in move mode if your layout differs).
 - New: one-finger camera (touch-to-click mode). A quick drag on the game world turns the camera; drags that start on the inventory, chat, minimap or RuneLite sidebar work as before. To drag something in the middle of the screen (bank items, the world map), hold still a moment first. Settings → Controls → Gestures, or the One-finger camera tile in quick settings.
 - Interface zones follow RuneLite's side panel: open or close it and the inventory and minimap zones move with the game, while the sidebar zone shrinks to the icon strip (it follows the panel by itself now, nothing to resize).
 
