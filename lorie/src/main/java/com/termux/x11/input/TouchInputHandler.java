@@ -169,9 +169,58 @@ public class TouchInputHandler {
     private void rdEndRotate() {
         if (mRdRotating) {
             mRdRotating = false;
-            mActivity.getLorieView().sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
-            rdInvalidateCursor();
+            rdFinishRotate();
         }
+    }
+
+    /**
+     * RuneDroid: where a camera rotation starts, in fractions of the X screen. Gets the touch
+     * that started it (fractions too, NaN for the 🎥 button) and writes the spot into out.
+     */
+    public interface RdRotateSpot { void at(float x, float y, float[] out); }
+    public static volatile RdRotateSpot rdRotateSpot = null;
+    /** Cursor position to go back to when the rotation ends (NaN = not known). */
+    private final PointF mRdRotateFrom = new PointF(Float.NaN, Float.NaN);
+
+    /**
+     * RuneDroid: starts a camera rotation (middle button held down). OSRS only rotates when the
+     * middle button goes down over the game world, not over its interface or RuneLite's side
+     * panel, and the button goes down wherever the cursor last was. So the cursor first goes to
+     * the middle of the game window (of the client under the fingers, with two clients) and
+     * returns when the rotation ends. viewX/viewY: the touch in this view (NaN = none).
+     */
+    public void rdBeginRotate(float viewX, float viewY) {
+        LorieView lv = mActivity.getLorieView();
+        PointF c = mRenderData.getCursorPosition();
+        mRdRotateFrom.set(c.x, c.y);
+        float w = mRenderData.screenWidth, h = mRenderData.screenHeight;
+        if (w > 0 && h > 0) {
+            float fx = Float.NaN, fy = Float.NaN;
+            if (!Float.isNaN(viewX) && !Float.isNaN(viewY)) {
+                mRenderData.mapScreenPoint(viewX, viewY, mappedPoint);
+                fx = mappedPoint[0] / w;
+                fy = mappedPoint[1] / h;
+            }
+            float[] spot = {0.5f, 0.5f};
+            RdRotateSpot r = rdRotateSpot;
+            if (r != null) r.at(fx, fy, spot);
+            // Only the real cursor moves: the position kept here is where it goes back to.
+            mInjector.sendCursorMove(spot[0] * w, spot[1] * h, false);
+        }
+        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+    }
+
+    /** RuneDroid: ends a camera rotation: middle button up, cursor back where it was. */
+    public void rdFinishRotate() {
+        mActivity.getLorieView().sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+        float x = mRdRotateFrom.x, y = mRdRotateFrom.y;
+        mRdRotateFrom.set(Float.NaN, Float.NaN);
+        if (Float.isNaN(x) || Float.isNaN(y)) {
+            rdInvalidateCursor(); // not known: the next tap sends its move whatever it is
+            return;
+        }
+        mRenderData.setCursorPosition(x, y);
+        mInjector.sendCursorMove(x, y, false);
     }
 
     /**
@@ -880,7 +929,12 @@ public class TouchInputHandler {
                 // RuneDroid: hold the middle button and move the mouse = rotate the OSRS camera.
                 LorieView lv = mActivity.getLorieView();
                 if (!mRdRotating) {
-                    lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+                    float mx = Float.NaN, my = Float.NaN;
+                    if (e2 != null && e2.getPointerCount() >= 2) {
+                        mx = (e2.getX(0) + e2.getX(1)) / 2;
+                        my = (e2.getY(0) + e2.getY(1)) / 2;
+                    }
+                    rdBeginRotate(mx, my);
                     mRdRotating = true;
                 }
                 lv.sendMouseEvent(-distanceX * rdCameraFactor, -distanceY * rdCameraFactor, InputStub.BUTTON_UNDEFINED, false, true);

@@ -122,6 +122,33 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
     static volatile boolean afk;
 
     /** Light the screen up again (a RuneLite alert, or a key / controller / mouse). */
+    /**
+     * Where a camera rotation starts (fractions of the X screen): the middle of a game window,
+     * which is the game world (the player stands there) in every layout, not the interface or
+     * RuneLite's side panel. With two clients on screen, the one under the touch, else the one
+     * you're using. x/y: the touch, or NaN.
+     */
+    static void rotateSpot(float x, float y, float[] out) {
+        float[][] rects = XTiler.rects;
+        float[] r = null;
+        if (XTiler.active) {
+            if (!Float.isNaN(x) && !Float.isNaN(y))
+                for (int n = 1; n <= 2 && r == null; n++) {
+                    float[] q = rects[n];
+                    if (q != null && x >= q[0] && x < q[0] + q[2] && y >= q[1] && y < q[1] + q[3]) r = q;
+                }
+            int f = XTiler.focusedClient;
+            if (r == null && f >= 1 && f <= 2) r = rects[f];
+        }
+        if (r != null) {
+            out[0] = r[0] + r[2] / 2;
+            out[1] = r[1] + r[3] / 2;
+        } else {
+            out[0] = 0.5f;
+            out[1] = 0.5f;
+        }
+    }
+
     static void wakeFromAfk(boolean alert) {
         Overlay o = current;
         if (afk && o != null && o.root != null) o.root.post(() -> o.wakeAfk(alert));
@@ -966,7 +993,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     case MotionEvent.ACTION_DOWN:
                         last[0] = e.getRawX();
                         last[1] = e.getRawY();
-                        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
+                        // From the middle of the game window, so it rotates wherever the cursor was.
+                        TouchInputHandler h = TouchInputHandler.rdMain;
+                        if (h != null) h.rdBeginRotate(Float.NaN, Float.NaN);
+                        else lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
                         cameraHeld = true;
                         v.setPressed(true);
                         v.setAlpha(1f);
@@ -984,7 +1014,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     case MotionEvent.ACTION_UP:
                     case MotionEvent.ACTION_CANCEL:
                         cameraHeld = false;
-                        lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
+                        TouchInputHandler th = TouchInputHandler.rdMain;
+                        if (th != null) th.rdFinishRotate(); // cursor back where it was
+                        else lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
                         v.setPressed(false);
                         v.setAlpha(s.buttonOpacity() / 100f);
                         return true;
@@ -1449,6 +1481,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             TouchInputHandler.rdScrollPxPerNotch = dp(36); // finger travel per mouse-wheel notch
             final Zones zones = new Zones(p);
             TouchInputHandler.rdTapGate = XTiler::pickOnly; // only acts with two clients side by side
+            TouchInputHandler.rdRotateSpot = ControlOverlay::rotateSpot;
             TouchInputHandler.rdZones = (x, y) -> {
                 android.graphics.Rect vp = a.getLorieView().rdViewport(); // the game picture (above a keyboard)
                 if (vp.width() <= 0 || vp.height() <= 0) return TouchInputHandler.RD_ZONE_NONE;
