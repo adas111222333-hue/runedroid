@@ -4,7 +4,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
-- Camera rotation (two-finger drag or the 🎥 button) always turns the camera, even if your last tap was on the inventory, minimap or RuneLite's side panel. The cursor goes back where it was afterwards.
+- Camera rotation (two-finger drag or the 🎥 button) always turns the camera, even if your last tap was on the inventory, minimap or RuneLite's side panel. In cursor mode the cursor goes back where you put it afterwards.
 - Experimental: phones without a Snapdragon (Mali, Xclipse, PowerVR GPUs) try the phone's own GPU driver instead of slow CPU rendering. It runs the GPU plugin (interface included) on a Snapdragon tablet with Qualcomm's own driver; other GPUs still need testers. On Snapdragon you can try it too: Settings → Graphics → Graphics driver → Phone's own GPU driver. Needs the environment update.
 - First Play asks to set RuneLite up for smooth play: GPU plugin with unlocked FPS, and a low frame rate in the background (AFK screen). Also in Settings → Graphics.
 - When RuneLite closes by itself, the main screen says why in plain words (out of memory, a Java or graphics crash, Android closing it) and what to try, and a notification tells you if you weren't looking.

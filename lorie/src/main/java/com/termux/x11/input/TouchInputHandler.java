@@ -186,8 +186,8 @@ public class TouchInputHandler {
      * RuneDroid: starts a camera rotation (middle button held down). OSRS only rotates when the
      * middle button goes down over the game world, not over its interface or RuneLite's side
      * panel, and the button goes down wherever the cursor last was. So the cursor first goes to
-     * the middle of the game window (of the client under the fingers, with two clients) and
-     * returns when the rotation ends. viewX/viewY: the touch in this view (NaN = none).
+     * the middle of the game window (of the client under the fingers, with two clients); no click
+     * goes with that move. viewX/viewY: the touch in this view (NaN = none).
      */
     public void rdBeginRotate(float viewX, float viewY) {
         LorieView lv = mActivity.getLorieView();
@@ -210,13 +210,18 @@ public class TouchInputHandler {
         lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, true, true);
     }
 
-    /** RuneDroid: ends a camera rotation: middle button up, cursor back where it was. */
+    /**
+     * RuneDroid: ends a camera rotation (middle button up). Cursor mode: the cursor goes back to
+     * where you put it (it would jump there on your next move anyway). Touch-to-click mode: it
+     * stays, since the next tap puts it where you tap; no extra move.
+     */
     public void rdFinishRotate() {
         mActivity.getLorieView().sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
         float x = mRdRotateFrom.x, y = mRdRotateFrom.y;
         mRdRotateFrom.set(Float.NaN, Float.NaN);
-        if (Float.isNaN(x) || Float.isNaN(y)) {
-            rdInvalidateCursor(); // not known: the next tap sends its move whatever it is
+        if (!(mInputStrategy instanceof InputStrategyInterface.TrackpadInputStrategy)
+                || Float.isNaN(x) || Float.isNaN(y)) {
+            rdInvalidateCursor(); // the next tap sends its move, wherever it is
             return;
         }
         mRenderData.setCursorPosition(x, y);
