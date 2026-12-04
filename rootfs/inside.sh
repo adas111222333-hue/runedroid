@@ -14,7 +14,7 @@ RUNTIME=(
   mesa-utils vulkan-tools
 )
 BUILD=(
-  build-essential ninja-build pkg-config python3-pip python3-mako python3-yaml
+  build-essential ninja-build pkg-config python3-pip python3-mako python3-yaml git
   python3-packaging glslang-tools bison flex xz-utils
   libdrm-dev libx11-dev libxext-dev libxfixes-dev libxcb1-dev libxcb-dri3-dev
   libxcb-present-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xfixes0-dev
