@@ -1529,7 +1529,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 android.graphics.Rect vp = a.getLorieView().rdViewport(); // the game picture (above a keyboard)
                 if (vp.width() <= 0 || vp.height() <= 0) return TouchInputHandler.RD_ZONE_NONE;
                 float lx = x - vp.left, ly = y - vp.top;
-                return zones.at(layoutName(), lx, ly, zoneSpace(lx / vp.width(), ly / vp.height(), vp.width(), vp.height()));
+                String layout = zoneLayout();
+                if (layout == null) return TouchInputHandler.RD_ZONE_NONE;
+                return zones.at(layout, lx, ly, zoneSpace(lx / vp.width(), ly / vp.height(), vp.width(), vp.height()));
             };
         }
 
@@ -1821,6 +1823,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
 
         void stopEditing() {
+            // Done: every zone box is saved for this layout as it is now, moved or not, so the
+            // whole layout is marked in one go and comes back whenever this layout does.
+            for (String id : Zones.IDS) {
+                View box = root.findViewWithTag("rd_zone_" + id);
+                if (box != null) saveZoneBox(id, box);
+            }
             editing = false;
             undo.clear();
             root.removeView(editBar);
@@ -2148,15 +2156,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void showZonesMenu() {
             if (!editing || root == null) return;
             Zones zones = new Zones(p);
-            String orient = layoutName();
+            String orient = zoneLayout();
+            if (orient == null) return;
             Runnable close = () -> { View m = root.findViewWithTag("rd_zones_menu"); if (m != null) root.removeView(m); };
             close.run();
             GamePanel m = new GamePanel(a, "rd_zones_menu", a.getString(R.string.rd_zones_title), root.getWidth(), 2, close);
             // Whether they fit every layout here, or why not (the old way: screen spots per orientation).
-            int[] g = gameRect();
-            Zones.Space sp = zoneSpace(Float.NaN, Float.NaN, g[2], g[3]);
-            m.hint(sp.exact() ? a.getString(R.string.rd_zones_fit)
-                    : a.getString(sp.game == null ? R.string.rd_zones_no_game : R.string.rd_zones_no_scale));
+            // Whether this layout (this window size, render resolution, one or two clients) has its
+            // own zones saved yet.
+            boolean mapped = false;
+            for (String id : Zones.IDS) if (zones.enabled(orient, id) && zones.saved(orient, id)) mapped = true;
+            m.hint(a.getString(mapped ? R.string.rd_zones_layout_saved : R.string.rd_zones_layout_new));
             for (String id : Zones.IDS) {
                 final TextView[] tile = new TextView[1];
                 tile[0] = m.tile(zoneName(id), zones.enabled(orient, id), () -> {
@@ -2177,8 +2187,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void showZoneBoxes() {
             Zones zones = new Zones(p);
+            String layout = zoneLayout();
+            if (layout == null) return;
             for (String id : Zones.IDS)
-                if (zones.enabled(layoutName(), id)) addZoneBox(id);
+                if (zones.enabled(layout, id)) addZoneBox(id);
         }
 
         /**
@@ -2188,7 +2200,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         @SuppressLint("ClickableViewAccessibility")
         void addZoneBox(String id) {
             Zones zones = new Zones(p);
-            String orient = layoutName();
+            String orient = zoneLayout();
+            if (orient == null) return;
             int[] g = gameRect();
             if (g[2] <= 0 || g[3] <= 0) return;
             Zones.Space sp = zoneSpace(Float.NaN, Float.NaN, g[2], g[3]);
@@ -2275,12 +2288,24 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             int[] g = gameRect();
             if (g[2] <= 0 || g[3] <= 0) return;
             float left = box.getX() - g[0], top = box.getY() - g[1];
-            new Zones(p).save(layoutName(), id,
+            String layout = zoneLayout();
+            if (layout == null) return;
+            new Zones(p).save(layout, id,
                     new android.graphics.RectF(left, top, left + box.getWidth(), top + box.getHeight()),
                     zoneSpace(Float.NaN, Float.NaN, g[2], g[3]));
         }
 
         /** Portrait and landscape each keep their own button layout: "port" or "land". */
+        /**
+         * The screen layout zones are saved for: this window's size, the game's screen size (the
+         * render resolution) and one or two clients. Null before the overlay is laid out.
+         */
+        String zoneLayout() {
+            FrameLayout r = root;
+            if (r == null || r.getWidth() <= 0 || r.getHeight() <= 0) return null;
+            return Zones.layout(r.getWidth(), r.getHeight(), XTiler.screenW, XTiler.screenH, XTiler.split);
+        }
+
         String layoutName() {
             return root.getHeight() > root.getWidth() ? "port" : "land";
         }

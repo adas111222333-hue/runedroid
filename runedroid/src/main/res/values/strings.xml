@@ -127,9 +127,8 @@
     <string name="rd_zone_inventory">Inventory</string>
     <string name="rd_zone_minimap">Minimap</string>
     <string name="rd_zone_chat">Chat</string>
-    <string name="rd_zones_fit">✓ Zones follow the game: set them once, they fit portrait, landscape, two clients and any size.</string>
-    <string name="rd_zones_no_game">Zones can\'t follow the game here yet (RuneDroid couldn\'t find the game area), so they stay where you put them on screen. Please send the log.</string>
-    <string name="rd_zones_no_scale">Zones can\'t follow the game here yet (the game\'s UI scale isn\'t known: update the environment or restart the game), so they stay where you put them on screen.</string>
+    <string name="rd_zones_layout_saved">✓ Saved for this layout. Each layout (portrait, landscape, each split-screen size, render resolution) keeps its own zones.</string>
+    <string name="rd_zones_layout_new">This layout has no zones saved yet: the boxes are a first guess. Drag them onto the panels and tap Done to save them for this layout (portrait, landscape and each split-screen size each keep their own).</string>
     <string name="rd_zone_sidebar_auto">RuneLite sidebar\n(follows the panel)</string>
     <string name="rd_zone_sidebar">RuneLite sidebar</string>
     <string name="rd_kb_reset_done">Keyboard size and position reset</string>
