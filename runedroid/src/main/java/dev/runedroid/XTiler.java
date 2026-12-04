@@ -528,6 +528,13 @@ final class XTiler {
                 }
                 level = next;
             }
+            // Right after a rotation or resize the window has its new size a moment before the
+            // game's own window does: a game area that doesn't fit in the window is from before,
+            // so it's left unknown until it settles (zones don't jump to the old picture).
+            if (best != null && (best[0] < frame[0] - 2 || best[1] < frame[1] - 2
+                    || best[0] + best[2] > frame[0] + frame[2] + frame[4] * 2 + 2
+                    || best[1] + best[3] > frame[1] + frame[3] + frame[4] * 2 + 2))
+                return null;
             return best;
         }
 
@@ -777,10 +784,7 @@ final class XTiler {
         java.util.function.Consumer<String> l = log;
         if (l == null) return;
         int sw = screenW, sh = screenH;
-        if (game == null || frame == null) {
-            l.accept("client " + n + ": game area not found (zones stay where they're put on screen)");
-            return;
-        }
+        if (game == null || frame == null) return; // settling after a resize, or the game's window isn't up yet
         float sc = clientScale[n];
         l.accept(String.format(java.util.Locale.ROOT,
                 "client %d: game area %dx%d in a %dx%d window, UI scale %s: zones %s",

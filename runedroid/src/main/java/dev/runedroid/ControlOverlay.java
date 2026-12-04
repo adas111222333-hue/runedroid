@@ -394,6 +394,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             View old = a.getWindow().getDecorView().findViewWithTag(TAG);
             if (old != null)
                 ((ViewGroup) old.getParent()).removeView(old);
+            XTiler.poke(); // rotated / resized: measure the game area again soon, not in up to 0.4 s
 
             // A plain FrameLayout isn't clickable, so touches that miss our buttons fall through to the game.
             root = new Root();
