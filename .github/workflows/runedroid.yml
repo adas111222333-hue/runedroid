@@ -179,6 +179,42 @@ jobs:
           MESA_VERSION: ${{ inputs.mesa_version || 'latest' }}
         run: rootfs/build-rootfs.sh rootfs-arm64.tar.xz
 
+      # keytool, for older JKS signing keys (scripts/sign-env.sh)
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The app only unpacks an environment signed with its own key (EnvSignature.java), so a
+      # copy from anywhere else, like a repo that took over an old GitHub name, is refused.
+      - name: Sign the new environment
+        if: steps.check.outputs.build == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.RUNEDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
+        run: scripts/sign-env.sh rootfs-arm64.tar.zst rootfs-arm64.tar.xz
+
+      # An environment published before signing existed (or re-uploaded by hand) gets its
+      # signature added without rebuilding it.
+      - name: Sign the current environment if it isn't yet
+        if: steps.check.outputs.build != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.RUNEDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
+        run: |
+          rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/rootfs-latest")
+          for f in rootfs-arm64.tar.zst rootfs-arm64.tar.xz; do
+            file_at=$(printf '%s' "$rel" | jq -r --arg n "$f" '.assets[] | select(.name == $n) | .updated_at')
+            sig_at=$(printf '%s' "$rel" | jq -r --arg n "$f.sig" '.assets[] | select(.name == $n) | .updated_at')
+            [ -n "$file_at" ] || continue
+            if [ -n "$sig_at" ] && [[ ! "$sig_at" < "$file_at" ]]; then echo "$f is signed"; continue; fi
+            gh release download rootfs-latest --repo "$GITHUB_REPOSITORY" --pattern "$f" --clobber
+            scripts/sign-env.sh "$f"
+            gh release upload rootfs-latest "$f.sig" --repo "$GITHUB_REPOSITORY" --clobber
+            rm -f "$f" "$f.sig"
+          done
+
       # Replacing the files resets their download counts: carry the old counts over in the notes.
       - name: Count earlier downloads
         if: steps.check.outputs.build == 'true'
@@ -188,7 +224,7 @@ jobs:
           total=0
           if rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/rootfs-latest" 2>/dev/null); then
             before=$(printf '%s' "$rel" | jq -r '.body' | sed -n 's/.*Downloads before this build: \([0-9]*\).*/\1/p' | head -1)
-            now=$(printf '%s' "$rel" | jq '[.assets[].download_count] | add // 0')
+            now=$(printf '%s' "$rel" | jq '[.assets[] | select(.name | endswith(".sig") | not) | .download_count] | add // 0')
             total=$(( ${before:-0} + now ))
           fi
           echo "EARLIER_DOWNLOADS=$total" >> "$GITHUB_ENV"
@@ -209,3 +245,5 @@ jobs:
           files: |
             rootfs-arm64.tar.zst
             rootfs-arm64.tar.xz
+            rootfs-arm64.tar.zst.sig
+            rootfs-arm64.tar.xz.sig

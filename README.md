@@ -245,6 +245,12 @@ base64 -w0 release.jks   # paste the output into RUNEDROID_KEYSTORE_B64
 
 Keep the keystore and password safe: without them, new builds can't update the installed app.
 
+The Linux environment is signed with the same key: each environment release carries
+`rootfs-arm64.tar.zst.sig`, and the app refuses to unpack an environment from its built-in link
+unless that signature matches the key the app itself is signed with. So even a copy of the
+environment served from somewhere else (say, a repo that took over an old GitHub name) is never
+run. A link you type into Settings → Environment URL yourself isn't checked.
+
 ## Credits and licenses
 
 RuneDroid is licensed under the **GPL-3.0** (see `LICENSE`). It builds on:

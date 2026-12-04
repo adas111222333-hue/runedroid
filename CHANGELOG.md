@@ -4,6 +4,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- Safer installs: the app only unpacks a Linux environment signed with RuneDroid's own key.
 - New app icon: RuneDroid's own dagger.
 - RuneDroid has a Discord now: the Discord button on the main screen, or Settings → App → Community.
 - Move mode: buttons line up with each other as you drag, Undo, + Add (bring back buttons or add

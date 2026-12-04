@@ -37,19 +37,33 @@ public final class RootfsInstaller {
     private RootfsInstaller() {}
 
     /** Blocking; call from a background thread. */
-    public static void install(Paths p, String url, Listener l) throws IOException {
+    public static void install(android.content.Context ctx, Paths p, String url, Listener l) throws IOException {
         if (url == null || url.isEmpty())
             throw new IOException("No environment download URL set. Put one in Settings → Environment URL.");
         running = true;
+        File sig = new File(p.download.getPath() + ".sig");
         try {
             //noinspection ResultOfMethodCallIgnored
             new File(p.download.getParentFile(), "rootfs-download.tar.xz").delete(); // older versions' name
+            String got = url;
             try {
                 download(url, p.download, l);
             } catch (NotFound e) {
                 // A .tar.zst link before that environment release has one: the .tar.xz is there.
                 if (!url.endsWith(".tar.zst")) throw e;
-                download(url.substring(0, url.length() - 4) + ".xz", p.download, l);
+                got = url.substring(0, url.length() - 4) + ".xz";
+                download(got, p.download, l);
+            }
+            // Nothing from the download is unpacked or run before its signature checks out.
+            if (EnvSignature.required(ctx, url)) {
+                l.onProgress("Checking the download…", 0, 1);
+                try {
+                    download(got + ".sig", sig, (stage, done, total) -> {});
+                } catch (NotFound e) {
+                    throw new IOException("This environment release isn't signed yet. Try again in a few minutes.");
+                }
+                EnvSignature.verify(ctx, p.download, sig,
+                        (done, total) -> l.onProgress("Checking the download…", done, total));
             }
             l.onProgress("Unpacking…", 0, 1);
             deleteRecursive(p.rootfsStaging);
@@ -73,7 +87,13 @@ public final class RootfsInstaller {
             writeText(p.installedMarker(), url + "\n" + System.currentTimeMillis() + "\n");
             //noinspection ResultOfMethodCallIgnored
             p.download.delete();
+        } catch (IOException e) {
+            //noinspection ResultOfMethodCallIgnored
+            p.download.delete(); // a bad or partial download isn't kept around
+            throw e;
         } finally {
+            //noinspection ResultOfMethodCallIgnored
+            sig.delete();
             running = false;
         }
     }

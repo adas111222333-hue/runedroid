@@ -403,7 +403,7 @@ public class LauncherActivity extends AppCompatActivity {
         new Thread(() -> {
             String result;
             try {
-                RootfsInstaller.install(paths, url, (stage, done, total) -> ui.post(() -> {
+                RootfsInstaller.install(this, paths, url, (stage, done, total) -> ui.post(() -> {
                     status.setText(total > 1 ? stage + " " + (done >> 20) + " / " + (total >> 20) + " MB" : stage);
                     progress.setIndeterminate(total <= 1);
                     if (total > 1) progress.setProgress((int) (done * 1000 / total));
