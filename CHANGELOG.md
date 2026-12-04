@@ -4,6 +4,8 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- Taps are more forgiving: a finger can move a little more (2 mm, adjustable in Settings → Controls → Tap wiggle room) and still count as a tap or long-press instead of a tiny drag.
+- Slide to pick in the right-click menu: after a long-press opens it, keep your finger down, slide to an option and lift to pick it. Lift where you started to pick nothing. Touch-to-click mode; can be turned off in Settings → Controls.
 - Two-finger gestures feel steadier: rotate or zoom is decided from what your fingers actually do (moving together = rotate, spreading or closing = zoom), so a rotation no longer turns into a zoom halfway. Pinch zoom always zooms, even if the cursor was over the chat or RuneLite's panel. Fixed the camera jumping when a rotation started.
 - New: two-finger rotate can use the arrow keys instead, like the camera stick: drag away from where your fingers started and the camera keeps turning until you come back or let go. It never moves the mouse. Settings → Controls → Gestures, or the Two-finger rotate tile in quick settings (Drag → Arrow keys → Off).
 - Camera rotation (two-finger drag or the 🎥 button) always turns the camera, even if your last tap was on the inventory, minimap or RuneLite's side panel. In cursor mode the cursor goes back where you put it afterwards.

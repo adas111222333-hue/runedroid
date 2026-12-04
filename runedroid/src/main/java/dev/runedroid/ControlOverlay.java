@@ -371,6 +371,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             // Right-click behaviour lives in Termux:X11's touch handler; hand it our settings.
             TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
             TapGestureDetector.longPressTimeoutOverride = s.longPressMs();
+            TouchInputHandler.rdTapSlopPx = s.tapWigglePx(a);
+            TouchInputHandler.rdMenuSlide = s.menuSlide();
             TouchInputHandler.rdNextTapRight = false;
             TouchInputHandler.rdOnNextTapRightUsed = null;
             TouchInputHandler.rdPinchToWheel = s.pinchZoom();
@@ -1483,6 +1485,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         void applyControlHooks() {
             TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
             TouchInputHandler.rdInstantTap = s.instantTap();
+            TouchInputHandler.rdTapSlopPx = s.tapWigglePx(a);
+            TouchInputHandler.rdMenuSlide = s.menuSlide();
             TouchInputHandler.rdScrollPxPerNotch = dp(36); // finger travel per mouse-wheel notch
             final Zones zones = new Zones(p);
             TouchInputHandler.rdTapGate = XTiler::pickOnly; // only acts with two clients side by side

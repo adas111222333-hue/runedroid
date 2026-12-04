@@ -134,6 +134,8 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("rd_jagex_login", "account login sign in");
             KEYWORDS.put("rd_show_quick", "quick settings gear");
             KEYWORDS.put("rd_pinch_zoom", "zoom camera");
+            KEYWORDS.put("rd_tap_wiggle", "tap tolerance slop precision drag finger");
+            KEYWORDS.put("rd_menu_slide", "right click menu long press slide release pick option");
             KEYWORDS.put("rd_two_finger_keys", "arrow keys joystick stick camera rotate two finger");
             for (String k : new String[]{"rd_pad_help", "rd_pad_speed", "rd_pad_x", "rd_pad_y", "rd_pad_l2", "rd_pad_r2", "rd_pad_r3"})
                 KEYWORDS.put(k, "controller gamepad joystick bluetooth handheld xbox playstation");

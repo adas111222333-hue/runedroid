@@ -37,6 +37,22 @@
                 app:seekBarIncrement="25"
                 app:showSeekBarValue="true"
                 app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="rd_tap_wiggle"
+                app:title="Tap wiggle room (mm)"
+                app:summary="How far your finger can move during a tap or long-press and still count as one. More = fewer taps turning into tiny drags; dragging items starts a bit later"
+                app:defaultValue="2"
+                app:min="1"
+                android:max="5"
+                app:seekBarIncrement="1"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_menu_slide"
+                app:title="Slide to pick in the right-click menu"
+                app:summary="Touch-to-click mode: after a long-press opens the menu, keep your finger down, slide to an option and lift to pick it. Lift where you started (or don't move) to pick nothing"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
         </PreferenceCategory>
         <PreferenceCategory app:key="tab_controls_1" app:title="Gestures" app:iconSpaceReserved="false">
             <SwitchPreferenceCompat

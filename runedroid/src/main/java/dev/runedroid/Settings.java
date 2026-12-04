@@ -19,6 +19,10 @@ public final class Settings {
     public static final String CAMERA_STYLE = "rd_camera_style";
     public static final String LONGPRESS_RIGHT = "rd_longpress_right";
     public static final String LONGPRESS_MS = "rd_longpress_ms";
+    /** How far a finger may move during a tap and still count as one, mm. */
+    public static final String TAP_WIGGLE = "rd_tap_wiggle";
+    /** Long-press menu: slide to an option and lift to pick it. */
+    public static final String MENU_SLIDE = "rd_menu_slide";
     public static final String SHOW_RIGHT_BUTTON = "rd_show_right_button";
     public static final String SHOW_SHIFT = "rd_show_shift";
     public static final String PINCH_ZOOM = "rd_pinch_zoom";
@@ -224,6 +228,12 @@ public final class Settings {
         }
     }
     public int longPressMs() { return p.getInt(LONGPRESS_MS, 450); }
+    public int tapWiggleMm() { return Math.max(1, Math.min(5, p.getInt(TAP_WIGGLE, 2))); }
+    public boolean menuSlide() { return p.getBoolean(MENU_SLIDE, true); }
+    /** The tap wiggle room in screen px (1 mm = 160/25.4 dp). */
+    public float tapWigglePx(android.content.Context ctx) {
+        return tapWiggleMm() * 160f / 25.4f * ctx.getResources().getDisplayMetrics().density;
+    }
     public boolean showRightButton() { return p.getBoolean(SHOW_RIGHT_BUTTON, true); }
     public boolean showShift() { return p.getBoolean(SHOW_SHIFT, true); }
     public boolean pinchZoom() { return p.getBoolean(PINCH_ZOOM, true); }

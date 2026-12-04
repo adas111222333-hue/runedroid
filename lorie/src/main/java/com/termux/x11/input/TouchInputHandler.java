@@ -74,6 +74,29 @@ public class TouchInputHandler {
     private float mRdPinchVel;
     /** Touchscreen mode: press the left button the moment a finger lands (no wait for lift). */
     public static volatile boolean rdInstantTap = false;
+    /**
+     * RuneDroid: how far (px) a finger may move during a tap or long-press and still count as one
+     * (0 = Android's touch slop). Past it, a touch becomes a drag.
+     */
+    public static volatile float rdTapSlopPx = 0;
+
+    /** The tap wiggle room in px, or fallback (Android's touch slop) if it isn't set. */
+    static float rdTapSlop(float fallback) {
+        float s = rdTapSlopPx;
+        return s > 0 ? s : fallback;
+    }
+
+    /**
+     * RuneDroid, touch-to-click mode: after a long-press opens the right-click menu, keep the
+     * finger down, slide to an option and lift to pick it (one left click where it lifts).
+     * Lifting where it started picks nothing and leaves the menu open.
+     */
+    public static volatile boolean rdMenuSlide = false;
+    /** A long-press menu is open and this touch can slide to pick from it. */
+    private boolean mRdMenuSlide;
+    /** ...and the finger has moved beyond the tap wiggle room since. */
+    private boolean mRdMenuMoved;
+    private float mRdMenuX, mRdMenuY;
     private boolean mRdInstantPressed;
     /** Interface zones the player marked: where a touch lands, in game-view coordinates. */
     public interface RdZones { int at(float x, float y); }
@@ -362,6 +385,50 @@ public class TouchInputHandler {
     public void rdInvalidateCursor() {
         if (mInputStrategy instanceof InputStrategyInterface.SimulatedTouchInputStrategy)
             mRenderData.rdForgetCursor();
+    }
+
+    /**
+     * RuneDroid: the rest of a touch whose long-press opened the right-click menu. Past the tap
+     * wiggle room the cursor follows the finger (no button: the game highlights the option under
+     * it); lifting there clicks it once. Lifting back where it started, or never moving, picks
+     * nothing (the menu stays open for a tap, as before). A second finger ends it without a
+     * click. Returns true if the event was used.
+     */
+    private boolean rdMenuSlideEvent(MotionEvent e) {
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN: // a new touch: the last one ended without us seeing it
+                mRdMenuSlide = false;
+                return false;
+            case MotionEvent.ACTION_MOVE: {
+                float dx = e.getX() - mRdMenuX, dy = e.getY() - mRdMenuY;
+                float slop = rdTapSlop(ViewConfiguration.get(mActivity).getScaledTouchSlop());
+                if (!mRdMenuMoved && dx * dx + dy * dy > slop * slop)
+                    mRdMenuMoved = true;
+                if (mRdMenuMoved && !screenPointLiesOutsideImageBoundary(e.getX(), e.getY()))
+                    moveCursorToScreenPoint(e.getX(), e.getY());
+                return true;
+            }
+            case MotionEvent.ACTION_UP: {
+                mRdMenuSlide = false;
+                float dx = e.getX() - mRdMenuX, dy = e.getY() - mRdMenuY;
+                float slop = rdTapSlop(ViewConfiguration.get(mActivity).getScaledTouchSlop());
+                boolean backHome = dx * dx + dy * dy <= slop * slop;
+                if (mRdMenuMoved && !backHome && !screenPointLiesOutsideImageBoundary(e.getX(), e.getY())) {
+                    moveCursorToScreenPoint(e.getX(), e.getY());
+                    mInjector.sendMouseClick(InputStub.BUTTON_LEFT, false);
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_POINTER_DOWN:
+                mRdMenuSlide = false;
+                mRdSwallowUntilUp = true; // a second finger: not a pick, ignore the rest
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                mRdMenuSlide = false;
+                return true;
+            default:
+                return true;
+        }
     }
 
     private static final float EPSILON = 0.001f;
@@ -658,6 +725,10 @@ public class TouchInputHandler {
             return mHMListener.onTouch(view, event);
 
         if (event.getToolType(event.getActionIndex()) == MotionEvent.TOOL_TYPE_FINGER) {
+            // RuneDroid: slide to pick in a long-press menu (see rdMenuSlide).
+            if (mRdMenuSlide && rdMenuSlideEvent(event))
+                return true;
+
             // RuneDroid: after a long-press right click, ignore the rest of the touch (no drag, no tap).
             if (mRdSwallowUntilUp) {
                 int a = event.getActionMasked();
@@ -1330,7 +1401,14 @@ public class TouchInputHandler {
                 }
                 mInputStrategy.onTap(InputStub.BUTTON_RIGHT);
                 mActivity.getLorieView().performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-                mRdSwallowUntilUp = true;
+                if (rdMenuSlide && !trackpad) {
+                    mRdMenuSlide = true; // the rest of this touch can pick from the menu
+                    mRdMenuMoved = false;
+                    mRdMenuX = x;
+                    mRdMenuY = y;
+                } else {
+                    mRdSwallowUntilUp = true;
+                }
                 return;
             }
 

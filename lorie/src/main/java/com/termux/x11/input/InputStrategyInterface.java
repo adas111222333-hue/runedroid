@@ -197,7 +197,7 @@ public interface InputStrategyInterface {
                             mGesture = G_DRAG;
                         } else {
                             float dx = x - mDownX, dy = y - mDownY;
-                            if (Math.hypot(dx, dy) <= mTouchSlop)
+                            if (Math.hypot(dx, dy) <= TouchInputHandler.rdTapSlop(mTouchSlop))
                                 break;
                             moveCursorToScreenPoint(mDownX, mDownY);
                             if (mZone == TouchInputHandler.RD_ZONE_SCROLL && Math.abs(dy) >= Math.abs(dx)) {

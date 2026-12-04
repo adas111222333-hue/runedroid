@@ -195,7 +195,8 @@ public class TapGestureDetector {
             }
             float deltaX = currentX - downPoint.x;
             float deltaY = currentY - downPoint.y;
-            if (deltaX * deltaX + deltaY * deltaY > mTouchSlopSquare) {
+            float slop = TouchInputHandler.rdTapSlopPx; // RuneDroid: tap wiggle room, 0 = Android's
+            if (deltaX * deltaX + deltaY * deltaY > (slop > 0 ? slop * slop : mTouchSlopSquare)) {
                 return true;
             }
         }

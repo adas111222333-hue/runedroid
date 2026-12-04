@@ -636,7 +636,8 @@ public class LauncherActivity extends AppCompatActivity {
         return "controls=" + (Settings.MODE_CURSOR.equals(s.touchMode()) ? "cursor" : "tap")
                 + " faststart=" + s.fastStart() + " glthread=" + s.glThread() + " steady=" + s.sustained()
                 + " twoclients=" + s.dualActive()
-                + " instantTap=" + s.instantTap() + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
+                + " instantTap=" + s.instantTap() + " tapWiggle=" + s.tapWiggleMm() + "mm menuSlide=" + s.menuSlide()
+                + " longPressRight=" + p.getString(Settings.LONGPRESS_RIGHT, "tap")
                 + " twoFingerCamera=" + (s.twoFingerRotate() ? (s.twoFingerKeys() ? "keys" : "mouse") : "off") + " pinchZoom=" + s.pinchZoom() + "\n"
                 + "keyboard=" + p.getString(Settings.KEYBOARD_MODE, "system") + " keepOpen=" + s.keyboardLocked()
                 + " shrinkForAndroidKeyboard=" + s.shrinkForKeyboard() + "\n"
