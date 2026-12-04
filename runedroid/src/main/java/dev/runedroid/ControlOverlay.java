@@ -171,8 +171,9 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         android.graphics.RectF game = n > 0 && gm[n] != null ? scaled(gm[n], w, h) : null;
         int sw = XTiler.screenW;
         float scale = n > 0 ? XTiler.clientScale[n] : 0;
-        float unit = game != null && sw > 0 && scale > 0 ? scale * w / sw : 0;
-        return new Zones.Space(frame, game, unit);
+        float px = sw > 0 ? w / sw : 0; // the view shows the whole game screen in w × h
+        float unit = game != null && scale > 0 ? scale * px : 0;
+        return new Zones.Space(frame, game, unit, px);
     }
 
     private static android.graphics.RectF scaled(float[] q, float w, float h) {
@@ -1648,6 +1649,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             @Override public void touchModeChanged() { if (modeBtn != null) modeBtn.setText(modeLabel()); }
             @Override public void toggleKeyboard() { Overlay.this.toggleKeyboard(); }
             @Override public void moveButtons() { startEditing(); }
+            @Override public void editZones() {
+                closeQuick();
+                if (!editing) startEditing();
+                FrameLayout r = root;
+                if (r != null) r.post(Overlay.this::showZonesMenu);
+            }
             @Override public void applyVisibility() { Overlay.this.applyVisibility(); }
             @Override public void applyDisplay() {
                 applyScale();
@@ -2157,7 +2164,10 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             if (!editing || root == null) return;
             Zones zones = new Zones(p);
             String orient = zoneLayout();
-            if (orient == null) return;
+            if (orient == null) {
+                Toast.makeText(a, R.string.rd_zones_wait, Toast.LENGTH_SHORT).show();
+                return;
+            }
             Runnable close = () -> { View m = root.findViewWithTag("rd_zones_menu"); if (m != null) root.removeView(m); };
             close.run();
             GamePanel m = new GamePanel(a, "rd_zones_menu", a.getString(R.string.rd_zones_title), root.getWidth(), 2, close);
@@ -2297,13 +2307,12 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         /** Portrait and landscape each keep their own button layout: "port" or "land". */
         /**
-         * The screen layout zones are saved for: this window's size, the game's screen size (the
-         * render resolution) and one or two clients. Null before the overlay is laid out.
+         * The screen layout zones are saved for: the game's screen size in pixels (different for
+         * each orientation, split-screen size, render resolution and keyboard that changes it) and
+         * one or two clients. Null until the screen size is known.
          */
         String zoneLayout() {
-            FrameLayout r = root;
-            if (r == null || r.getWidth() <= 0 || r.getHeight() <= 0) return null;
-            return Zones.layout(r.getWidth(), r.getHeight(), XTiler.screenW, XTiler.screenH, XTiler.split);
+            return Zones.layout(XTiler.screenW, XTiler.screenH, XTiler.split);
         }
 
         String layoutName() {

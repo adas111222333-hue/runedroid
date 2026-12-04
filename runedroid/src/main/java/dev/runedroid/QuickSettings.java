@@ -40,6 +40,8 @@ final class QuickSettings {
         void touchModeChanged();
         void toggleKeyboard();
         void moveButtons();
+        /** Move mode with the zones panel open, for this screen layout. */
+        void editZones();
         void applyVisibility();
         void applyDisplay();
         void applySustained();
@@ -137,13 +139,16 @@ final class QuickSettings {
         scroll.addView(body);
         panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        // Most used first: sound, the clients, AFK; then how you control the game (touch,
+        // then the buttons and zones on screen), the keyboard, the picture, and leaving.
         sound(body);
-        layouts(body);
         if (XTiler.active) twoClients(body);
-        controls(body);
+        afk(body);
+        touch(body);
+        buttons(body);
+        layouts(body);
         keyboard(body);
         display(body);
-        afk(body);
         game(body);
         return scrim;
     }
@@ -358,8 +363,9 @@ final class QuickSettings {
         body.addView(t, lp);
     }
 
-    private void controls(LinearLayout body) {
-        header(body, R.string.rd_qs_controls);
+    /** How touches work: mode, long-press, gestures, vibration. */
+    private void touch(LinearLayout body) {
+        header(body, R.string.rd_qs_sec_touch);
         List<View> t = new ArrayList<>();
         boolean cursor = Settings.MODE_CURSOR.equals(s.touchMode());
         t.add(tile(str(R.string.rd_qs_touch), str(cursor ? R.string.rd_qs_touch_cursor : R.string.rd_qs_touch_tap), false, () -> {
@@ -377,18 +383,12 @@ final class QuickSettings {
             h.reopen();
         }));
 
-        if (s.showCameraButton()) {
-            boolean stick = s.cameraStick();
-            t.add(tile(str(R.string.rd_qs_camera), str(stick ? R.string.rd_qs_camera_stick : R.string.rd_qs_camera_mouse), false, () -> {
-                s.setString(Settings.CAMERA_STYLE, stick ? "mouse" : "stick");
-                h.rebuildButtons();
-            }));
-        }
-
-        boolean pinch = s.pinchZoom();
-        t.add(toggle(R.string.rd_qs_pinch, pinch, () -> {
-            s.setBool(Settings.PINCH_ZOOM, !pinch);
-            TouchInputHandler.rdPinchToWheel = !pinch;
+        // One-finger drag on the game world: turns the camera (needs the zones: turns them on).
+        boolean world = s.worldDragCamera();
+        t.add(toggle(R.string.rd_qs_world_drag, world, () -> {
+            s.setBool(Settings.WORLD_DRAG_CAMERA, !world);
+            if (!world) new Zones(s.raw()).enableAll();
+            TouchInputHandler.rdWorldDragCamera = !world;
         }));
         // Two-finger drag: Drag (mouse) → Arrow keys → Off (scrolls) → Drag.
         boolean rotate = s.twoFingerRotate(), keys = s.twoFingerKeys();
@@ -402,16 +402,20 @@ final class QuickSettings {
                     TouchInputHandler.rdTwoFingerKeys = nextKeys;
                     h.reopen();
                 }));
-        // One-finger drag on the game world: turns the camera (needs the zones: turns them on).
-        boolean world = s.worldDragCamera();
-        t.add(toggle(R.string.rd_qs_world_drag, world, () -> {
-            s.setBool(Settings.WORLD_DRAG_CAMERA, !world);
-            if (!world) new Zones(s.raw()).enableAll();
-            TouchInputHandler.rdWorldDragCamera = !world;
+        boolean pinch = s.pinchZoom();
+        t.add(toggle(R.string.rd_qs_pinch, pinch, () -> {
+            s.setBool(Settings.PINCH_ZOOM, !pinch);
+            TouchInputHandler.rdPinchToWheel = !pinch;
         }));
         boolean buzz = s.haptics();
         t.add(toggle(R.string.rd_qs_haptics, buzz, () -> s.setBool(Settings.HAPTICS, !buzz)));
+        grid(body, t, cols);
+    }
 
+    /** What's on screen over the game: the buttons (show, move, size, look) and the zones. */
+    private void buttons(LinearLayout body) {
+        header(body, R.string.rd_qs_sec_buttons);
+        List<View> t = new ArrayList<>();
         boolean hidden = ControlOverlay.buttonsHidden;
         t.add(tile(str(R.string.rd_qs_buttons), str(hidden ? R.string.rd_qs_hidden : R.string.rd_qs_shown), hidden, () -> {
             ControlOverlay.buttonsHidden = !hidden;
@@ -419,8 +423,8 @@ final class QuickSettings {
             h.reopen();
         }));
         t.add(tile(str(R.string.rd_qs_buttons), str(R.string.rd_qs_move), false, () -> { h.close(); h.moveButtons(); }));
-        boolean fade = s.fadeIdle();
-        t.add(toggle(R.string.rd_qs_fade, fade, () -> { s.setBool(Settings.FADE_IDLE, !fade); h.rebuildButtons(); }));
+        // Inventory / minimap / chat / sidebar zones for the screen layout you're in now.
+        t.add(tile(str(R.string.rd_qs_zones), str(R.string.rd_qs_zones_set), false, h::editZones));
 
         int[] sizes = {40, 48, 60, 72};
         int[] sizeNames = {R.string.rd_qs_size_s, R.string.rd_qs_size_m, R.string.rd_qs_size_l, R.string.rd_qs_size_xl};
@@ -435,6 +439,15 @@ final class QuickSettings {
             s.setInt(Settings.BUTTON_OPACITY, opac[(oi + 1) % opac.length]);
             h.rebuildButtons();
         }));
+        boolean fade = s.fadeIdle();
+        t.add(toggle(R.string.rd_qs_fade, fade, () -> { s.setBool(Settings.FADE_IDLE, !fade); h.rebuildButtons(); }));
+        if (s.showCameraButton()) {
+            boolean stick = s.cameraStick();
+            t.add(tile(str(R.string.rd_qs_camera), str(stick ? R.string.rd_qs_camera_stick : R.string.rd_qs_camera_mouse), false, () -> {
+                s.setString(Settings.CAMERA_STYLE, stick ? "mouse" : "stick");
+                h.rebuildButtons();
+            }));
+        }
         grid(body, t, cols);
     }
 

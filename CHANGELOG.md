@@ -5,7 +5,8 @@ Newest first. Every app update shows the points added here since the version bef
 ## 4 December 2026
 
 - Slide to pick in the right-click menu is off by default: after a long-press, lifting your finger does nothing; tap the option you want. It can still be turned on in Settings → Controls.
-- Interface zones: each screen layout keeps its own (portrait, landscape, each split-screen size, render resolution, one or two clients). Mark a layout once: drag the boxes onto the panels and tap Done, which saves them all for that layout. The Zones panel says whether the layout you're in is saved yet.
+- Interface zones: each screen layout keeps its own (portrait, landscape, each split-screen size, render resolution, a keyboard that changes the game's size, one or two clients). Mark a layout once: drag the boxes onto the panels and tap Done, which saves them all for that layout. When a keyboard only draws the game smaller, the zones shrink with it. New Zones button in quick settings; the Zones panel says whether the layout you're in is saved yet.
+- Quick settings are regrouped: Sound, Two clients, AFK, Touch (tap or cursor, long-press, one-finger camera, two-finger rotate, pinch, vibration), Buttons and zones, Button layouts, Keyboard, Display, Game.
 - New: one-finger camera (touch-to-click mode). A quick drag on the game world turns the camera; drags that start on the inventory, chat, minimap or RuneLite sidebar work as before. To drag something in the middle of the screen (bank items, the world map), hold still a moment first. Settings → Controls → Gestures, or the One-finger camera tile in quick settings.
 - Interface zones follow RuneLite's side panel: open or close it and the inventory and minimap zones move with the game, while the sidebar zone shrinks to the icon strip (it follows the panel by itself now, nothing to resize).
 

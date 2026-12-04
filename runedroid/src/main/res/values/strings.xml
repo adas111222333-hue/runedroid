@@ -127,8 +127,9 @@
     <string name="rd_zone_inventory">Inventory</string>
     <string name="rd_zone_minimap">Minimap</string>
     <string name="rd_zone_chat">Chat</string>
-    <string name="rd_zones_layout_saved">✓ Saved for this layout. Each layout (portrait, landscape, each split-screen size, render resolution) keeps its own zones.</string>
-    <string name="rd_zones_layout_new">This layout has no zones saved yet: the boxes are a first guess. Drag them onto the panels and tap Done to save them for this layout (portrait, landscape and each split-screen size each keep their own).</string>
+    <string name="rd_zones_layout_saved">✓ Saved for this layout. Portrait, landscape, each split-screen size, render resolution and a keyboard that changes the game\'s size each keep their own zones.</string>
+    <string name="rd_zones_layout_new">This layout has no zones saved yet: the boxes are a first guess. Drag them onto the panels and tap Done to save them for this layout. Portrait, landscape, each split-screen size, render resolution and a keyboard that changes the game\'s size each keep their own; with the keyboard open, set them up with it open.</string>
+    <string name="rd_zones_wait">Zones can be set up once the game is on screen.</string>
     <string name="rd_zone_sidebar_auto">RuneLite sidebar\n(follows the panel)</string>
     <string name="rd_zone_sidebar">RuneLite sidebar</string>
     <string name="rd_kb_reset_done">Keyboard size and position reset</string>
@@ -267,6 +268,10 @@
     <string name="rd_qs_rotate">Two-finger rotate</string>
     <string name="rd_qs_rotate_keys">Arrow keys</string>
     <string name="rd_qs_world_drag">One-finger camera</string>
+    <string name="rd_qs_sec_touch">Touch</string>
+    <string name="rd_qs_sec_buttons">Buttons and zones</string>
+    <string name="rd_qs_zones">Zones</string>
+    <string name="rd_qs_zones_set">Set up</string>
     <string name="rd_qs_haptics">Vibration</string>
     <string name="rd_qs_buttons">On-screen buttons</string>
     <string name="rd_qs_shown">Shown</string>

@@ -10,11 +10,12 @@ import com.termux.x11.input.TouchInputHandler;
  * minimap, chat and RuneLite's sidebar. Touches there act like the interface instead of turning
  * the camera (mobile style), and up-down drags on the chat / sidebar scroll them (tap modes).
  *
- * Each screen layout keeps its own zones: a layout is the app window's size (portrait,
- * landscape, each split-screen size), the game's screen size (render resolution) and whether two
- * clients share the screen. Marked once for a layout (drag the boxes, Done saves them all), they
- * come back whenever that layout does. In a layout not marked yet: the zones of the same window
- * marked at another render resolution (a keyboard can change it), else a first guess from the
+ * Each screen layout keeps its own zones. A layout is the game's screen size in pixels (it's
+ * different for portrait, landscape, each split-screen size and render resolution, and for a
+ * keyboard that changes it) and whether two clients share it. Zones are kept in those pixels, so
+ * when the picture is only drawn smaller (a keyboard shrinking it, without changing the game's
+ * screen) they shrink with it. Marked once for a layout (drag the boxes, Done saves them all),
+ * they come back whenever that layout does; in one not marked yet they're a first guess from the
  * panels' sizes, which the Zones panel says.
  *
  * Within a layout a zone is pinned to the edges the game pins that panel to (inventory: bottom
@@ -25,16 +26,18 @@ import com.termux.x11.input.TouchInputHandler;
 final class Zones {
     static final String[] IDS = {"inventory", "minimap", "chat", "sidebar"};
 
-    /** Where the zones apply: the RuneLite window, its game area (null if not known) and a
-     *  rough size of a game pixel there (0 if not known; only for first guesses), in view pixels. */
+    /** Where the zones apply: the RuneLite window and its game area (null if not known) in view
+     *  pixels, view pixels per game-screen pixel (0 if not known: nothing is saved or used then),
+     *  and a rough size of a game pixel (0 if not known; only for first guesses). */
     static final class Space {
         final RectF frame, game;
-        final float unit;
+        final float unit, px;
 
-        Space(RectF frame, RectF game, float unit) {
+        Space(RectF frame, RectF game, float unit, float px) {
             this.frame = frame;
             this.game = game;
             this.unit = unit;
+            this.px = px;
         }
 
         /** A first guess from the panels' sizes can be made here. */
@@ -59,28 +62,14 @@ final class Zones {
 
     // ------------------------------------------------------------------ layouts
 
-    /**
-     * The layout zones are saved for: app window w × h, game screen sw × sh (0 = not known yet)
-     * and two clients sharing it or not.
-     */
-    static String layout(int w, int h, int sw, int sh, boolean two) {
-        return w + "x" + h + "_" + (sw > 0 && sh > 0 ? sw + "x" + sh : "0") + (two ? "_two" : "");
-    }
-
-    /** The window part of a layout (the same window at another render resolution shares it). */
-    private static String window(String layout) {
-        int a = layout.indexOf('_');
-        if (a < 0) return layout;
-        return layout.substring(0, a) + (layout.endsWith("_two") ? "_two" : "");
+    /** The layout zones are saved for: game screen sw × sh and two clients sharing it or not;
+     *  null while the screen size isn't known. */
+    static String layout(int sw, int sh, boolean two) {
+        return sw > 0 && sh > 0 ? "s" + sw + "x" + sh + (two ? "_two" : "") : null;
     }
 
     private static String key(String layout, String id, String field) {
         return "rd_zone_at_" + layout + "_" + id + "_" + field;
-    }
-
-    /** The layout of that window this zone was last saved in. */
-    private static String lastKey(String layout, String id) {
-        return "rd_zone_last_" + window(layout) + "_" + id;
     }
 
     /** On / off: one setting for every layout. */
@@ -106,16 +95,9 @@ final class Zones {
         e.apply();
     }
 
-    /** Saved for exactly this layout (not borrowed from another render resolution or guessed). */
+    /** Saved for this layout (not a first guess). */
     boolean saved(String layout, String id) {
-        return p.contains(key(layout, id, "w"));
-    }
-
-    /** The layout whose saved zone is used here, or null for a first guess. */
-    private String source(String layout, String id) {
-        if (saved(layout, id)) return layout;
-        String other = p.getString(lastKey(layout, id), null);
-        return other != null && p.contains(key(other, id, "w")) ? other : null;
+        return layout != null && p.contains(key(layout, id, "w"));
     }
 
     // ------------------------------------------------------------------ where they are
@@ -134,12 +116,11 @@ final class Zones {
         }
         RectF e = edges(sp);
         float w, h, ax, ay;
-        String from = source(layout, id);
-        if (from != null) {
-            w = p.getFloat(key(from, id, "w"), 0);
-            h = p.getFloat(key(from, id, "h"), 0);
-            ax = p.getFloat(key(from, id, "ax"), 0);
-            ay = p.getFloat(key(from, id, "ay"), 0);
+        if (sp.px > 0 && saved(layout, id)) { // kept in game-screen pixels
+            w = p.getFloat(key(layout, id, "w"), 0) * sp.px;
+            h = p.getFloat(key(layout, id, "h"), 0) * sp.px;
+            ax = p.getFloat(key(layout, id, "ax"), 0) * sp.px;
+            ay = p.getFloat(key(layout, id, "ay"), 0) * sp.px;
         } else if (sp.exact() && !fullHeight(id)) {
             float[] d = gameDefaults(id); // the panel's own size, right in its corner
             w = d[0] * sp.unit;
@@ -159,16 +140,15 @@ final class Zones {
 
     /** Saves a zone for this layout from where its box is (view coordinates). */
     void save(String layout, String id, RectF r, Space sp) {
-        if (automatic(id, sp.game)) return;
+        if (layout == null || sp.px <= 0 || automatic(id, sp.game)) return;
         RectF e = edges(sp);
         float ax = anchoredRight(id) ? e.right - r.right : r.left - e.left;
         float ay = anchoredBottom(id) ? e.bottom - r.bottom : r.top - e.top;
         p.edit()
-                .putFloat(key(layout, id, "w"), r.width())
-                .putFloat(key(layout, id, "h"), r.height())
-                .putFloat(key(layout, id, "ax"), Math.max(0f, ax))
-                .putFloat(key(layout, id, "ay"), Math.max(0f, ay))
-                .putString(lastKey(layout, id), layout)
+                .putFloat(key(layout, id, "w"), r.width() / sp.px)
+                .putFloat(key(layout, id, "h"), r.height() / sp.px)
+                .putFloat(key(layout, id, "ax"), Math.max(0f, ax) / sp.px)
+                .putFloat(key(layout, id, "ay"), Math.max(0f, ay) / sp.px)
                 .apply();
     }
 
