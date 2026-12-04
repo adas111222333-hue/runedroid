@@ -344,7 +344,7 @@ public class GameService extends Service {
             env.put("LD_LIBRARY_PATH", p.nativeLib.getAbsolutePath());
             // Venus contexts live in a separate render server process; virglrenderer finds it
             // here (its built-in path points into Termux, which isn't there).
-            env.put("RENDER_SERVER_EXEC_PATH", new File(p.nativeLib, "libvirgl_render_server.so").getAbsolutePath());
+            env.put("RENDER_SERVER_EXEC_PATH", renderServerLink(p, log).getAbsolutePath());
             env.put("TMPDIR", p.tmp.getAbsolutePath());
             Process proc = pb.start();
             gpuServer = proc;
@@ -370,6 +370,34 @@ public class GameService extends Service {
         } catch (IOException | InterruptedException e) {
             write(log, "!! GPU server failed to start: " + e + "\n");
             return false;
+        }
+    }
+
+    /** Name the render server must run under: Termux's build only uses Android's Vulkan loader
+     *  (libvulkan.so) and Android hardware buffers for GPU memory when it's called this. */
+    static final String RENDER_SERVER_NAME = "virgl_test_server_android";
+
+    /**
+     * The render server, reached through a link with {@link #RENDER_SERVER_NAME}: virglrenderer
+     * starts it with the path as its program name, and the program name picks the mode. Without
+     * it the server looks for Termux's Vulkan loader, which isn't there. The real file stays in
+     * nativeLibraryDir (Android only runs app code from there); the link is remade each start
+     * because that directory moves when the app updates.
+     */
+    private static File renderServerLink(Paths p, OutputStream log) {
+        File real = new File(p.nativeLib, "libvirgl_render_server.so");
+        File dir = new File(p.files, "gpu-server");
+        File link = new File(dir, RENDER_SERVER_NAME);
+        try {
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            //noinspection ResultOfMethodCallIgnored
+            link.delete();
+            Os.symlink(real.getAbsolutePath(), link.getAbsolutePath());
+            return link;
+        } catch (android.system.ErrnoException e) {
+            write(log, "!! Couldn't link the GPU render server (" + e.getMessage() + "): it may not find the phone's driver\n");
+            return real;
         }
     }
 
@@ -407,7 +435,7 @@ public class GameService extends Service {
             int ppid = readPpid(pid);
             if (ppid > 0) children.computeIfAbsent(ppid, k -> new ArrayList<>()).add(pid);
             String cmd = readCmdline(pid);
-            if (NICE_NAME.equals(cmd) || cmd.endsWith("/libvirgl_test_server.so") || cmd.endsWith("/libvirgl_render_server.so"))
+            if (NICE_NAME.equals(cmd) || cmd.endsWith("/libvirgl_test_server.so") || cmd.endsWith("/libvirgl_render_server.so") || cmd.endsWith("/" + RENDER_SERVER_NAME))
                 roots.add(pid);
         }
 
