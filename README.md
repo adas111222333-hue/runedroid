@@ -100,7 +100,8 @@ and a keyboard; your touches arrive as normal mouse clicks and key presses.
 - Android 8 or newer, 64-bit ARM (arm64).
 - **Best on Snapdragon (Adreno GPU).** That's all it has been tested on. Other phones (Exynos,
   Tensor, MediaTek, with Mali, Xclipse or PowerVR GPUs) now try the phone's own GPU driver
-  through a small GPU server (Venus), **experimental and untested so far**. If that doesn't work
+  through a small GPU server (Venus), **experimental**: it runs the GPU plugin on a Snapdragon
+  tablet with Qualcomm's own driver, but hasn't been tried on those GPUs yet. If that doesn't work
   they fall back to CPU rendering, which works but is slow. Got one of those phones? Tell us on
   the [Discord](https://discord.gg/CnfX3Uvjxz) whether it works, with your log (Share log).
 - About 1.5 GB free space; 6 GB+ RAM recommended for 117 HD.

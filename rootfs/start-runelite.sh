@@ -135,13 +135,9 @@ gpu_check() {
     timeout 20 vulkaninfo --summary 2>&1 \
       | grep -iE "deviceName|driverName|driverInfo|apiVersion|error|fail" | head -12 | sed 's/^/   vk: /'
     if [ $venus = 1 ]; then
-      # Phone-driver path: what the phone's driver can do with the formats RuneLite uses.
-      timeout 30 vulkaninfo 2>/dev/null | awk '
-        /maxTexelBufferElements|minTexelBufferOffsetAlignment/ { gsub(/^[ \t]+/, ""); print "   vk: " $0; next }
-        /^[^ \t]/ { if (line) print line; line = ""; want = ($0 ~ /FORMAT_(R8G8B8A8|B8G8R8A8)_UNORM[,:]/); if (want) print "   fmt: " $0; next }
-        want && /^[ \t]+[a-zA-Z]+(Features|Features2):?$/ { if (line) print line; s = $0; gsub(/[ \t:]/, "", s); line = "     " s ":"; next }
-        want && /FORMAT_FEATURE/ { f = $0; gsub(/[ \t]|FORMAT_FEATURE_2_|FORMAT_FEATURE_|_BIT(_KHR|_EXT)?/, "", f); line = line " " tolower(f); next }
-        END { if (line) print line }' | head -24
+      # Phone-driver path: texel buffer limits (Mesa's GPU-side texture uploads depend on them).
+      timeout 30 vulkaninfo 2>/dev/null | grep -E 'maxTexelBufferElements|minTexelBufferOffsetAlignment' \
+        | sed 's/^[[:space:]]*/   vk: /'
     fi
   fi
   if command -v glxinfo >/dev/null; then
