@@ -17,16 +17,15 @@ on:
 permissions:
   contents: write
 
-# A newer push makes an older, still-running build pointless (and it could finish last and
-# overwrite apk-latest with the older APK), so cancel it.
-concurrency:
-  group: runedroid-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   apk:
     name: Build APK
     runs-on: ubuntu-latest
+    # A newer build makes an older, still-running APK build pointless (and it could finish last
+    # and overwrite apk-latest with the older APK), so cancel it.
+    concurrency:
+      group: runedroid-apk-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -150,6 +149,11 @@ jobs:
     name: Build Linux environment
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
+    # An hour-long environment build is never cancelled halfway (it could leave the release with
+    # half its files): a newer one waits for it instead.
+    concurrency:
+      group: runedroid-rootfs-${{ github.ref }}
+      cancel-in-progress: false
     env:
       HAS_KEY: ${{ secrets.RUNEDROID_KEYSTORE_B64 != '' && secrets.RUNEDROID_KEYSTORE_PASSWORD != '' }}
     steps:
@@ -157,26 +161,29 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Build when asked to, when there is no environment release yet, or when rootfs/ changed.
+      # Build when asked to, when there is no environment release yet, or when rootfs/ changed
+      # since the commit the current environment was built from (its release notes say which).
+      # Works the same for pushes and for runs started by hand or through the API.
       - name: Decide whether to build
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_rootfs }}
-          BEFORE: ${{ github.event.before }}
         run: |
           build=false
           if [ "$FORCE" = true ]; then
             echo "Requested by hand"; build=true
-          elif ! gh release view rootfs-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          elif ! rel=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/rootfs-latest" 2>/dev/null); then
             echo "No rootfs-latest release yet"; build=true
-          elif [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ] \
-               || ! git cat-file -e "$BEFORE" 2>/dev/null; then
-            echo "Can't tell what changed, building to be safe"; build=true
-          elif git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep '^rootfs/' | grep -qv '^rootfs/start-runelite.sh$'; then
-            echo "rootfs/ changed"; build=true
           else
-            echo "Environment is up to date, skipping"
+            built=$(printf '%s' "$rel" | jq -r '.body' | grep -oE 'Built from [0-9a-f]{40}' | head -1 | cut -d' ' -f3)
+            if [ -z "$built" ] || ! git cat-file -e "$built" 2>/dev/null; then
+              echo "Can't tell what the environment was built from, building to be safe"; build=true
+            elif git diff --name-only "$built" "$GITHUB_SHA" | grep '^rootfs/' | grep -qv '^rootfs/start-runelite.sh$'; then
+              echo "rootfs/ changed since ${built:0:7}"; build=true
+            else
+              echo "Environment is up to date (built from ${built:0:7}), skipping"
+            fi
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
