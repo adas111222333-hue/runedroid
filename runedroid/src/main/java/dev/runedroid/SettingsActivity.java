@@ -137,6 +137,7 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("rd_tap_wiggle", "tap tolerance slop precision drag finger");
             KEYWORDS.put("rd_menu_slide", "right click menu long press slide release pick option");
             KEYWORDS.put("rd_two_finger_keys", "arrow keys joystick stick camera rotate two finger");
+            KEYWORDS.put("rd_world_drag_camera", "one finger drag swipe camera rotate world mobile zones");
             for (String k : new String[]{"rd_pad_help", "rd_pad_speed", "rd_pad_x", "rd_pad_y", "rd_pad_l2", "rd_pad_r2", "rd_pad_r3"})
                 KEYWORDS.put(k, "controller gamepad joystick bluetooth handheld xbox playstation");
             KEYWORDS.put("rd_stylus_mouse", "stylus pen s-pen pencil");
@@ -433,6 +434,12 @@ public class SettingsActivity extends AppCompatActivity {
             click("rd_remove_credentials", () -> {
                 File f = new Paths(requireContext()).credentials();
                 toast(f.delete() ? R.string.rd_credentials_removed : R.string.rd_credentials_none);
+            });
+            Preference worldDrag = findPreference(Settings.WORLD_DRAG_CAMERA);
+            if (worldDrag != null) worldDrag.setOnPreferenceChangeListener((pref, value) -> {
+                // It needs the zones to know where the game world is: they start over their panels.
+                if (Boolean.TRUE.equals(value)) new Zones(getPreferenceManager().getSharedPreferences()).enableAll();
+                return true;
             });
             Preference sustained = findPreference(Settings.SUSTAINED);
             android.os.PowerManager power = requireContext().getSystemService(android.os.PowerManager.class);

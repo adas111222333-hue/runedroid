@@ -313,6 +313,8 @@ client_flags() {
 
 echo "== Launching RuneLite"
 if [ "$dual" != 1 ]; then
+  # The UI scale it runs at: the app's interface zones are kept in game pixels (see Zones.java).
+  printf '%s\n' "${RD_UI_SCALE:-1}" > /tmp/rd-uiscale-1
   if [ "$reflect" = 1 ]; then
     mapfile -t f1 < <(client_flags 1)
     java "${f1[@]}" -jar /opt/runelite/RuneLite.jar --launch-mode=REFLECT

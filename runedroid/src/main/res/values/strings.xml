@@ -264,6 +264,7 @@
     <string name="rd_qs_pinch">Pinch to zoom</string>
     <string name="rd_qs_rotate">Two-finger rotate</string>
     <string name="rd_qs_rotate_keys">Arrow keys</string>
+    <string name="rd_qs_world_drag">One-finger camera</string>
     <string name="rd_qs_haptics">Vibration</string>
     <string name="rd_qs_buttons">On-screen buttons</string>
     <string name="rd_qs_shown">Shown</string>

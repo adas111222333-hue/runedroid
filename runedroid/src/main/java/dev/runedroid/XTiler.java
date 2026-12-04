@@ -57,6 +57,8 @@ final class XTiler {
     /** Two clients mode: windows are placed and the keyboard follows the cursor. Otherwise it only measures. */
     private static volatile boolean placing;
     private static volatile boolean started;
+    /** The X screen's size in pixels (0 = not known yet). */
+    static volatile int screenW, screenH;
     /** Called (on the tiler's thread) when any of the above changes. */
     static volatile Runnable onChange;
     /** Writes a line into the session log (Share log), for keyboard-focus problems. */
@@ -152,6 +154,18 @@ final class XTiler {
         return m;
     }
 
+    /** The UI scale client n started with (start-runelite.sh writes it), 0 if not known. */
+    private static float readScale(int n) {
+        File t = tmp;
+        if (t == null) return 0;
+        try {
+            return Float.parseFloat(new String(java.nio.file.Files.readAllBytes(
+                    new File(t, "rd-uiscale-" + n).toPath())).trim());
+        } catch (IOException | NumberFormatException e) {
+            return 0; // not written (yet)
+        }
+    }
+
     /** Reads what start-runelite.sh reports: "12", "1s2" ("s" = that one is still starting). */
     private static boolean readRunning() {
         int run = 0, st = 0;
@@ -165,18 +179,8 @@ final class XTiler {
         } catch (IOException ignored) {
             // not written yet
         }
-        for (int n = 1; n <= 2; n++) {
-            float sc = 0;
-            if ((run & 1 << n) != 0) {
-                try {
-                    sc = Float.parseFloat(new String(java.nio.file.Files.readAllBytes(
-                            new File(tmp, "rd-uiscale-" + n).toPath())).trim());
-                } catch (IOException | NumberFormatException ignored) {
-                    // not written (older environment)
-                }
-            }
-            clientScale[n] = sc;
-        }
+        for (int n = 1; n <= 2; n++)
+            clientScale[n] = (run & 1 << n) != 0 ? readScale(n) : 0;
         boolean changed = run != running || st != starting;
         int gone = running & ~run;
         running = run;
@@ -295,6 +299,8 @@ final class XTiler {
             int sw = rg[2], sh = rg[3];
             screenW = sw;
             screenH = sh;
+            XTiler.screenW = sw;
+            XTiler.screenH = sh;
 
             // The RuneLite main windows: mapped, normal (not menus/tooltips, not dialogs), titled
             // "RuneLite…" but not the launcher's splash screen, and big enough to be the game.
@@ -310,6 +316,9 @@ final class XTiler {
                 clients.add(w);
             }
             if (!placing) { // one client: only where its game area is
+                float sc = readScale(1);
+                boolean rescaled = sc != clientScale[1];
+                clientScale[1] = sc;
                 float[][] f = new float[3][], gm = new float[3][];
                 if (!clients.isEmpty()) {
                     int w = clients.get(0);
@@ -319,10 +328,12 @@ final class XTiler {
                         gm[1] = frac(gameCanvas(w, g), sw, sh);
                     }
                 }
-                boolean moved = !sameRects(f, frames) || !sameRects(gm, games);
+                boolean moved = rescaled || !sameRects(f, frames) || !sameRects(gm, games);
                 if (!sameRects(gm, games)) noteGame(gm[1], f[1]);
-                frames = f;
-                games = gm;
+                if (moved) { // new arrays only when something changed (the overlay compares them)
+                    frames = f;
+                    games = gm;
+                }
                 Runnable c = onChange;
                 if (moved && c != null) c.run();
                 return;
@@ -377,9 +388,11 @@ final class XTiler {
                 int[] g = n >= 1 && n <= 2 ? geometry(w) : null;
                 if (g != null) gm[n] = frac(gameCanvas(w, g), sw, sh);
             }
-            if (!sameRects(gm, games)) changed = true;
-            games = gm;
-            frames = r;
+            if (!sameRects(gm, games)) {
+                changed = true;
+                games = gm;
+            }
+            if (!sameRects(r, frames)) frames = r;
 
             // Keyboard follows the cursor (it stays where you last tapped), like a window manager.
             // Left alone while the game is off screen (battery saver) or a dialog has the focus.

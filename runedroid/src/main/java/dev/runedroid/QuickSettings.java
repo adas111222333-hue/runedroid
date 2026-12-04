@@ -402,6 +402,13 @@ final class QuickSettings {
                     TouchInputHandler.rdTwoFingerKeys = nextKeys;
                     h.reopen();
                 }));
+        // One-finger drag on the game world: turns the camera (needs the zones: turns them on).
+        boolean world = s.worldDragCamera();
+        t.add(toggle(R.string.rd_qs_world_drag, world, () -> {
+            s.setBool(Settings.WORLD_DRAG_CAMERA, !world);
+            if (!world) new Zones(s.raw()).enableAll();
+            TouchInputHandler.rdWorldDragCamera = !world;
+        }));
         boolean buzz = s.haptics();
         t.add(toggle(R.string.rd_qs_haptics, buzz, () -> s.setBool(Settings.HAPTICS, !buzz)));
 

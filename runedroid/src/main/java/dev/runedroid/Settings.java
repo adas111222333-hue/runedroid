@@ -30,6 +30,8 @@ public final class Settings {
     public static final String TWO_FINGER_ROTATE = "rd_two_finger_rotate";
     /** Two-finger camera drag holds arrow keys (like the camera stick) instead of the mouse. */
     public static final String TWO_FINGER_KEYS = "rd_two_finger_keys";
+    /** Touch-to-click: a quick one-finger drag on the game world turns the camera. */
+    public static final String WORLD_DRAG_CAMERA = "rd_world_drag_camera";
     public static final String SHOW_KEYBAR = "rd_show_keybar";
     public static final String KEYBAR_KEYS = "rd_keybar_keys";
     public static final String KEYBAR_COLLAPSED = "rd_keybar_collapsed";
@@ -240,6 +242,7 @@ public final class Settings {
     public boolean pinchInvert() { return p.getBoolean(PINCH_INVERT, false); }
     public boolean twoFingerRotate() { return p.getBoolean(TWO_FINGER_ROTATE, true); }
     public boolean twoFingerKeys() { return p.getBoolean(TWO_FINGER_KEYS, false); }
+    public boolean worldDragCamera() { return p.getBoolean(WORLD_DRAG_CAMERA, false); }
     public boolean showKeybar() { return p.getBoolean(SHOW_KEYBAR, true); }
     public String keybarKeys() {
         String k = p.getString(KEYBAR_KEYS, DEFAULT_KEYBAR).trim();

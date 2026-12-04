@@ -100,7 +100,15 @@ public class TouchInputHandler {
     private boolean mRdInstantPressed;
     /** Interface zones the player marked: where a touch lands, in game-view coordinates. */
     public interface RdZones { int at(float x, float y); }
-    public static final int RD_ZONE_NONE = 0, RD_ZONE_PANEL = 1, RD_ZONE_SCROLL = 2;
+    /** WORLD: the game world (in the game area, in no zone). */
+    public static final int RD_ZONE_NONE = 0, RD_ZONE_PANEL = 1, RD_ZONE_SCROLL = 2, RD_ZONE_WORLD = 3;
+    /**
+     * RuneDroid, touch-to-click mode: a one-finger drag that starts on the game world turns the
+     * camera (like the two-finger drag, mouse or arrow keys); drags that start in a zone work as
+     * before. Holding still for RD_HOLD_TO_DRAG_MS first drags as before (bank items, world map).
+     */
+    public static volatile boolean rdWorldDragCamera = false;
+    public static final long RD_HOLD_TO_DRAG_MS = 200;
     public static volatile RdZones rdZones = null;
     /** Finger pixels per mouse-wheel notch when a one-finger drag scrolls (set from the density). */
     public static volatile float rdScrollPxPerNotch = 96f;
@@ -367,6 +375,40 @@ public class TouchInputHandler {
             lv.sendMouseEvent(0, 0, InputStub.BUTTON_MIDDLE, false, true);
         }
         rdLeaveGame();
+    }
+
+    /** RuneDroid: the one-finger camera drag in progress uses the arrow keys (else the mouse). */
+    private boolean mRdOneFingerKeys;
+    private boolean mRdOneFingerCamera;
+    private float mRdOneDx, mRdOneDy;
+
+    /** RuneDroid: a one-finger camera drag starts at (viewX, viewY) in this view. */
+    public void rdCameraDragBegin(float viewX, float viewY) {
+        if (mRdOneFingerCamera) rdCameraDragEnd();
+        mRdOneFingerCamera = true;
+        mRdOneFingerKeys = rdTwoFingerKeys; // same camera style as the two-finger drag
+        mRdOneDx = mRdOneDy = 0;
+        if (!mRdOneFingerKeys) rdBeginRotate(viewX, viewY);
+    }
+
+    /** RuneDroid: the one-finger camera drag moved by (dx, dy) view pixels. */
+    public void rdCameraDragBy(float dx, float dy) {
+        if (!mRdOneFingerCamera) return;
+        if (mRdOneFingerKeys) {
+            mRdOneDx += dx;
+            mRdOneDy += dy;
+            rdArrowsFor(mRdOneDx, mRdOneDy);
+        } else {
+            rdRotateBy(dx * rdCameraFactor, dy * rdCameraFactor);
+        }
+    }
+
+    /** RuneDroid: the one-finger camera drag ended (finger up, or a second finger). */
+    public void rdCameraDragEnd() {
+        if (!mRdOneFingerCamera) return;
+        mRdOneFingerCamera = false;
+        if (mRdOneFingerKeys) rdHoldArrows(new boolean[4]);
+        else rdFinishRotate();
     }
 
     /** RuneDroid: pinch zoom (mouse wheel) in progress; the wheel goes where the cursor is. */

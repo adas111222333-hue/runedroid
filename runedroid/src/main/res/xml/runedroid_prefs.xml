@@ -62,6 +62,12 @@
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
+                app:key="rd_world_drag_camera"
+                app:title="One-finger drag on the world turns the camera"
+                app:summary="Touch-to-click mode: a quick drag on the game world turns the camera (the same way as two-finger rotate). Drags that start on the inventory, chat, minimap or RuneLite sidebar work as before. To drag something in the middle of the screen (bank items, the world map), hold still a moment first. Turns the interface zones on. Not with instant click"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
                 app:key="rd_two_finger_keys"
                 app:title="Two-finger rotate uses arrow keys"
                 app:summary="Like the camera stick: drag away from where your fingers started and the camera keeps turning until you come back or let go. Never moves the mouse. Off = smooth mouse drag"
@@ -105,7 +111,7 @@
             <Preference
                 app:key="rd_zones_help"
                 app:title="Interface zones (inventory, minimap, chat, sidebar)"
-                app:summary="Mark where those are on screen. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders). The inventory and minimap zones move with the game when you open or close RuneLite's side panel, and the sidebar zone follows the panel by itself. In the game: ⚙ → Move them → Zones. Tap here to start."
+                app:summary="Mark where those are once: they fit portrait and landscape, two clients, any UI scale or render resolution, and RuneLite's side panel open or closed (they start right over their panels). In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders), and with one-finger camera, drags on the world turn the camera. In the game: ⚙ → Move them → Zones. Tap here to start."
                 app:iconSpaceReserved="false" />
             <Preference
                 app:key="rd_zones_reset"

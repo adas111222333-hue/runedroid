@@ -170,10 +170,12 @@ public interface InputStrategyInterface {
         }
 
         /** RuneDroid: what this one-finger drag turned out to be. */
-        private static final int G_NONE = 0, G_DRAG = 1, G_SCROLL = 2;
+        private static final int G_NONE = 0, G_DRAG = 1, G_SCROLL = 2, G_CAMERA = 3;
         private int mGesture = G_NONE;
         private int mZone;
         private float mLastY;
+        private long mDownTime;
+        private float mCamX, mCamY;
 
         @Override
         public void onMotionEvent(MotionEvent event) {
@@ -184,6 +186,7 @@ public interface InputStrategyInterface {
                     mSingleFinger = true;
                     mZone = TouchInputHandler.rdZoneAt(mDownX, mDownY);
                     mGesture = G_NONE;
+                    mDownTime = event.getEventTime();
                     break;
 
                 case MotionEvent.ACTION_MOVE: {
@@ -199,16 +202,27 @@ public interface InputStrategyInterface {
                             float dx = x - mDownX, dy = y - mDownY;
                             if (Math.hypot(dx, dy) <= TouchInputHandler.rdTapSlop(mTouchSlop))
                                 break;
-                            moveCursorToScreenPoint(mDownX, mDownY);
-                            if (mZone == TouchInputHandler.RD_ZONE_SCROLL && Math.abs(dy) >= Math.abs(dx)) {
-                                // Sidebar / chat zone: an up-down drag scrolls what's under the finger,
-                                // like a list on a phone. (Sideways still drags, e.g. sliders.)
-                                mGesture = G_SCROLL;
-                                mLastY = mDownY;
+                            TouchInputHandler h = TouchInputHandler.rdMain;
+                            if (TouchInputHandler.rdWorldDragCamera && h != null
+                                    && mZone == TouchInputHandler.RD_ZONE_WORLD
+                                    && event.getEventTime() - mDownTime < TouchInputHandler.RD_HOLD_TO_DRAG_MS) {
+                                // A quick drag on the game world turns the camera (held still first: a drag).
+                                mGesture = G_CAMERA;
+                                h.rdCameraDragBegin(mDownX, mDownY);
+                                mCamX = mDownX;
+                                mCamY = mDownY;
                             } else {
-                                // Presses the left button where the finger landed and drags along with it.
-                                onPressAndHold(InputStub.BUTTON_LEFT, false);
-                                mGesture = G_DRAG;
+                                moveCursorToScreenPoint(mDownX, mDownY);
+                                if (mZone == TouchInputHandler.RD_ZONE_SCROLL && Math.abs(dy) >= Math.abs(dx)) {
+                                    // Sidebar / chat zone: an up-down drag scrolls what's under the finger,
+                                    // like a list on a phone. (Sideways still drags, e.g. sliders.)
+                                    mGesture = G_SCROLL;
+                                    mLastY = mDownY;
+                                } else {
+                                    // Presses the left button where the finger landed and drags along with it.
+                                    onPressAndHold(InputStub.BUTTON_LEFT, false);
+                                    mGesture = G_DRAG;
+                                }
                             }
                         }
                     }
@@ -217,6 +231,13 @@ public interface InputStrategyInterface {
                         case G_DRAG:
                             moveCursorToScreenPoint(x, y);
                             break;
+                        case G_CAMERA: {
+                            TouchInputHandler h = TouchInputHandler.rdMain;
+                            if (h != null) h.rdCameraDragBy(x - mCamX, y - mCamY);
+                            mCamX = x;
+                            mCamY = y;
+                            break;
+                        }
                         case G_SCROLL: {
                             float d = mLastY - y; // finger up = scroll down, like a phone
                             mLastY = y;
@@ -238,6 +259,10 @@ public interface InputStrategyInterface {
                     if (mHeldButton != InputStub.BUTTON_UNDEFINED) {
                         mInjector.sendMouseUp(mHeldButton, false);
                         mHeldButton = InputStub.BUTTON_UNDEFINED;
+                    }
+                    if (mGesture == G_CAMERA) {
+                        TouchInputHandler h = TouchInputHandler.rdMain;
+                        if (h != null) h.rdCameraDragEnd();
                     }
                     mGesture = G_NONE;
                     break;

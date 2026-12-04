@@ -4,7 +4,9 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 4 December 2026
 
-- Interface zones follow RuneLite's side panel: open or close it and the inventory and minimap zones move with the game, while the sidebar zone shrinks to the icon strip (it follows the panel by itself now, nothing to resize). If an inventory or minimap box sits in the wrong spot after this update, drag it once.
+- Interface zones: set them up once and they fit everywhere: portrait and landscape, two clients side by side, any UI scale or render resolution, RuneLite's side panel open or closed. They're kept in the game's own pixels now, and a zone you switch on starts right over its panel. Zones you marked before are converted the first time you play.
+- New: one-finger camera (touch-to-click mode). A quick drag on the game world turns the camera; drags that start on the inventory, chat, minimap or RuneLite sidebar work as before. To drag something in the middle of the screen (bank items, the world map), hold still a moment first. Settings → Controls → Gestures, or the One-finger camera tile in quick settings.
+- Interface zones follow RuneLite's side panel: open or close it and the inventory and minimap zones move with the game, while the sidebar zone shrinks to the icon strip (it follows the panel by itself now, nothing to resize).
 
 ## 3 December 2026
 
