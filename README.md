@@ -38,6 +38,20 @@ are no macros, auto-repeat, timers or screen reading, and there won't be.
 RuneScape and Old School RuneScape are trademarks of Jagex Ltd; RuneLite is a trademark of its
 developers. Please don't call this "RuneLite for Android".
 
+## Quick start
+
+<a href="../../releases/latest/download/runedroid-release.apk"><img src="https://img.shields.io/badge/Download-APK-7A2A1A?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="48"></a>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.runedroid%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fadas111222333-hue%2Frunedroid%22%2C%22author%22%3A%22Smuk%22%2C%22name%22%3A%22RuneDroid%22%7D"><img src="docs/badge_obtainium.png" alt="Get it on Obtainium" height="48"></a>
+
+1. Install the APK (allow your browser to install apps when it asks). Or add it to
+   [Obtainium](https://github.com/ImranR98/Obtainium), which installs and updates apps straight
+   from GitHub. RuneDroid also finds its own updates.
+2. Open RuneDroid → **Install & play**. It downloads the Linux environment (~200 MB) once.
+3. **Log in with Jagex Account**, then tap **Play**.
+
+Needs Android 8+ on 64-bit ARM, best on Snapdragon. More: [Install](#install),
+[Logging in](#logging-in), [Controls](#controls), [Troubleshooting](#troubleshooting).
+
 ## What it is
 
 Play Old School RuneScape with the official, unmodified **RuneLite** on Android, with real GPU
@@ -212,15 +226,30 @@ Mesa knobs (`TU_DEBUG=…`, `ZINK_DEBUG=…`) go into Settings → Extra environ
 
 ## Building it yourself
 
-Everything builds on GitHub Actions: fork the repo, enable Actions, and push to the `runedroid`
-branch.
+Don't want to trust a stranger's APK? Build your own from this code, on GitHub's servers, in
+about 20 minutes. No computer needed, a phone browser works:
+
+1. **Fork** this repo (top right), then open your fork's **Actions** tab and enable workflows.
+2. **Actions → RuneDroid → Run workflow** on the `runedroid` branch. The first run also builds
+   the Linux environment, since your fork doesn't have one yet (the newest Mesa, about an hour).
+3. Install `runedroid-release.apk` from your fork's **Releases**. Your copy downloads the
+   environment from your fork too.
+
+Without your own signing key the build uses a throwaway one that changes every run, so each new
+build only installs after uninstalling the last (which also logs you out). Add your own key (see
+[Signing](#signing)) and your builds update each other like normal. Your builds can't update
+over the official app, or the other way round: Android only installs updates signed with the
+same key.
+
+What the two jobs do:
 
 - **Build APK** compiles the app (about 15 minutes) and publishes it as its own release
   (`v0.1.<run number>`, marked Latest, so each version keeps its download count). It also updates
   `apk-latest`, where versions before 0.1.82 look for updates.
 - **Build Linux environment** builds the Debian arm64 environment with the newest Mesa (on GitHub's
-  arm64 runner) and publishes `rootfs-latest`. It reruns when `rootfs/` changes, or by hand. Its
-  notes carry the earlier download count over, since replacing the files resets it.
+  arm64 runner) and publishes `rootfs-latest`, signed with your key if you set one up. It reruns
+  when `rootfs/` changes, or by hand. Its notes carry the earlier download count over, since
+  replacing the files resets it.
 
 Locally: Android SDK + the NDK from `lorie/version.gradle`, then
 `git submodule update --init --recursive && scripts/fetch-proot.sh && ./gradlew :runedroid:assembleRelease`.

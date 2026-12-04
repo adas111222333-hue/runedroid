@@ -255,7 +255,7 @@
             <EditTextPreference
                 app:key="rd_keybar_keys"
                 app:title="Quick-key bar keys"
-                app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace, Delete, Insert, and - = ; [ ] / `"
+                app:summary="Comma separated. Esc, Space, Enter, Tab, Ctrl, Alt, Shift, 0-9, F1-F12, A-Z, Up/Down/Left/Right, PgUp, PgDn, Home, End, Backspace, Delete, Insert, - = ; [ ] / `, and Paste, Copy, Cut (the phone and the game share the clipboard)"
                 app:defaultValue="Esc, Space, 1, 2, 3, 4, 5, Ctrl"
                 app:dependency="rd_show_keybar"
                 app:iconSpaceReserved="false" />

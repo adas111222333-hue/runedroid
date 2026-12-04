@@ -220,6 +220,8 @@ public final class GameKeyboard {
                 }
                 if (ri == 0 && fnMode && name.length() == 1 && FN_FROM.indexOf(name.charAt(0)) >= 0)
                     name = "F" + (FN_FROM.indexOf(name.charAt(0)) + 1);
+                else if (fnMode && ("c".equals(name) || "v".equals(name) || "x".equals(name)))
+                    name = "c".equals(name) ? "Copy" : "v".equals(name) ? "Paste" : "Cut"; // the usual Ctrl+C / V / X
                 r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight));
             }
             // Rows share the height, so they stretch live while you drag the resize handle.
@@ -572,6 +574,26 @@ public final class GameKeyboard {
                     default:
                         return true;
                 }
+            });
+            return k;
+        }
+
+        final int shortcut = Keys.shortcut(name);
+        if (shortcut >= 0) { // Copy / Paste / Cut: one tap = that one shortcut
+            setLegend(k, name, keyH);
+            k.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        shape(v).setPressed(true);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        Keys.sendShortcut(a.getLorieView(), shortcut);
+                        // fall through
+                    case MotionEvent.ACTION_CANCEL:
+                        shape(v).setPressed(false);
+                        return true;
+                }
+                return true;
             });
             return k;
         }

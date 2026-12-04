@@ -74,8 +74,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::Signing key missing: add the RUNEDROID_KEYSTORE_B64 and RUNEDROID_KEYSTORE_PASSWORD secrets (repo Settings → Secrets and variables → Actions). See README → Signing."
-            exit 1
+            # A fork without its own key still builds, with a throwaway debug key (new every run,
+            # so each build installs only after uninstalling the last one). README → Signing.
+            echo "::warning::No signing key secrets (RUNEDROID_KEYSTORE_B64 / RUNEDROID_KEYSTORE_PASSWORD): building with a throwaway debug key. See README → Signing."
+            exit 0
           fi
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "RUNEDROID_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
@@ -93,6 +95,7 @@ jobs:
           echo "SIGNING_SHA256=$fp" >> "$GITHUB_ENV"
           echo "Signed with SHA-256 $fp"
           rm -f "$RUNNER_TEMP/release.jks"
+          [ -n "${RUNEDROID_KEYSTORE:-}" ] || echo "SIGNING_NOTE= (throwaway debug key: this fork has no signing key set up)" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -118,7 +121,7 @@ jobs:
 
             Download `runedroid-release.apk` below and install it. Already have RuneDroid? It finds this update by itself.
 
-            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
+            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`${{ env.SIGNING_NOTE }}
           files: runedroid/build/outputs/apk/release/runedroid-release.apk
 
       # Copies installed before versioned releases look here for updates: keep it current.
@@ -138,13 +141,15 @@ jobs:
 
             Kept up to date so older versions of the app can still update. To download the app, use the Latest release instead.
 
-            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`
+            Signing certificate SHA-256: `${{ env.SIGNING_SHA256 }}`${{ env.SIGNING_NOTE }}
           files: runedroid/build/outputs/apk/release/runedroid-release.apk
 
   rootfs:
     name: Build Linux environment
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
+    env:
+      HAS_KEY: ${{ secrets.RUNEDROID_KEYSTORE_B64 != '' && secrets.RUNEDROID_KEYSTORE_PASSWORD != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -188,7 +193,7 @@ jobs:
       # The app only unpacks an environment signed with its own key (EnvSignature.java), so a
       # copy from anywhere else, like a repo that took over an old GitHub name, is refused.
       - name: Sign the new environment
-        if: steps.check.outputs.build == 'true'
+        if: steps.check.outputs.build == 'true' && env.HAS_KEY == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.RUNEDROID_KEYSTORE_B64 }}
           KEYSTORE_PASSWORD: ${{ secrets.RUNEDROID_KEYSTORE_PASSWORD }}
@@ -197,7 +202,7 @@ jobs:
       # An environment published before signing existed (or re-uploaded by hand) gets its
       # signature added without rebuilding it.
       - name: Sign the current environment if it isn't yet
-        if: steps.check.outputs.build != 'true'
+        if: steps.check.outputs.build != 'true' && env.HAS_KEY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           KEYSTORE_B64: ${{ secrets.RUNEDROID_KEYSTORE_B64 }}
@@ -242,6 +247,7 @@ jobs:
             Debian arm64 + OpenJDK 21 + Mesa Turnip/Zink + RuneLite launcher. Built from ${{ github.sha }}
 
             Downloads before this build: ${{ env.EARLIER_DOWNLOADS }}
+          fail_on_unmatched_files: false # no .sig files in a fork without a signing key
           files: |
             rootfs-arm64.tar.zst
             rootfs-arm64.tar.xz

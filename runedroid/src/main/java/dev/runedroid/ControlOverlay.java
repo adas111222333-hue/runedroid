@@ -1324,6 +1324,13 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
             for (String name : s.keybarKeys().split(",")) {
                 if (name.trim().isEmpty()) continue;
+                int sc = Keys.shortcut(name);
+                if (sc >= 0) { // Copy / Paste / Cut
+                    TextView k = keyView(Keys.shortcutLabel(name), h);
+                    bindShortcut(k, sc);
+                    bar.addView(k);
+                    continue;
+                }
                 int code = Keys.code(name);
                 if (code < 0) continue; // unknown names are skipped (settings explains the format)
                 TextView k = keyView(Keys.label(name), h);
@@ -1358,6 +1365,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             });
         }
 
+        /** Copy / Paste / Cut: one tap sends that one Ctrl shortcut. */
+        void bindShortcut(TextView k, int key) {
+            k.setOnClickListener(v -> { if (!editing) Keys.sendShortcut(a.getLorieView(), key); });
+        }
+
         /** Key buttons from settings: one movable, resizable button per key. */
         void addKeyButtons(int size) {
             java.util.Map<String, Integer> seen = new java.util.HashMap<>();
@@ -1365,16 +1377,17 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             String[] list = s.keyButtons().split(",");
             for (int at = 0; at < list.length; at++) {
                 String name = list[at].trim();
-                int code = Keys.code(name);
-                if (name.isEmpty() || code < 0) continue; // unknown names are skipped (settings explains the format)
+                int code = Keys.code(name), sc = Keys.shortcut(name);
+                if (name.isEmpty() || (code < 0 && sc < 0)) continue; // unknown names are skipped (settings explains the format)
                 String base = "key_" + name.toLowerCase(java.util.Locale.ROOT);
                 int n = seen.merge(base, 1, Integer::sum);
-                String label = Keys.label(name);
+                String label = sc >= 0 ? Keys.shortcutLabel(name) : Keys.label(name);
                 TextView k = button(label, size);
                 if (label.length() > 4) k.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.24f);
                 else if (label.length() > 2) k.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * 0.30f);
                 else if (OsrsStyle.isDigit(label)) k.setTypeface(OsrsStyle.digits(a));
-                bindKey(k, code);
+                if (sc >= 0) bindShortcut(k, sc);
+                else bindKey(k, code);
                 k.setTag(R.id.rd_key_index, at); // its place in the list, to take it out (move mode's bin)
                 // Fresh ones line up along the top, left of the middle; move them where you like.
                 add(k, n == 1 ? base : base + "_" + n, Math.min(0.92f, 0.22f + 0.07f * i), 0.16f);
@@ -1869,7 +1882,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         static final String[][] ADD_KEYS = {
                 {"Esc", "Space", "Enter", "Tab", "Backspace", "Delete", "Ctrl", "Alt", "Shift", "Up", "Down", "Left",
-                        "Right", "PgUp", "PgDn", "Home", "End", "Insert"},
+                        "Right", "PgUp", "PgDn", "Home", "End", "Insert", "Paste", "Copy"},
                 {"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"},
                 {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"},
                 {"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S",
@@ -1909,7 +1922,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             for (int sec = 0; sec < ADD_KEYS.length; sec++) {
                 m.section(a.getString(ADD_KEY_SECTIONS[sec]));
                 for (String name : ADD_KEYS[sec])
-                    m.tile(Keys.label(name), false, () -> { close.run(); addKeyButton(name); });
+                    m.tile(Keys.shortcut(name) >= 0 ? name : Keys.label(name), false, () -> { close.run(); addKeyButton(name); });
             }
             m.hint(a.getString(R.string.rd_move_add_hint));
             root.addView(m.scrim);
@@ -1923,7 +1936,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             String base = "key_" + name.toLowerCase(java.util.Locale.ROOT);
             int n = 0;
             for (String k : next.split(","))
-                if (Keys.code(k.trim()) >= 0 && ("key_" + k.trim().toLowerCase(java.util.Locale.ROOT)).equals(base)) n++;
+                if ((Keys.code(k.trim()) >= 0 || Keys.shortcut(k.trim()) >= 0)
+                        && ("key_" + k.trim().toLowerCase(java.util.Locale.ROOT)).equals(base)) n++;
             String pos = "rd_pos_" + layoutName() + "_" + (n == 1 ? base : base + "_" + n);
             pushUndo(snapshot(true, Settings.KEY_BUTTONS, pos + "_x", pos + "_y", pos + "_s"));
             p.edit().putString(Settings.KEY_BUTTONS, next)

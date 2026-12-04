@@ -68,6 +68,34 @@ public final class Keys {
         return l == null ? name.trim() : l;
     }
 
+    /**
+     * Clipboard shortcuts that act as one key: "Paste" (Ctrl+V), "Copy" (Ctrl+C), "Cut" (Ctrl+X).
+     * The letter's key code, or -1. The phone and the game share the clipboard, so Paste works
+     * wherever RuneLite takes Ctrl+V (its side panels, search boxes, the login screen).
+     */
+    public static int shortcut(String name) {
+        switch (name.trim().toLowerCase(Locale.ROOT)) {
+            case "paste": return KeyEvent.KEYCODE_V;
+            case "copy": return KeyEvent.KEYCODE_C;
+            case "cut": return KeyEvent.KEYCODE_X;
+            default: return -1;
+        }
+    }
+
+    /** One tap of a shortcut: Ctrl down, the key, Ctrl up (like pressing Ctrl+V on a keyboard). */
+    public static void sendShortcut(com.termux.x11.LorieView lv, int key) {
+        if (lv == null) return;
+        lv.sendKeyEvent(0, KeyEvent.KEYCODE_CTRL_LEFT, true);
+        lv.sendKeyEvent(0, key, true);
+        lv.sendKeyEvent(0, key, false);
+        lv.sendKeyEvent(0, KeyEvent.KEYCODE_CTRL_LEFT, false);
+    }
+
+    public static String shortcutLabel(String name) {
+        String n = name.trim().toLowerCase(Locale.ROOT);
+        return n.isEmpty() ? n : Character.toUpperCase(n.charAt(0)) + n.substring(1);
+    }
+
     /** Modifiers latch on tap (like holding them on a real keyboard) instead of press-and-release. */
     public static boolean isSticky(int code) {
         return code == KeyEvent.KEYCODE_CTRL_LEFT || code == KeyEvent.KEYCODE_ALT_LEFT || code == KeyEvent.KEYCODE_SHIFT_LEFT;

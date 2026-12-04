@@ -6,6 +6,10 @@ apply from: '../lorie/version.gradle'
 def rootfsUrl = project.findProperty('runedroidRootfsUrl') ?: (System.getenv('GITHUB_REPOSITORY')
         ? "https://github.com/${System.getenv('GITHUB_REPOSITORY')}/releases/download/rootfs-latest/rootfs-arm64.tar.zst"
         : "")
+// Builds with a release key check the environment's signature (EnvSignature.java). A fork built
+// without one (a throwaway debug key) has no signed environment to check against.
+def hasReleaseKey = (System.getenv('RUNEDROID_KEYSTORE') ?: findProperty('runedroidKeystore')) &&
+        (System.getenv('RUNEDROID_KEYSTORE_PASSWORD') ?: findProperty('runedroidKeystorePassword'))
 
 android {
     namespace 'dev.runedroid'
@@ -24,6 +28,7 @@ android {
         versionCode Math.max(1, run)
         versionName "0.1.${run}"
         buildConfigField "String", "DEFAULT_ROOTFS_URL", "\"${rootfsUrl}\""
+        buildConfigField "boolean", "VERIFY_ENV", hasReleaseKey ? "true" : "false"
         buildConfigField "long", "BUILD_TIME", "${System.currentTimeMillis()}L"
         // Oldest Linux environment this APK works with ("built=" in /etc/runedroid-release).
         // Bump this when app changes depend on something new in the environment.

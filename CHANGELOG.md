@@ -4,6 +4,7 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 3 December 2026
 
+- Copy / Paste / Cut: tap Fn on the built-in keyboard and C / V / X become them (the phone and the game share the clipboard). Also as key buttons and on the quick-key bar.
 - Safer installs: the app only unpacks a Linux environment signed with RuneDroid's own key.
 - New app icon: RuneDroid's own dagger.
 - RuneDroid has a Discord now: the Discord button on the main screen, or Settings → App → Community.

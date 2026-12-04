@@ -31,6 +31,7 @@ final class EnvSignature {
 
     /** Only the built-in download is checked: a URL typed into Settings is the user's own choice. */
     static boolean required(Context ctx, String url) {
+        if (!BuildConfig.VERIFY_ENV) return false; // a fork built without a signing key
         if (url == null || url.isEmpty() || !url.equals(BuildConfig.DEFAULT_ROOTFS_URL)) return false;
         // Local debug builds are signed with a debug key that never signed an environment.
         return (ctx.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) == 0;
