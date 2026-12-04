@@ -1,4 +1,4 @@
-# RuneDroid
+<p align="center"><img src="docs/banner.png" alt="RuneDroid: unmodified RuneLite on Android"></p>
 
 [![Latest version](https://img.shields.io/github/v/release/adas111222333-hue/runedroid?label=latest)](../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/adas111222333-hue/runedroid/total)](../../releases)
