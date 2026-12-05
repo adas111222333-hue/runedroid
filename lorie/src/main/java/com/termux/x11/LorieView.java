@@ -593,6 +593,23 @@ public class LorieView extends FrameLayout implements InputStub {
         return new Rect(viewport);
     }
 
+    private android.view.PointerIcon rdNoPointer, rdArrow;
+
+    /**
+     * RuneDroid: over the game picture the game draws its own cursor, so the phone's pointer is
+     * hidden there. Outside it (black bars, the strip a docked keyboard takes) the game's cursor
+     * can't follow, so the phone's pointer shows instead of the mouse just vanishing.
+     */
+    @Override
+    public android.view.PointerIcon onResolvePointerIcon(android.view.MotionEvent event, int pointerIndex) {
+        if (rdNoPointer == null) {
+            rdNoPointer = android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_NULL);
+            rdArrow = android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_ARROW);
+        }
+        boolean onPicture = viewport.contains((int) event.getX(pointerIndex), (int) event.getY(pointerIndex));
+        return connected() && onPicture ? rdNoPointer : rdArrow;
+    }
+
     /** RuneDroid: run after the drawn area moved or changed size (keyboard, rotation, resolution). */
     public static volatile Runnable rdOnViewport;
 

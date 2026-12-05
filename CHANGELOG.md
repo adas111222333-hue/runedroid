@@ -4,6 +4,10 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 5 December 2026
 
+- Mouse over RuneDroid's own things:
+  - The game's cursor no longer stops while the mouse is over an on-screen button (it looked like lag); it keeps following underneath.
+  - The phone's pointer shows wherever the game's cursor can't: a hand over the buttons, an arrow over the keyboard and menus, and an arrow outside the game picture (black bars). The mouse no longer vanishes there.
+  - Hovering near faded buttons brings them back. The scroll wheel over a menu or the keyboard no longer zooms the game behind it. Clicking a button with the mouse doesn't vibrate the phone.
 - Playing with a mouse and no keyboard got better:
   - The on-screen key buttons (Space, the quick-key bar, ⌨, ⇧) stay. Only 🎥, right-click, ↕ and ↻ step aside, since the mouse does those. With a keyboard or controller everything steps aside as before.
   - The mouse's side buttons press keys: button 4 = Space (continue in dialogues), button 5 = Shift held while you hold it (shift-click to drop). Pick any key, right click, the middle button or nothing in Settings → Controls → Mouse or quick settings → Mouse. Each press is one key press. (Button 4 used to right-click.)

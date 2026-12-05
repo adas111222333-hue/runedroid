@@ -907,7 +907,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 int act = e.getActionMasked();
                 if (s.haptics() && (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN)) {
                     int i = e.getActionIndex();
-                    if (hitsControl(e.getX(i), e.getY(i)))
+                    // Fingers get a tap on our buttons; a mouse click doesn't buzz the phone.
+                    if (e.getToolType(i) != MotionEvent.TOOL_TYPE_MOUSE && hitsControl(e.getX(i), e.getY(i)))
                         performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                 }
                 if (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN) {
@@ -985,6 +986,67 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     }
                 }
                 return super.dispatchTouchEvent(e);
+            }
+
+            // ---------------------------------------------------------- a real mouse over our things
+
+            private android.view.PointerIcon hand, arrow;
+
+            /** Our button, keyboard or menu under the mouse (not the see-through FPS line), or null. */
+            View pointedAt(float x, float y) {
+                for (int i = getChildCount() - 1; i >= 0; i--) {
+                    View v = getChildAt(i);
+                    if (v.getVisibility() != View.VISIBLE || !inside(v, x, y, 0)) continue;
+                    if (v.isClickable() || v.getTag(R.id.rd_overlay_id) != null) return v;
+                }
+                return null;
+            }
+
+            /**
+             * The game draws its cursor under our buttons and menus, and Termux:X11 hides the
+             * phone's pointer over the game, so the mouse used to vanish over them. Over them the
+             * phone's pointer shows: a hand on the buttons, an arrow on the keyboard and menus.
+             * Anywhere else this says nothing and the game view decides.
+             */
+            @Override
+            public android.view.PointerIcon onResolvePointerIcon(MotionEvent e, int i) {
+                View v = pointedAt(e.getX(i), e.getY(i));
+                if (v == null) return null;
+                if (hand == null) {
+                    hand = android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_HAND);
+                    arrow = android.view.PointerIcon.getSystemIcon(getContext(), android.view.PointerIcon.TYPE_ARROW);
+                }
+                return v.getTag(R.id.rd_overlay_id) != null ? hand : arrow;
+            }
+
+            /**
+             * A button takes the mouse's hover, which used to stop the game's cursor until the
+             * mouse left it (it looked like lag). The floating buttons now let the hover through as
+             * well, so the game's cursor keeps up underneath. Hovering near faded buttons wakes them.
+             */
+            @Override
+            public boolean dispatchHoverEvent(MotionEvent e) {
+                boolean handled = super.dispatchHoverEvent(e);
+                if (editing) return handled;
+                int act = e.getActionMasked();
+                if (faded && (act == MotionEvent.ACTION_HOVER_MOVE || act == MotionEvent.ACTION_HOVER_ENTER)
+                        && nearControl(e.getX(), e.getY()))
+                    wake();
+                View v = pointedAt(e.getX(), e.getY());
+                if (v != null && v.getTag(R.id.rd_overlay_id) != null) return false;
+                return handled;
+            }
+
+            /** The wheel over a menu or the keyboard stays there (no zooming the game behind it). */
+            @Override
+            public boolean dispatchGenericMotionEvent(MotionEvent e) {
+                if (super.dispatchGenericMotionEvent(e)) return true;
+                if (e.getActionMasked() == MotionEvent.ACTION_SCROLL
+                        && e.isFromSource(android.view.InputDevice.SOURCE_CLASS_POINTER)) {
+                    View v = pointedAt(e.getX(), e.getY());
+                    return v != null && v.getTag(R.id.rd_overlay_id) == null;
+                }
+                return false;
             }
 
             /** The game window's view (the one Termux:X11 reads touches from). */
