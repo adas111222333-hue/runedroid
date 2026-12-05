@@ -90,8 +90,11 @@ final class Gamepad implements MainActivity.RdInputHook {
     public boolean onKey(KeyEvent e) {
         if (ControlOverlay.afk) {
             int c = e.getKeyCode();
-            // Back shows the unlock button, volume stays volume.
-            if (c == KeyEvent.KEYCODE_BACK || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN
+            // Back shows the unlock button, volume stays volume. (A mouse's side button also
+            // arrives as Back, but it's a game key now, so it wakes the screen like any key.)
+            boolean mouseSide = e.isFromSource(android.view.InputDevice.SOURCE_MOUSE)
+                    || e.isFromSource(android.view.InputDevice.SOURCE_MOUSE_RELATIVE);
+            if ((c == KeyEvent.KEYCODE_BACK && !mouseSide) || c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN
                     || c == KeyEvent.KEYCODE_VOLUME_MUTE) return false;
             // A key or controller button press wakes the AFK screen; that press doesn't reach the game.
             if (e.getAction() == KeyEvent.ACTION_DOWN) ControlOverlay.wakeFromAfk(false);

@@ -147,6 +147,7 @@ final class QuickSettings {
         if (XTiler.active) twoClients(body);
         afk(body);
         touch(body);
+        if (ControlOverlay.mouseConnected() || s.mouseLock()) mouse(body);
         buttons(body);
         layouts(body);
         keyboard(body);
@@ -412,6 +413,51 @@ final class QuickSettings {
         boolean buzz = s.haptics();
         t.add(toggle(R.string.rd_qs_haptics, buzz, () -> s.setBool(Settings.HAPTICS, !buzz)));
         grid(body, t, cols);
+    }
+
+    /** A real mouse: lock it to the game (and its speed then), and what its side buttons press. */
+    private void mouse(LinearLayout body) {
+        header(body, R.string.rd_qs_sec_mouse);
+        List<View> t = new ArrayList<>();
+        boolean lock = s.mouseLock();
+        t.add(toggle(R.string.rd_qs_mouse_lock, lock, () -> {
+            s.setBool(Settings.MOUSE_LOCK, !lock); // Termux:X11 picks this up by itself
+            if (!lock) Toast.makeText(a, R.string.rd_qs_mouse_lock_tip, Toast.LENGTH_LONG).show();
+        }));
+        if (lock) { // speed only applies to a locked mouse (unlocked it's the phone's pointer)
+            int[] speeds = {50, 75, 100, 125, 150, 200, 300};
+            int si = nearest(speeds, s.mouseSpeed());
+            t.add(tile(str(R.string.rd_qs_mouse_speed), speeds[si] + "%", false, () -> {
+                s.setInt(Settings.MOUSE_SPEED, speeds[(si + 1) % speeds.length]);
+                h.reopen();
+            }));
+        }
+        t.add(sideButton(R.string.rd_qs_mouse_back, Settings.MOUSE_BACK, s.mouseBackName(), true));
+        t.add(sideButton(R.string.rd_qs_mouse_forward, Settings.MOUSE_FORWARD, s.mouseForwardName(), false));
+        grid(body, t, cols);
+    }
+
+    /** The common picks, in tap order; the rest (1–5, F-keys, Tab…) are in Settings → Mouse. */
+    private static final String[] SIDE_PICKS = {"space", "esc", "shift", "ctrl", "enter", "right", "middle", "off"};
+
+    private View sideButton(int label, String key, String now, boolean back) {
+        int i = java.util.Arrays.asList(SIDE_PICKS).indexOf(now);
+        return tile(str(label), sideName(now), !"off".equals(now), () -> {
+            String next = SIDE_PICKS[(i + 1) % SIDE_PICKS.length]; // not in the list: starts over at Space
+            s.setString(key, next);
+            if (back) TouchInputHandler.rdMouseBack = Settings.mouseAction(next);
+            else TouchInputHandler.rdMouseForward = Settings.mouseAction(next);
+            h.reopen();
+        });
+    }
+
+    private String sideName(String v) {
+        switch (v) {
+            case "right": return str(R.string.rd_qs_mouse_right);
+            case "middle": return str(R.string.rd_qs_mouse_middle);
+            case "off": return str(R.string.rd_qs_off);
+            default: return v.isEmpty() ? v : Character.toUpperCase(v.charAt(0)) + v.substring(1);
+        }
     }
 
     /** What's on screen over the game: the buttons (show, move, size, look) and the zones. */

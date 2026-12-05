@@ -111,6 +111,11 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
             KEYWORDS.put("rd_rl_setup", "gpu plugin fps unlock smooth laggy slow recommended runelite settings");
             KEYWORDS.put("rd_discord", "discord community help server chat support");
+            KEYWORDS.put("rd_mouse_back", "mouse side button 4 back thumb bind space key questing");
+            KEYWORDS.put("rd_mouse_forward", "mouse side button 5 forward thumb bind shift drop key");
+            KEYWORDS.put("pointerCapture", "mouse lock capture pointer speed sensitivity dpi");
+            KEYWORDS.put("capturedPointerSpeedFactor", "mouse speed sensitivity dpi pointer fast slow");
+            KEYWORDS.put("invertScrolling", "mouse wheel scroll reverse invert zoom");
             KEYWORDS.put("rd_kb_hold_symbols", "symbols punctuation ?123 long press hold keyboard special characters numbers");
             KEYWORDS.put("rd_key_buttons", "custom key button hotkey esc space f1 f-keys shortcut");
             KEYWORDS.put("rd_show_afk", "afk idle black screen dark sleep battery burn");

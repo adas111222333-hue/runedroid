@@ -344,19 +344,35 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    /** A real (not on-screen) mouse, alphabetic keyboard or game controller is connected. */
-    static boolean peripheralConnected() {
+    /** A real (not on-screen) alphabetic keyboard or game controller is connected. */
+    static boolean keyboardConnected() {
         if (Gamepad.connected()) return true;
+        for (android.view.InputDevice d : externalDevices())
+            if (d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC) return true;
+        return false;
+    }
+
+    /** A real mouse is connected. */
+    static boolean mouseConnected() {
+        for (android.view.InputDevice d : externalDevices())
+            if ((d.getSources() & android.view.InputDevice.SOURCE_MOUSE) == android.view.InputDevice.SOURCE_MOUSE) return true;
+        return false;
+    }
+
+    private static java.util.List<android.view.InputDevice> externalDevices() {
+        java.util.List<android.view.InputDevice> out = new java.util.ArrayList<>();
         for (int id : android.view.InputDevice.getDeviceIds()) {
             android.view.InputDevice d = android.view.InputDevice.getDevice(id);
             if (d == null || d.isVirtual()) continue;
             if (android.os.Build.VERSION.SDK_INT >= 29 && !d.isExternal()) continue;
-            boolean mouse = (d.getSources() & android.view.InputDevice.SOURCE_MOUSE) == android.view.InputDevice.SOURCE_MOUSE;
-            boolean keyboard = d.getKeyboardType() == android.view.InputDevice.KEYBOARD_TYPE_ALPHABETIC;
-            if (mouse || keyboard) return true;
+            out.add(d);
         }
-        return false;
+        return out;
     }
+
+    /** With only a mouse connected, these buttons step aside: the mouse already does what they do. */
+    private static final java.util.Set<String> MOUSE_DOES = new java.util.HashSet<>(
+            java.util.Arrays.asList("cam", "right", "scroll", "worldcam"));
 
     private static final class Overlay {
         final MainActivity a;
@@ -424,6 +440,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             LorieView.rdOnViewport = () -> { FrameLayout rt = root; if (rt != null) rt.postInvalidate(); };
 
             TouchInputHandler.rdStylusMouse = s.stylusMouse();
+            TouchInputHandler.rdMouseBack = s.mouseBack();
+            TouchInputHandler.rdMouseForward = s.mouseForward();
             if (gamepad != null) gamepad.release(); // the old one lets go of anything it held
             gamepad = new Gamepad(a, s, new Gamepad.Actions() {
                 @Override public void quickSettings() { if (quickHost.isOpen()) closeQuick(); else showQuick(); }
@@ -818,21 +836,25 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         }
 
         /**
-         * Picture-in-picture is view-only: everything hidden. With a real mouse or keyboard
-         * plugged in (and the setting on), the on-screen buttons step aside; 🖱 and ⚙ stay.
+         * Picture-in-picture is view-only: everything hidden. With a real keyboard or controller
+         * plugged in (and the setting on), the on-screen buttons step aside; 🖱 and ⚙ stay. With
+         * just a mouse, only the buttons a mouse already does step aside (keys stay for questing).
          * Quick settings can hide them all, except ⚙ (or 🖱 if ⚙ is turned off) to bring them back.
          */
         void applyVisibility() {
             if (root == null) return;
             boolean pip = a.isInPictureInPictureMode();
-            boolean hide = !editing && s.hideWithPeripherals() && peripheralConnected();
+            boolean aside = !editing && s.hideWithPeripherals();
+            boolean hide = aside && keyboardConnected();
+            boolean mouseOnly = aside && !hide && mouseConnected();
             boolean hideAll = !editing && buttonsHidden;
             String keep = quickBtn != null ? "quick" : "mode";
             for (int i = 0; i < root.getChildCount(); i++) {
                 View v = root.getChildAt(i);
                 Object id = v.getTag(R.id.rd_overlay_id);
                 boolean gone = pip || (id != null && !keep.equals(id)
-                        && (hideAll || (hide && !"mode".equals(id) && !"quick".equals(id))));
+                        && (hideAll || (hide && !"mode".equals(id) && !"quick".equals(id))
+                            || (mouseOnly && MOUSE_DOES.contains(id))));
                 v.setVisibility(gone ? (pip ? View.INVISIBLE : View.GONE) : View.VISIBLE);
             }
         }
@@ -1628,6 +1650,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void showQuick(int scrollY) {
             if (editing || root == null) return;
+            a.setCapturingEnabled(false); // a locked mouse is freed so it can use the menu
             closeQuick();
             View panel = QuickSettings.build(a, s, quickHost, root.getWidth(), root.getHeight());
             root.addView(panel);

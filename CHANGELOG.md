@@ -4,6 +4,12 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 5 December 2026
 
+- Playing with a mouse and no keyboard got better:
+  - The on-screen key buttons (Space, the quick-key bar, ⌨, ⇧) stay. Only 🎥, right-click, ↕ and ↻ step aside, since the mouse does those. With a keyboard or controller everything steps aside as before.
+  - The mouse's side buttons press keys: button 4 = Space (continue in dialogues), button 5 = Shift held while you hold it (shift-click to drop). Pick any key, right click, the middle button or nothing in Settings → Controls → Mouse or quick settings → Mouse. Each press is one key press. (Button 4 used to right-click.)
+  - Lock the mouse to the game, then set its speed (Settings → Mouse, or quick settings → Mouse, which shows up while a mouse is connected). ⚙ frees it for menus; clicking the game locks it again.
+  - Reverse the scroll wheel, if zooming feels backwards.
+
 - Game keyboard symbols, like a phone: tap ?123 (next to Fn) for a page with every symbol (! @ # $ % ^ & * ( ) ~ ` _ + [ ] { } \ | ; : ' " < > ?), ABC goes back. Or hold a letter for the small symbol in its corner (same spot as on the ?123 page, so q is ! under the 1); hold / for ?. With hold on, letters type when you let go. Turn it off in the Fn ⚙ menu or Settings → Keyboard → Hold for symbols. The full-width space bar is one key narrower to make room.
 
 - Fixed lag with sound on. The game's sound went through a device that claimed everything was played instantly, so the game's sound code got stuck waiting on the full pipe while holding a lock the game loop needs. RuneDroid now has its own sound device that reports how much sound is really still waiting, so the game never waits on it; with sound off it plays silence at real speed instead of letting the game make sound 30x too fast. Needs the environment update.

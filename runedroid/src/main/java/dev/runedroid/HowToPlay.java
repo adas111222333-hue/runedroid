@@ -70,6 +70,8 @@ final class HowToPlay {
         row(a, body, "⚙", R.string.rd_howto_quick, R.string.rd_howto_quick_text);
         if (XTiler.active)
             row(a, body, "↔", R.string.rd_howto_two_clients, R.string.rd_howto_two_clients_text);
+        if (ControlOverlay.mouseConnected())
+            row(a, body, "🖲", R.string.rd_howto_mouse, R.string.rd_howto_mouse_text);
         row(a, body, "🎮", R.string.rd_howto_pad, R.string.rd_howto_pad_text);
 
         TextView ok = new TextView(a);

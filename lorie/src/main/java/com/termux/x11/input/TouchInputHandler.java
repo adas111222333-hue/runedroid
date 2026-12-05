@@ -137,6 +137,22 @@ public class TouchInputHandler {
     /** RuneDroid: a stylus works as a mouse (hover moves the cursor, touch clicks, pen button right-clicks). */
     public static volatile boolean rdStylusMouse = false;
 
+    /**
+     * RuneDroid: what a real mouse's side buttons do (Back = button 4, Forward = button 5). An
+     * Android key code (held while the button is held, like a key), or one of these.
+     */
+    public static final int RD_MB_OFF = -1, RD_MB_RIGHT = -2, RD_MB_MIDDLE = -3;
+    public static volatile int rdMouseBack = KeyEvent.KEYCODE_SPACE, rdMouseForward = KeyEvent.KEYCODE_SHIFT_LEFT;
+
+    /** One side-button press or release = that key or button going down or up, nothing more. */
+    private void rdMouseSideButton(int action, boolean down) {
+        LorieView lv = mActivity.getLorieView();
+        if (lv == null || action == RD_MB_OFF) return;
+        if (action == RD_MB_RIGHT) lv.sendMouseEvent(-1, -1, InputStub.BUTTON_RIGHT, down, true);
+        else if (action == RD_MB_MIDDLE) lv.sendMouseEvent(-1, -1, InputStub.BUTTON_MIDDLE, down, true);
+        else if (action > 0) lv.sendKeyEvent(0, action, down);
+    }
+
     /** RuneDroid, two clients side by side: true if a touch here (fractions of the X screen)
      *  should only pick that client. */
     public interface RdTapGate { boolean pickOnly(float x, float y); }
@@ -1572,14 +1588,18 @@ public class TouchInputHandler {
             return true;
         }
 
-        if (k == KEYCODE_BACK) {
-            if (e.isFromSource(InputDevice.SOURCE_MOUSE) || e.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE)) {
-                if (e.getRepeatCount() != 0) // ignore auto-repeat
-                    return true;
-                if (e.getAction() == KeyEvent.ACTION_UP || e.getAction() == KeyEvent.ACTION_DOWN)
-                    mActivity.getLorieView().sendMouseEvent(-1, -1, InputStub.BUTTON_RIGHT, e.getAction() == KeyEvent.ACTION_DOWN, true);
+        // RuneDroid: Android turns a mouse's side buttons into Back / Forward keys; they do what
+        // Settings → Mouse say instead (Space and Shift unless changed).
+        if ((k == KEYCODE_BACK || k == KeyEvent.KEYCODE_FORWARD)
+                && (e.isFromSource(InputDevice.SOURCE_MOUSE) || e.isFromSource(InputDevice.SOURCE_MOUSE_RELATIVE))) {
+            if (e.getRepeatCount() != 0) // ignore auto-repeat
                 return true;
-            }
+            if (e.getAction() == KeyEvent.ACTION_UP || e.getAction() == KeyEvent.ACTION_DOWN)
+                rdMouseSideButton(k == KEYCODE_BACK ? rdMouseBack : rdMouseForward, e.getAction() == KeyEvent.ACTION_DOWN);
+            return true;
+        }
+
+        if (k == KEYCODE_BACK) {
 
             if (e.getScanCode() == KEY_BACK && e.getDevice().getKeyboardType() != KEYBOARD_TYPE_ALPHABETIC || e.getScanCode() == 0) {
                 backButtonAction.accept(k, e.getAction() == KeyEvent.ACTION_DOWN);

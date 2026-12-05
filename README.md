@@ -186,8 +186,10 @@ The saved login stays in the app's private storage. It's never included in backu
   = camera, L1/R1 = zoom, press the left stick = middle mouse, Start = quick settings, Select =
   keyboard; X, Y, L2, R2 and R3 are yours to set (Settings → Controls). One press = one input.
 - **Pen / stylus:** hover moves the cursor, touching clicks, the pen's button right-clicks.
-- **A real mouse or keyboard** works as-is; the on-screen buttons step aside while one (or a
-  controller) is connected.
+- **A real mouse or keyboard** works as-is. With a keyboard or controller connected the on-screen
+  buttons step aside; with just a mouse, only the ones it replaces do (key buttons stay). The
+  mouse's side buttons press keys (Space and held Shift by default, any key in Settings → Mouse),
+  and the mouse can be locked to the game with its own speed.
 - **Shortcuts:** long-press the RuneDroid icon for Play (or Play each character / both).
 - **If RuneLite closes by itself**, the main screen offers to reopen it (with two clients, a
   banner in the game reopens the one that closed).

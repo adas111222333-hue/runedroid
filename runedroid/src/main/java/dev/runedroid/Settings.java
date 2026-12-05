@@ -275,6 +275,30 @@ public final class Settings {
     public static final String KB_HOLD_SYMBOLS = "rd_kb_hold_symbols";
     public boolean kbHoldSymbols() { return p.getBoolean(KB_HOLD_SYMBOLS, true); }
     public boolean hideWithPeripherals() { return p.getBoolean(HIDE_WITH_PERIPHERALS, true); }
+
+    // A real mouse. Lock and speed are Termux:X11's own settings (same names), read live by its
+    // input handler: locked, the mouse goes straight to the game and its speed can be set.
+    public static final String MOUSE_LOCK = "pointerCapture";
+    public static final String MOUSE_SPEED = "capturedPointerSpeedFactor"; // percent
+    public static final String MOUSE_BACK = "rd_mouse_back", MOUSE_FORWARD = "rd_mouse_forward";
+    public boolean mouseLock() { return p.getBoolean(MOUSE_LOCK, false); }
+    public int mouseSpeed() { return p.getInt(MOUSE_SPEED, 100); }
+    public String mouseBackName() { return p.getString(MOUSE_BACK, "space"); }
+    public String mouseForwardName() { return p.getString(MOUSE_FORWARD, "shift"); }
+    public int mouseBack() { return mouseAction(mouseBackName()); }
+    public int mouseForward() { return mouseAction(mouseForwardName()); }
+
+    /** A side-button setting → what TouchInputHandler does with it (a key code, or a mouse button). */
+    static int mouseAction(String v) {
+        switch (v) {
+            case "off": return com.termux.x11.input.TouchInputHandler.RD_MB_OFF;
+            case "right": return com.termux.x11.input.TouchInputHandler.RD_MB_RIGHT;
+            case "middle": return com.termux.x11.input.TouchInputHandler.RD_MB_MIDDLE;
+            default:
+                int c = Keys.code(v);
+                return c < 0 ? com.termux.x11.input.TouchInputHandler.RD_MB_OFF : c;
+        }
+    }
     /** "brown", "dark", or "auto" (follows the phone's dark mode). */
     public String kbTheme() { return p.getString(KB_THEME, "brown"); }
     public void setKbTheme(String v) { p.edit().putString(KB_THEME, v).apply(); }

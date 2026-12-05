@@ -275,6 +275,16 @@
     <string name="rd_qs_rotate_keys">Arrow keys</string>
     <string name="rd_qs_world_drag">One-finger camera</string>
     <string name="rd_qs_sec_touch">Touch</string>
+    <string name="rd_qs_sec_mouse">Mouse</string>
+    <string name="rd_howto_mouse">Mouse</string>
+    <string name="rd_howto_mouse_text">The side buttons press keys: Space for dialogues and held Shift for shift-click dropping, unless you change them. ⚙ → Mouse: pick their keys, lock the mouse to the game and set its speed.</string>
+    <string name="rd_qs_mouse_lock">Lock to game</string>
+    <string name="rd_qs_mouse_lock_tip">Click the game to lock the mouse to it. Tap ⚙ to free it for menus.</string>
+    <string name="rd_qs_mouse_speed">Speed</string>
+    <string name="rd_qs_mouse_back">Side button 4</string>
+    <string name="rd_qs_mouse_forward">Side button 5</string>
+    <string name="rd_qs_mouse_right">Right click</string>
+    <string name="rd_qs_mouse_middle">Middle</string>
     <string name="rd_qs_sec_buttons">Buttons and zones</string>
     <string name="rd_qs_zones">Zones</string>
     <string name="rd_qs_zones_set">Set up</string>

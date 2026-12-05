@@ -118,6 +118,53 @@
                 app:title="Reset interface zones"
                 app:iconSpaceReserved="false" />
         </PreferenceCategory>
+        <PreferenceCategory app:key="tab_controls_8" app:title="Mouse" app:iconSpaceReserved="false">
+            <Preference
+                app:key="rd_mouse_help"
+                app:title="Bluetooth or USB mouse"
+                app:summary="Works as-is: left and right click, the wheel zooms, hold the wheel and move to turn the camera. The side buttons do what you pick below; each press is one key press."
+                app:selectable="false"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_mouse_back"
+                app:title="Side button 4 (back)"
+                app:defaultValue="space"
+                app:entries="@array/rd_mouse_button_entries"
+                app:entryValues="@array/rd_mouse_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_mouse_forward"
+                app:title="Side button 5 (forward)"
+                app:defaultValue="shift"
+                app:entries="@array/rd_mouse_button_entries"
+                app:entryValues="@array/rd_mouse_button_values"
+                app:useSimpleSummaryProvider="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="pointerCapture"
+                app:title="Lock the mouse to the game"
+                app:summary="The mouse goes straight to the game, so you can set its speed below. Tap ⚙ (or press Esc on a keyboard) to free it for menus; clicking the game locks it again. Tap on-screen buttons with a finger while it's locked."
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SeekBarPreference
+                app:key="capturedPointerSpeedFactor"
+                app:title="Mouse speed (%)"
+                app:summary="While the mouse is locked. Unlocked, it moves at the phone's own pointer speed (search Android settings for pointer speed)."
+                app:dependency="pointerCapture"
+                app:defaultValue="100"
+                app:min="10"
+                android:max="300"
+                app:seekBarIncrement="5"
+                app:showSeekBarValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="invertScrolling"
+                app:title="Reverse the scroll wheel"
+                app:summary="Wheel up zooms out instead of in"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+        </PreferenceCategory>
         <PreferenceCategory app:key="tab_controls_9" app:title="Controller and pen" app:iconSpaceReserved="false">
             <Preference
                 app:key="rd_pad_help"
@@ -326,8 +373,8 @@
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
                 app:key="rd_hide_with_peripherals"
-                app:title="Hide buttons when a mouse or keyboard is plugged in"
-                app:summary="The on-screen buttons step aside while a real mouse, keyboard or game controller is connected and come back when it’s unplugged. ⚙ and 🖱 stay."
+                app:title="Make room for a real keyboard, mouse or controller"
+                app:summary="With a keyboard or game controller connected, the on-screen buttons step aside (⚙ and 🖱 stay). With just a mouse, only the ones a mouse already does step aside (🎥 camera, right-click, ↕ scroll, ↻); key buttons, ⇧ and ⌨ stay for questing. They come back when it’s unplugged."
                 app:defaultValue="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat

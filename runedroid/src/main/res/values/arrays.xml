@@ -9,6 +9,66 @@
         <item>2</item>
     </string-array>
 
+    <!-- What a mouse side button does: a key (held while the button is held) or a mouse button. -->
+    <string-array name="rd_mouse_button_entries">
+        <item>Space (continue in dialogues)</item>
+        <item>Esc (close a window)</item>
+        <item>Shift (held: shift-click, e.g. drop)</item>
+        <item>Ctrl (held)</item>
+        <item>Enter</item>
+        <item>Tab (reply to a private message)</item>
+        <item>Backspace</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>F1</item>
+        <item>F2</item>
+        <item>F3</item>
+        <item>F4</item>
+        <item>F5</item>
+        <item>F6</item>
+        <item>F7</item>
+        <item>F8</item>
+        <item>F9</item>
+        <item>F10</item>
+        <item>F11</item>
+        <item>F12</item>
+        <item>Right click</item>
+        <item>Middle button (hold and move: camera)</item>
+        <item>Nothing</item>
+    </string-array>
+    <string-array name="rd_mouse_button_values">
+        <item>space</item>
+        <item>esc</item>
+        <item>shift</item>
+        <item>ctrl</item>
+        <item>enter</item>
+        <item>tab</item>
+        <item>backspace</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>f1</item>
+        <item>f2</item>
+        <item>f3</item>
+        <item>f4</item>
+        <item>f5</item>
+        <item>f6</item>
+        <item>f7</item>
+        <item>f8</item>
+        <item>f9</item>
+        <item>f10</item>
+        <item>f11</item>
+        <item>f12</item>
+        <item>right</item>
+        <item>middle</item>
+        <item>off</item>
+    </string-array>
+
     <string-array name="rd_keyboard_entries">
         <item>Android keyboard</item>
         <item>Built-in game keyboard (docked under the game)</item>
