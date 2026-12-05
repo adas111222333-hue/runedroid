@@ -249,9 +249,9 @@ public final class GameKeyboard {
                 else if (fnMode && ("c".equals(name) || "v".equals(name) || "x".equals(name)))
                     name = "c".equals(name) ? "Copy" : "v".equals(name) ? "Paste" : "Cut"; // the usual Ctrl+C / V / X
                 // Hold for a symbol: letters and / (not on the ?123 page, not on Copy / Paste / Cut).
-                String hold = c.holdSymbols && !symMode && (letter || "/".equals(name)) && name.length() == 1
+                String holdSym = c.holdSymbols && !symMode && (letter || "/".equals(name)) && name.length() == 1
                         ? symbolFor(name) : null;
-                r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight, hold));
+                r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight, holdSym));
             }
             // Rows share the height, so they stretch live while you drag the resize handle.
             kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -550,7 +550,7 @@ public final class GameKeyboard {
 
     @SuppressLint("ClickableViewAccessibility")
     private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift, float weight,
-                                String hold) {
+                                String holdSym) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
         k.setSingleLine(true);
@@ -704,11 +704,11 @@ public final class GameKeyboard {
                 host.toggleLatch(keyCode);
                 paintLatched(k, host.isLatched(keyCode));
             });
-        } else if (hold != null) {
+        } else if (holdSym != null) {
             // Tap = the letter (typed when you let go, since it can't be taken back), hold = its
             // symbol, typed once at the moment the buzz says so. Letting go after that types nothing.
-            final int[] holdLit = Keys.literal(hold);
-            cap.setHint(hold, (LEGEND & 0x00FFFFFF) | 0xB0000000, keyH * 0.22f);
+            final int[] holdLit = Keys.literal(holdSym);
+            cap.setHint(holdSym, (LEGEND & 0x00FFFFFF) | 0xB0000000, keyH * 0.22f);
             final Runnable[] timer = new Runnable[1];
             final boolean[] held = new boolean[1];
             k.setOnTouchListener((v, e) -> {
@@ -723,7 +723,7 @@ public final class GameKeyboard {
                             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                             com.termux.x11.LorieView lv = a.getLorieView();
                             literalUp(lv, holdLit, literalDown(lv, host, holdLit));
-                            showPreview((TextView) v, hold);
+                            showPreview((TextView) v, holdSym);
                             releaseOneShotShift(host);
                         };
                         v.postDelayed(timer[0], HOLD_MS);
