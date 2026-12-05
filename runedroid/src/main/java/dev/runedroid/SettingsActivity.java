@@ -111,6 +111,7 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
             KEYWORDS.put("rd_rl_setup", "gpu plugin fps unlock smooth laggy slow recommended runelite settings");
             KEYWORDS.put("rd_discord", "discord community help server chat support");
+            KEYWORDS.put("rd_kb_hold_symbols", "symbols punctuation ?123 long press hold keyboard special characters numbers");
             KEYWORDS.put("rd_key_buttons", "custom key button hotkey esc space f1 f-keys shortcut");
             KEYWORDS.put("rd_show_afk", "afk idle black screen dark sleep battery burn");
             KEYWORDS.put("rd_render_scale", "resolution sharpness quality fps blurry");

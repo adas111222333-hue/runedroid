@@ -379,6 +379,12 @@
                 app:useSimpleSummaryProvider="true"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
+                app:key="rd_kb_hold_symbols"
+                app:title="Hold for symbols"
+                app:summary="Hold a letter to type the symbol in its corner (the same one it has on the ?123 page). Letters then type when you let go, so turn this off if you hold letter keys down in the game"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
                 app:key="rd_kb_preview"
                 app:title="Key preview"
                 app:summary="Shows a big copy of the key above your finger while you press it"

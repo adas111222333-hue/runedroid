@@ -167,7 +167,8 @@ The saved login stays in the app's private storage. It's never included in backu
 - **⌨ Game keyboard** (Settings → Keyboard): chunky keys, phone-style Shift (tap = one capital,
   double-tap = caps lock), key preview, brown or dark colours. **Hold Fn ⚙** for its menu: full
   width, split, one-handed or floating style, resize / move it, move the on-screen buttons, and
-  keyboard settings. Tap Fn for F1–F12.
+  keyboard settings. Tap Fn for F1–F12. Symbols like a phone: tap **?123** for the symbol page,
+  or hold a letter for the symbol shown in its corner.
 - **Interface zones:** in move mode (⚙ → Move them → Zones), mark the chat and
   RuneLite's sidebar; in tap mode an up-down drag there scrolls it like a phone list.
 - **Two clients:** Settings → Two clients, then log a second character in from the main screen.

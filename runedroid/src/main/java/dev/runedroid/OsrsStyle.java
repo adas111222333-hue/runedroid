@@ -233,6 +233,8 @@ final class OsrsStyle {
         private final int face, side;
         private int onFace, onSide;
         private boolean pressed, latched;
+        private String hint; // small legend in the top-right corner (the hold-for symbol)
+        private Paint hp;
 
         Keycap(float density, int face, int side) {
             this.d = density;
@@ -242,6 +244,18 @@ final class OsrsStyle {
 
         void setPressed(boolean pressed) {
             if (this.pressed != pressed) { this.pressed = pressed; invalidateSelf(); }
+        }
+
+        void setHint(String text, int color, float size) {
+            hint = text;
+            if (hp == null) {
+                hp = new Paint(Paint.ANTI_ALIAS_FLAG);
+                hp.setTypeface(Typeface.DEFAULT_BOLD);
+                hp.setTextAlign(Paint.Align.RIGHT);
+            }
+            hp.setColor(color);
+            hp.setTextSize(size);
+            invalidateSelf();
         }
 
         void setLatched(boolean on, int onFace, int onSide) {
@@ -268,6 +282,8 @@ final class OsrsStyle {
             p.setShader(new LinearGradient(0, r.top, 0, r.bottom, lighten(f, down ? 0.05f : 0.14f), f, Shader.TileMode.CLAMP));
             c.drawRoundRect(r, rad, rad, p);
             p.setShader(null);
+            if (hint != null)
+                c.drawText(hint, r.right - 3f * d, r.top + 1.5f * d - hp.ascent(), hp);
         }
 
         private static int lighten(int c, float t) {

@@ -121,11 +121,12 @@
     <string name="rd_kb_menu_resize">Resize / move</string>
     <string name="rd_kb_menu_dark">Dark keys</string>
     <string name="rd_kb_menu_preview">Key pop-up</string>
+    <string name="rd_kb_menu_hold_symbols">Hold for symbols</string>
     <string name="rd_kb_menu_left">To the left</string>
     <string name="rd_kb_menu_right">To the right</string>
     <string name="rd_kb_menu_buttons">Move buttons</string>
     <string name="rd_kb_menu_settings">All keyboard settings</string>
-    <string name="rd_kb_fn_tip">Tip: tap Fn for F1–F12 and Copy / Paste / Cut on C / V / X (the phone and the game share the clipboard). Hold Fn ⚙ for keyboard styles, resizing and settings</string>
+    <string name="rd_kb_fn_tip">Tip: tap ?123 for symbols, or hold a letter for the one in its corner. Tap Fn for F1–F12 and Copy / Paste / Cut on C / V / X (the phone and the game share the clipboard). Hold Fn ⚙ for keyboard styles, resizing and settings</string>
     <string name="rd_sustained_unsupported">This device doesn\'t support steady performance mode.</string>
     <string name="rd_zones_reset_done">Interface zones cleared</string>
     <string name="rd_zones_title">Zones</string>
@@ -159,7 +160,7 @@
     <string name="rd_howto_scroll">Chat and sidebar</string>
     <string name="rd_howto_scroll_text">Drag up and down on the chat or the RuneLite sidebar to scroll them.</string>
     <string name="rd_howto_keyboard">Keyboard</string>
-    <string name="rd_howto_keyboard_text">Opens the keyboard. Tap Fn on it for F1–F12 and Copy / Paste, hold Fn for keyboard styles and sizes.</string>
+    <string name="rd_howto_keyboard_text">Opens the keyboard. Tap ?123 for symbols (or hold a letter for the symbol in its corner), Fn for F1–F12 and Copy / Paste, hold Fn for keyboard styles and sizes.</string>
     <string name="rd_howto_camera">Camera</string>
     <string name="rd_howto_camera_stick">Push the joystick to turn the camera.</string>
     <string name="rd_howto_camera_drag">Hold it and drag to turn the camera.</string>

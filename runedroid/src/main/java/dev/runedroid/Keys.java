@@ -63,6 +63,27 @@ public final class Keys {
         return c == null ? -1 : c;
     }
 
+    /** US layout: the symbols Shift makes, and the key each one is on. */
+    private static final String SHIFTED = "!@#$%^&*()_+{}|:\"<>?~";
+    private static final String SHIFTED_ON = "1234567890-=[]\\;',./`";
+
+    /**
+     * How to type one symbol: {key code, 1 if it needs Shift}, or null for anything that isn't a
+     * single symbol. "!" → {1, Shift}, "[" → {[, no Shift}.
+     */
+    public static int[] literal(String name) {
+        if (name == null || name.length() != 1) return null;
+        char ch = name.charAt(0);
+        if (Character.isLetterOrDigit(ch)) return null;
+        int i = SHIFTED.indexOf(ch);
+        if (i >= 0) {
+            Integer c = CODES.get(String.valueOf(SHIFTED_ON.charAt(i)));
+            return c == null ? null : new int[]{c, 1};
+        }
+        Integer c = CODES.get(name);
+        return c == null ? null : new int[]{c, 0};
+    }
+
     public static String label(String name) {
         String l = LABELS.get(name.trim().toLowerCase(Locale.ROOT));
         return l == null ? name.trim() : l;

@@ -34,6 +34,8 @@ public final class GameKeyboard {
 
     /** Number row shows F1–F12 (survives the keyboard being rebuilt). */
     static boolean fnMode;
+    /** ?123 page: the letter keys show symbols instead (back to letters when the keyboard closes). */
+    static boolean symMode;
     /** Resize / move mode (from holding Fn): the handle bar is only shown then. */
     static boolean adjusting;
     /** Keyboard Shift, phone-style: 0 off, 1 = just the next key, 2 = caps lock (double-tap). */
@@ -50,7 +52,7 @@ public final class GameKeyboard {
             {"q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "Backspace"},
             {"gap:0.5", "a", "s", "d", "f", "g", "h", "j", "k", "l", "Enter:1.5"},
             {"Shift", "z", "x", "c", "v", "b", "n", "m", ",", "Up", "."},
-            {"Fn", "Tab", "/", "'", "Space:4", "Left", "Down", "Right"},
+            {"Fn", "?123", "Tab", "/", "'", "Space:3", "Left", "Down", "Right"},
     };
     /** Split: a left half and a right half, six keys wide each, for two thumbs. */
     private static final String[][] SPLIT_LEFT = {
@@ -58,7 +60,7 @@ public final class GameKeyboard {
             {"Tab", "q", "w", "e", "r", "t"},
             {"gap:1", "a", "s", "d", "f", "g"},
             {"Shift:1.5", "z", "x", "c", "v", "gap:0.5"},
-            {"Fn", "/", "Space:4"},
+            {"Fn", "?123", "/", "Space:3"},
     };
     private static final String[][] SPLIT_RIGHT = {
             {"7", "8", "9", "0", "-", "="},
@@ -68,6 +70,23 @@ public final class GameKeyboard {
             {"Space:2", "'", "Left", "Down", "Right"},
     };
     private static final String FN_FROM = "1234567890-=";
+    /**
+     * The ?123 page and hold-for-symbol use the same spots: q is ! (under the 1), a is ~, z is |,
+     * and so on. Holding a letter types what that key shows on the ?123 page; holding / types ?.
+     * On the ?123 page, Shift's spot is ?. Together with the number row (- =) and the / , . keys
+     * that's every symbol on a PC keyboard.
+     */
+    private static final String SYM_FROM = "qwertyuiopasdfghjklzxcvbnm/";
+    private static final String SYM_TO = "!@#$%^&*()~`_+[]{}\\|;:'\"<>?";
+    /** How long to hold a letter for its symbol (Gboard's default). */
+    private static final int HOLD_MS = 300;
+
+    /** The symbol on this key's spot of the ?123 page (or held), or null. */
+    static String symbolFor(String name) {
+        if (name.length() != 1) return null;
+        int i = SYM_FROM.indexOf(Character.toLowerCase(name.charAt(0)));
+        return i < 0 ? null : String.valueOf(SYM_TO.charAt(i));
+    }
 
     private GameKeyboard() {}
 
@@ -180,10 +199,12 @@ public final class GameKeyboard {
         final String orient, style;
         final float d;
         final int keyH, barH, rootW, rootH;
+        final boolean holdSymbols;
 
         Ctx(MainActivity a, Settings s, Host host, String orient, String style, float d, int keyH, int barH, int rootW, int rootH) {
             this.a = a; this.s = s; this.host = host; this.orient = orient; this.style = style;
             this.d = d; this.keyH = keyH; this.barH = barH; this.rootW = rootW; this.rootH = rootH;
+            this.holdSymbols = s.kbHoldSymbols();
         }
 
         boolean portrait() { return rootH > rootW; }
@@ -218,11 +239,19 @@ public final class GameKeyboard {
                     name = spec.substring(0, colon);
                     weight = Float.parseFloat(spec.substring(colon + 1));
                 }
+                boolean letter = name.length() == 1 && Character.isLetter(name.charAt(0));
                 if (ri == 0 && fnMode && name.length() == 1 && FN_FROM.indexOf(name.charAt(0)) >= 0)
                     name = "F" + (FN_FROM.indexOf(name.charAt(0)) + 1);
+                else if (symMode && letter)
+                    name = symbolFor(name);
+                else if (symMode && "Shift".equals(name))
+                    name = "?";
                 else if (fnMode && ("c".equals(name) || "v".equals(name) || "x".equals(name)))
                     name = "c".equals(name) ? "Copy" : "v".equals(name) ? "Paste" : "Cut"; // the usual Ctrl+C / V / X
-                r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight));
+                // Hold for a symbol: letters and / (not on the ?123 page, not on Copy / Paste / Cut).
+                String hold = c.holdSymbols && !symMode && (letter || "/".equals(name)) && name.length() == 1
+                        ? symbolFor(name) : null;
+                r.addView(key(c.a, c.host, name, c.keyH, c.d, shift, weight, hold));
             }
             // Rows share the height, so they stretch live while you drag the resize handle.
             kb.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -328,6 +357,12 @@ public final class GameKeyboard {
         m.tile(a.getString(R.string.rd_kb_menu_buttons), false, () -> {
             close.run();
             host.moveButtons();
+        });
+        boolean holdSyms = s.kbHoldSymbols();
+        m.tile(a.getString(R.string.rd_kb_menu_hold_symbols), holdSyms, () -> {
+            s.raw().edit().putBoolean(Settings.KB_HOLD_SYMBOLS, !holdSyms).apply();
+            close.run();
+            host.refresh();
         });
         m.tile(a.getString(R.string.rd_kb_menu_settings), false, () -> {
             close.run();
@@ -506,7 +541,7 @@ public final class GameKeyboard {
 
     private static boolean isModifier(String name) {
         switch (name) {
-            case "Shift": case "Fn": case "Tab": case "Backspace": case "Enter": case "Space":
+            case "Shift": case "Fn": case "?123": case "Tab": case "Backspace": case "Enter": case "Space":
             case "Up": case "Down": case "Left": case "Right":
                 return true;
         }
@@ -514,7 +549,8 @@ public final class GameKeyboard {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift, float weight) {
+    private static TextView key(MainActivity a, Host host, String name, int keyH, float density, boolean shift, float weight,
+                                String hold) {
         TextView k = new TextView(a);
         k.setGravity(Gravity.CENTER);
         k.setSingleLine(true);
@@ -578,6 +614,60 @@ public final class GameKeyboard {
             return k;
         }
 
+        if (name.equals("?123")) {
+            // Tap: letters ⇄ symbols, like a phone keyboard.
+            setLegend(k, symMode ? "ABC" : "?123", keyH);
+            k.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        shape(v).setPressed(true);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        shape(v).setPressed(false);
+                        symMode = !symMode;
+                        // The keyboard's own Shift goes off (the ?123 page has no Shift key to undo it).
+                        if (symMode && shiftMode != 0 && host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT)) {
+                            shiftMode = 0;
+                            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+                        }
+                        host.refresh();
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        shape(v).setPressed(false);
+                        return true;
+                }
+                return true;
+            });
+            return k;
+        }
+
+        // Symbol keys type exactly what they show, whatever Shift is doing: ! is Shift+1, [ is [
+        // even with Shift held. Every key on the ?123 page works this way.
+        final int[] lit = symMode || Keys.code(name) < 0 ? Keys.literal(name) : null;
+        if (lit != null) {
+            setLegend(k, name, keyH);
+            final boolean[] flipped = new boolean[1];
+            k.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        flipped[0] = literalDown(a.getLorieView(), host, lit);
+                        shape(v).setPressed(true);
+                        liftLegend((TextView) v, true, density);
+                        showPreview((TextView) v);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        literalUp(a.getLorieView(), lit, flipped[0]);
+                        shape(v).setPressed(false);
+                        liftLegend((TextView) v, false, density);
+                        hidePreview();
+                        return true;
+                }
+                return true;
+            });
+            return k;
+        }
+
         final int shortcut = Keys.shortcut(name);
         if (shortcut >= 0) { // Copy / Paste / Cut: one tap = that one shortcut
             setLegend(k, name, keyH);
@@ -614,6 +704,47 @@ public final class GameKeyboard {
                 host.toggleLatch(keyCode);
                 paintLatched(k, host.isLatched(keyCode));
             });
+        } else if (hold != null) {
+            // Tap = the letter (typed when you let go, since it can't be taken back), hold = its
+            // symbol, typed once at the moment the buzz says so. Letting go after that types nothing.
+            final int[] holdLit = Keys.literal(hold);
+            cap.setHint(hold, (LEGEND & 0x00FFFFFF) | 0xB0000000, keyH * 0.22f);
+            final Runnable[] timer = new Runnable[1];
+            final boolean[] held = new boolean[1];
+            k.setOnTouchListener((v, e) -> {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        held[0] = false;
+                        shape(v).setPressed(true);
+                        liftLegend((TextView) v, true, density);
+                        showPreview((TextView) v);
+                        timer[0] = () -> {
+                            held[0] = true;
+                            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                            com.termux.x11.LorieView lv = a.getLorieView();
+                            literalUp(lv, holdLit, literalDown(lv, host, holdLit));
+                            showPreview((TextView) v, hold);
+                            releaseOneShotShift(host);
+                        };
+                        v.postDelayed(timer[0], HOLD_MS);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        v.removeCallbacks(timer[0]);
+                        if (!held[0]) {
+                            a.getLorieView().sendKeyEvent(0, keyCode, true);
+                            a.getLorieView().sendKeyEvent(0, keyCode, false);
+                            releaseOneShotShift(host);
+                        }
+                        // fall through
+                    case MotionEvent.ACTION_CANCEL:
+                        v.removeCallbacks(timer[0]);
+                        shape(v).setPressed(false);
+                        liftLegend((TextView) v, false, density);
+                        hidePreview();
+                        return true;
+                }
+                return true;
+            });
         } else {
             k.setOnTouchListener((v, e) -> {
                 switch (e.getActionMasked()) {
@@ -629,17 +760,40 @@ public final class GameKeyboard {
                         shape(v).setPressed(false);
                         liftLegend((TextView) v, false, density);
                         hidePreview();
-                        // One-shot Shift lets go after one key, like a phone keyboard.
-                        if (shiftMode == 1 && host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT)) {
-                            shiftMode = 0;
-                            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
-                        }
+                        releaseOneShotShift(host);
                         return true;
                 }
                 return true;
             });
         }
         return k;
+    }
+
+    /** One-shot Shift lets go after one key, like a phone keyboard. */
+    private static void releaseOneShotShift(Host host) {
+        if (shiftMode == 1 && host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT)) {
+            shiftMode = 0;
+            host.toggleLatch(KeyEvent.KEYCODE_SHIFT_LEFT);
+        }
+    }
+
+    /**
+     * Presses a symbol the way a keyboard types it: Shift goes down for ! @ # …, or briefly up for
+     * [ ; ' … if Shift happens to be held. Returns whether Shift was flipped (for literalUp).
+     */
+    private static boolean literalDown(com.termux.x11.LorieView lv, Host host, int[] lit) {
+        if (lv == null) return false;
+        boolean needShift = lit[1] != 0;
+        boolean flip = needShift != host.isLatched(KeyEvent.KEYCODE_SHIFT_LEFT);
+        if (flip) lv.sendKeyEvent(0, KeyEvent.KEYCODE_SHIFT_LEFT, needShift);
+        lv.sendKeyEvent(0, lit[0], true);
+        return flip;
+    }
+
+    private static void literalUp(com.termux.x11.LorieView lv, int[] lit, boolean flipped) {
+        if (lv == null) return;
+        lv.sendKeyEvent(0, lit[0], false);
+        if (flipped) lv.sendKeyEvent(0, KeyEvent.KEYCODE_SHIFT_LEFT, lit[1] == 0);
     }
 
     /**
@@ -664,7 +818,10 @@ public final class GameKeyboard {
 
     /** A big copy of the key above your finger, so you can see what you're pressing. */
     private static void showPreview(TextView k) {
-        CharSequence t = k.getText();
+        showPreview(k, k.getText());
+    }
+
+    private static void showPreview(TextView k, CharSequence t) {
         if (!previewOn || t.length() != 1 || "▲▼◀▶⌫⇧⇪".contains(t)) return;
         hidePreview();
         float d = k.getResources().getDisplayMetrics().density;
@@ -673,7 +830,7 @@ public final class GameKeyboard {
         big.setText(t);
         big.setGravity(Gravity.CENTER);
         big.setIncludeFontPadding(false);
-        big.setTypeface(k.getTypeface());
+        big.setTypeface(Character.isLetterOrDigit(t.charAt(0)) ? k.getTypeface() : android.graphics.Typeface.DEFAULT_BOLD);
         big.setTextColor(LEGEND);
         big.setShadowLayer(0.01f, 2 * d, 2 * d, 0xFF1A0C05);
         big.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * 0.5f);

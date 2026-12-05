@@ -1336,6 +1336,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
         void hideBuiltinKeyboard() {
             closeKeyboardMenu();
+            GameKeyboard.symMode = false; // opens on letters next time, like a phone keyboard
             View kb = root.findViewWithTag("rd_builtin_kb");
             if (kb != null) root.removeView(kb);
             builtinKeyboardShown = false;
