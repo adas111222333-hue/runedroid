@@ -182,7 +182,30 @@ fi
 # ALSA's default device converts whatever the game plays to 48 kHz stereo 16-bit and writes it
 # into a pipe the app reads and plays through Android (AudioBridge). Sound off = silent device,
 # so the game doesn't complain about a missing sound card.
-if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio.fifo ]; then
+#
+# RuneDroid's own ALSA device (rootfs/alsa/runedroid_pcm.c, in newer environments) tells the
+# game how much sound is really still waiting; ALSA's file plugin on "null" said it was all played
+# at once, so the game's sound code blocked on the full pipe while holding its lock (lag spikes
+# with sound on) and, with sound off, made sound ~30x faster than real time for nothing.
+# alsa_cfg <fifo or empty> prints a config for it.
+rd_alsa=$(ls /usr/lib/*/alsa-lib/libasound_module_pcm_runedroid.so 2>/dev/null | head -1)
+alsa_cfg() {
+  printf 'pcm.!default {\n    type plug\n    slave {\n        pcm "rdout"\n        format S16_LE\n        rate 48000\n        channels 2\n    }\n}\n'
+  if [ -n "$1" ]; then
+    printf 'pcm.rdout {\n    type runedroid\n    file "%s"\n}\n' "$1"
+  else
+    printf 'pcm.rdout {\n    type runedroid\n}\n' # silence at real speed
+  fi
+}
+if [ -n "$rd_alsa" ]; then
+  if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio.fifo ]; then
+    alsa_cfg /tmp/runedroid-audio.fifo > /etc/asound.conf
+    echo "== Sound: on"
+  else
+    alsa_cfg "" > /etc/asound.conf
+    echo "== Sound: off"
+  fi
+elif [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio.fifo ]; then
   cat > /etc/asound.conf <<'ASOUND'
 pcm.!default {
     type plug
@@ -359,7 +382,13 @@ prepare_client2() {
     ln -sfn "$f" "$h2/.runelite/$n"
   done
   install -m 600 /root/.runelite/credentials-2.properties "$h2/.runelite/credentials.properties"
-  if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio-2.fifo ]; then
+  if [ -n "$rd_alsa" ]; then
+    if [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio-2.fifo ]; then
+      alsa_cfg /tmp/runedroid-audio-2.fifo > "$h2/.asoundrc"
+    else
+      alsa_cfg "" > "$h2/.asoundrc"
+    fi
+  elif [ "${RD_SOUND:-1}" = 1 ] && [ -p /tmp/runedroid-audio-2.fifo ]; then
     cat > "$h2/.asoundrc" <<'ASOUND'
 pcm.!default {
     type plug

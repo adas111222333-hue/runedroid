@@ -2,6 +2,10 @@
 
 Newest first. Every app update shows the points added here since the version before it.
 
+## 5 December 2026
+
+- Fixed lag with sound on. The game's sound went through a device that claimed everything was played instantly, so the game's sound code got stuck waiting on the full pipe while holding a lock the game loop needs. RuneDroid now has its own sound device that reports how much sound is really still waiting, so the game never waits on it; with sound off it plays silence at real speed instead of letting the game make sound 30x too fast. Needs the environment update.
+
 ## 4 December 2026
 
 - One-finger camera: touching the middle of the screen and holding still for a moment gives a small buzz: drag then and it drags (bank, world map, scroll bars) instead of turning the camera. New ↻ button (move mode → + Add) turns one-finger camera on and off with one tap.

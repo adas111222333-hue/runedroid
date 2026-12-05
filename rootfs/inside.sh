@@ -20,6 +20,7 @@ BUILD=(
   libxcb-present-dev libxcb-shm0-dev libxcb-randr0-dev libxcb-xfixes0-dev
   libxcb-sync-dev libxcb-glx0-dev libx11-xcb-dev libxshmfence-dev libxxf86vm-dev
   libxrandr-dev libexpat1-dev zlib1g-dev libzstd-dev libvulkan-dev libglvnd-dev
+  libasound2-dev
 )
 
 apt-get update
@@ -65,6 +66,14 @@ echo ">> RuneLite launcher: $jar_url"
 curl -fsSL -o /opt/runelite/RuneLite.jar "$jar_url"
 
 # ---------------------------------------------------------------- RuneDroid bits
+# Sound device that tells the game truthfully how much sound is still waiting (see the file).
+# Optional: without it start-runelite.sh uses the plain pipe as before.
+alsa_dir="/usr/lib/$(gcc -print-multiarch)/alsa-lib"
+mkdir -p "$alsa_dir"
+gcc -O2 -Wall -DPIC -shared -fPIC -o "$alsa_dir/libasound_module_pcm_runedroid.so" \
+  /build/alsa/runedroid_pcm.c -lasound \
+  || echo "!! RuneDroid sound device not built: sound uses the plain pipe"
+
 mkdir -p /opt/runedroid/proc /root/.runelite
 install -m 755 /build/start-runelite.sh /opt/runedroid/start-runelite.sh
 cp /build/proc/* /opt/runedroid/proc/
