@@ -4,6 +4,8 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 5 December 2026
 
+- Split screen / floating window: the game is resized once the window has settled, instead of for every in-between size Android reports while a split opens (each resize made RuneLite redo its layout and the GPU path rebuild its buffers, which could make the picture glitch). The session log now notes every game screen size change.
+
 - Mouse over RuneDroid's own things:
   - The game's cursor no longer stops while the mouse is over an on-screen button (it looked like lag); it keeps following underneath.
   - The phone's pointer shows wherever the game's cursor can't: a hand over the buttons, an arrow over the keyboard and menus, and an arrow outside the game picture (black bars). The mouse no longer vanishes there.

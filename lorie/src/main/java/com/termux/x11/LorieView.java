@@ -417,6 +417,7 @@ public class LorieView extends FrameLayout implements InputStub {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         Choreographer.getInstance().removeFrameCallback(cursorPlacer);
+        removeCallbacks(rdSendSize);
         nativeDestroy(mNativeContext);
         mNativeContext = 0;
     }
@@ -536,7 +537,17 @@ public class LorieView extends FrameLayout implements InputStub {
             mCallback.inputTransformChanged(p.x, p.y, getInputTransform());
     }
 
+    /** RuneDroid: the X screen size last sent, and the pending send while a split-screen window settles. */
+    private final Point rdSentSize = new Point();
+    private final Runnable rdSendSize = this::sendWindowChange;
+    private static final int RD_RESIZE_SETTLE_MS = 350;
+
     private void sendWindowChange() {
+        removeCallbacks(rdSendSize);
+        if (!rdSentSize.equals(p.x, p.y)) {
+            MainActivity.rdLog("X screen " + p.x + "x" + p.y + (activity.isInMultiWindowMode() ? " (split screen / window)" : ""));
+            rdSentSize.set(p.x, p.y);
+        }
         String name;
         int framerate = (int) (getDisplay() != null ? getDisplay().getRefreshRate() : 30);
 
@@ -676,8 +687,18 @@ public class LorieView extends FrameLayout implements InputStub {
         setViewport(mNativeContext, viewport.left, viewport.top, viewport.width(), viewport.height(), p.x, p.y, hiddenBottom);
 
         updateInputTransform();
-        if (!dimensionsFrozen)
-            sendWindowChange();
+        if (!dimensionsFrozen) {
+            // RuneDroid: in split screen or a floating window Android goes through a few sizes
+            // while the window settles, and the render resolution follows a moment later. Every
+            // new X screen size makes RuneLite redo its layout and the GPU path rebuild its
+            // buffers, which made the picture glitch; there, the size is sent once it holds still
+            // (the picture is just scaled meanwhile). Full screen (rotation, keyboard) stays instant.
+            removeCallbacks(rdSendSize);
+            if (activity.isInMultiWindowMode() && rdSentSize.x > 0 && !rdSentSize.equals(p.x, p.y))
+                postDelayed(rdSendSize, RD_RESIZE_SETTLE_MS);
+            else
+                sendWindowChange();
+        }
         Runnable rd = rdOnViewport;
         if (rd != null) rd.run();
     }
