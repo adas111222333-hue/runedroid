@@ -150,15 +150,18 @@ The saved login stays in the app's private storage. It's never included in backu
 - **How to play:** the first game start shows the controls on one card; quick settings →
   How to play shows it again.
 - **⚙ Quick settings:** tap ⚙ (or long-press the mode button) while playing: battery and
-  temperature, sound on/off (or whose sound with two clients) and game volume, button layouts,
-  touch mode, long-press right click, camera style, pinch and rotate, vibration, hide / move /
-  resize / fade the buttons, keyboard, sharpness, battery mode, steady performance, and the way
-  out to the full settings, main screen or stop. Changes apply right away.
+  temperature, sound on/off (or whose sound with two clients) and game volume, the AFK screen,
+  apps beside the game, touch mode, long-press right click, camera style, pinch and rotate,
+  vibration, mouse (when one is connected), hide / move / resize / fade the buttons, interface
+  zones, button layouts, keyboard, sharpness, battery mode, steady performance, RuneLite's
+  sidebar, and the way out to the full settings, main screen or stop. Changes apply right away.
 - **🖱 Mouse cursor mode:** drag like a trackpad, tap = left click, long-press = hold (drag items),
   **tap a second finger = right click**.
 - **👆 Tap to click mode:** clicks right where you tap, long-press = right click. Tap the mode
   button to switch.
-- **Two fingers:** drag = rotate the camera, pinch = zoom.
+- **Two fingers:** drag = rotate the camera (smooth, or arrow keys like a joystick), pinch = zoom.
+- **One-finger camera** (tap mode, optional): a quick drag on the game world turns the camera.
+  Hold still a moment (it buzzes) to drag items or the world map instead; ↻ turns it on and off.
 - **R:** the next tap is a right click. **⇧:** holds Shift (shift-click drop).
 - **Camera button:** 🎥 (middle mouse drag) or a **joystick** that holds the arrow keys, with an
   adjustable dead zone in the middle.
@@ -169,8 +172,10 @@ The saved login stays in the app's private storage. It's never included in backu
   width, split, one-handed or floating style, resize / move it, move the on-screen buttons, and
   keyboard settings. Tap Fn for F1–F12. Symbols like a phone: tap **?123** for the symbol page,
   or hold a letter for the symbol shown in its corner.
-- **Interface zones:** in move mode (⚙ → Move them → Zones), mark the chat and
-  RuneLite's sidebar; in tap mode an up-down drag there scrolls it like a phone list.
+- **Interface zones:** ⚙ → Zones: mark the inventory, minimap and chat once for each screen
+  layout (portrait, landscape, each split-screen size, keyboard open); RuneLite's sidebar zone
+  follows the sidebar by itself. In tap mode an up-down drag in the chat or sidebar scrolls it
+  like a phone list, and drags starting on the panels never turn the camera.
 - **Two clients:** Settings → Two clients, then log a second character in from the main screen.
   Play then asks who's playing: either character, or both side by side (landscape) or one above
   the other (portrait). Quick settings opens or closes each one while you play, swaps them, shows
@@ -190,6 +195,12 @@ The saved login stays in the app's private storage. It's never included in backu
   buttons step aside; with just a mouse, only the ones it replaces do (key buttons stay). The
   mouse's side buttons press keys (Space and held Shift by default, any key in Settings → Mouse),
   and the mouse can be locked to the game with its own speed.
+- **☾ AFK screen:** the game keeps running behind a black screen (or small in the middle) to save
+  battery. It lights up and buzzes on RuneLite alerts (Idle Notifier) and, optionally, before
+  the 5-minute logout; any tap brings it back. It can also start by itself after 1–4 minutes
+  without input. It never sends anything to the game.
+- **Beside the game:** quick settings opens the OSRS Wiki or up to six apps you pick (YouTube,
+  Discord, music…) next to the game in split screen with one tap, even from full screen.
 - **Shortcuts:** long-press the RuneDroid icon for Play (or Play each character / both).
 - **If RuneLite closes by itself**, the main screen offers to reopen it (with two clients, a
   banner in the game reopens the one that closed).
@@ -198,14 +209,17 @@ The saved login stays in the app's private storage. It's never included in backu
 
 ## Also
 
-- RuneLite links (wiki, plugin pages) open in your browser.
+- RuneLite links (wiki lookups, plugin pages) open in your browser beside the game (split
+  screen), or over it if you turn that off.
 - RuneLite notifications become Android notifications; screenshots go to Pictures/RuneDroid.
 - **Battery saver:** when the game is off screen, RuneLite is told it lost focus. With RuneLite's
   **FPS Control** plugin set to limit unfocused FPS, it barely draws while you're away.
 - **Settings → Backup / restore:** RuneLite profiles and plugin settings plus RuneDroid's own
   settings (buttons, keyboard, zones…) in one zip. Restore also accepts a zip of your PC's
   `.runelite` folder.
-- Split screen, floating windows and picture-in-picture work.
+- Split screen, floating windows and picture-in-picture work. In split screen the game can drop
+  to 15 fps while you use the other app (Settings → Graphics → Screen), so a page loading in the
+  browser doesn't make it stutter.
 
 ## Privacy
 

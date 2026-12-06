@@ -111,7 +111,7 @@
             <Preference
                 app:key="rd_zones_help"
                 app:title="Interface zones (inventory, minimap, chat, sidebar)"
-                app:summary="Mark where those are once: they fit portrait and landscape, two clients, any UI scale or render resolution, and RuneLite's side panel open or closed (they start right over their panels). In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders), and with one-finger camera, drags on the world turn the camera. In the game: ⚙ → Move them → Zones. Tap here to start."
+                app:summary="Mark where those are once for each screen layout (portrait, landscape, each split-screen size, keyboard open), a few seconds each; after that they stay put. RuneLite's sidebar zone follows the sidebar by itself. In tap-to-click mode, dragging up or down in the chat or RuneLite sidebar zone scrolls it like a phone list (sideways still drags, for sliders), and with one-finger camera, drags on the world turn the camera. In the game: ⚙ → Zones. Tap here to start."
                 app:iconSpaceReserved="false" />
             <Preference
                 app:key="rd_zones_reset"
