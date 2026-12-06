@@ -93,6 +93,8 @@ public final class Settings {
     public boolean splitSaver() { return p.getBoolean(SPLIT_SAVER, false); }
     /** Links from the game (wiki lookups…) open beside it, starting split screen if needed. */
     public static final String LINKS_BESIDE = "rd_links_beside";
+    /** Quick settings → Beside the game: the apps picked there (package names, comma-separated). */
+    public static final String BESIDE_APPS = "rd_beside_apps";
     public boolean linksBeside() { return p.getBoolean(LINKS_BESIDE, true); }
 
     /** Android's own game mode (Game Dashboard) is set to battery saving for this app. */

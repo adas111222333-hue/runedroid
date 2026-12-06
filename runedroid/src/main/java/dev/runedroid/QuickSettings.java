@@ -141,11 +141,12 @@ final class QuickSettings {
         scroll.addView(body);
         panel.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        // Most used first: sound, the clients, AFK; then how you control the game (touch,
-        // then the buttons and zones on screen), the keyboard, the picture, and leaving.
+        // Most used first: sound, the clients, AFK, apps beside the game; then how you control
+        // the game (touch, then the buttons and zones on screen), the keyboard, the picture, and leaving.
         sound(body);
         if (XTiler.active) twoClients(body);
         afk(body);
+        beside(body);
         touch(body);
         if (ControlOverlay.mouseConnected() || s.mouseLock()) mouse(body);
         buttons(body);
@@ -597,19 +598,59 @@ final class QuickSettings {
         grid(body, t, cols);
     }
 
-    private void game(LinearLayout body) {
-        header(body, R.string.rd_qs_game);
+    /** Beside the game: the wiki and your picked apps, opened next to the game (split screen). */
+    private void beside(LinearLayout body) {
+        header(body, R.string.rd_qs_sec_beside);
         List<View> t = new ArrayList<>();
-        t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
-        t.add(tile("", str(R.string.rd_qs_wiki), false, () -> { // beside the game (split screen)
+        t.add(tile("", str(R.string.rd_qs_wiki), false, () -> {
             h.close();
             try {
-                ControlOverlay.startFromGame(a, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(str(R.string.rd_wiki_url)))
-                        .addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), true);
+                ControlOverlay.openBeside(a, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(str(R.string.rd_wiki_url)))
+                        .addCategory(Intent.CATEGORY_BROWSABLE));
             } catch (android.content.ActivityNotFoundException e) {
                 Toast.makeText(a, R.string.rd_no_browser, Toast.LENGTH_LONG).show();
             }
         }));
+        List<String> apps = BesideApps.load(s);
+        int shown = 0;
+        for (String pkg : apps) {
+            CharSequence name = BesideApps.label(a, pkg);
+            if (name == null) continue; // uninstalled since
+            shown++;
+            TextView tile = tile("", name.toString(), false, () -> {
+                h.close();
+                BesideApps.open(a, pkg);
+            });
+            tile.setMaxLines(2);
+            tile.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            android.graphics.drawable.Drawable ic = BesideApps.icon(a, pkg);
+            if (ic != null) {
+                int px = dp(28);
+                ic.setBounds(0, 0, px, px);
+                tile.setCompoundDrawables(null, ic, null, null);
+                tile.setCompoundDrawablePadding(dp(2));
+            }
+            tile.setOnLongClickListener(v -> { // hold: take it off the list
+                List<String> now = BesideApps.load(s);
+                now.remove(pkg);
+                BesideApps.save(s, now);
+                Toast.makeText(a, a.getString(R.string.rd_beside_removed, name), Toast.LENGTH_SHORT).show();
+                h.reopen();
+                return true;
+            });
+            t.add(tile);
+        }
+        if (apps.size() < BesideApps.MAX)
+            t.add(tile("", str(R.string.rd_qs_beside_add), false, () -> BesideApps.pick(a, s, h::reopen)));
+        grid(body, t, cols);
+        hint(body, shown > 0 ? R.string.rd_qs_beside_hint : R.string.rd_qs_beside_hint_empty);
+    }
+
+    private void game(LinearLayout body) {
+        header(body, R.string.rd_qs_game);
+        List<View> t = new ArrayList<>();
+        t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
+
         t.add(tile(str(R.string.rd_qs_rl_sidebar), str(R.string.rd_qs_rl_sidebar_toggle), false, () -> {
             h.close();
             h.runeliteSidebar();

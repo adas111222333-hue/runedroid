@@ -197,6 +197,22 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
      * picture-in-picture (if that's on) and end the split. besideGame: open it in the other half
      * (a browser already there just gets the link).
      */
+    /**
+     * Opens an app or page next to the game, whatever the "links beside" setting says: in the
+     * other half of a split, or (Android 12L+) starting split screen from full screen.
+     */
+    static void openBeside(android.content.Context fallback, Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        MainActivity a = gameActivity();
+        if (a == null) {
+            fallback.startActivity(i);
+            return;
+        }
+        if (!a.isInPictureInPictureMode() && (a.isInMultiWindowMode() || android.os.Build.VERSION.SDK_INT >= 32))
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+        a.startActivity(i);
+    }
+
     static void startFromGame(android.content.Context fallback, Intent i, boolean besideGame) {
         MainActivity a = gameActivity();
         if (a == null) {

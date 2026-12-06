@@ -321,6 +321,13 @@
     <string name="rd_qs_all_settings">All settings</string>
     <string name="rd_qs_main_screen">Main screen</string>
     <string name="rd_qs_wiki">OSRS Wiki</string>
+    <string name="rd_qs_sec_beside">Beside the game</string>
+    <string name="rd_qs_beside_add">+ Add app</string>
+    <string name="rd_qs_beside_hint">Tap one to open it next to the game (split screen). Hold an app to take it off.</string>
+    <string name="rd_qs_beside_hint_empty">Opens next to the game (split screen). Add the apps you use while playing: YouTube, Discord, music…</string>
+    <string name="rd_beside_pick_title">Open beside the game</string>
+    <string name="rd_beside_removed">%s taken off</string>
+    <string name="rd_beside_missing">That app isn\'t installed any more</string>
     <string name="rd_wiki_url">https://oldschool.runescape.wiki/</string>
     <string name="rd_qs_stop">Stop game</string>
     <string name="rd_qs_stop_again">Tap again to stop</string>

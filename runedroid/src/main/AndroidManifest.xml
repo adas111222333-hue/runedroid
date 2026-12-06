@@ -10,6 +10,15 @@
 
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Quick settings → Beside the game: lists the apps that have a home-screen icon, to pick
+         which ones open next to the game. Nothing else about other apps is visible. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".RuneDroidApp"
         android:icon="@mipmap/rd_launcher"
