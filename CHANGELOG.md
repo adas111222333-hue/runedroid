@@ -4,6 +4,12 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 5 December 2026
 
+- Wiki lookups and other links from RuneLite now open beside the game even when it's full screen: Android starts split screen with the browser next to the game instead of covering it (Settings → Display → Open links beside the game, on by default; Android 12L and newer).
+- Quick settings → Game → OSRS Wiki: opens the wiki beside the game.
+- Split screen: optionally slow the game while you use the other app (Settings → Display → Split screen: slow the game…, off by default). RuneLite drops to its background 15 fps while the browser is the app you're using, so the two don't fight over the graphics chip; tapping the game brings full speed back.
+- AFK screen by itself: after 1–4 minutes without input (Settings → AFK, or quick settings → AFK screen → By itself; off by default). It only switches the screen to the black AFK screen while the game is the app you're using; it never sends the game anything, and it won't start again until you've touched the game.
+- GL threading's description now says to turn it off first if the ground, players or items flicker.
+
 - Split screen / floating window: the game is resized once the window has settled, instead of for every in-between size Android reports while a split opens (each resize made RuneLite redo its layout and the GPU path rebuild its buffers, which could make the picture glitch). The session log now notes every game screen size change.
 
 - Mouse over RuneDroid's own things:

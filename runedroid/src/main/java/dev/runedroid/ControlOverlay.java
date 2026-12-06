@@ -206,6 +206,11 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
         if (a.isInMultiWindowMode() && !a.isInPictureInPictureMode()) {
             i.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION);
             if (besideGame) i.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK);
+        } else if (besideGame && android.os.Build.VERSION.SDK_INT >= 32 && !a.isInPictureInPictureMode()
+                && new Settings(a).linksBeside()) {
+            // Android 12L+: launching "adjacent" from full screen starts split screen with it, so a
+            // wiki lookup opens next to the game instead of covering it (and isn't "leaving" it).
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         a.startActivity(i);
     }
@@ -417,6 +422,7 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
             root = new Root();
             root.setTag(TAG);
             a.addContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            root.postDelayed(autoAfkTick, 10_000);
 
             // Right-click behaviour lives in Termux:X11's touch handler; hand it our settings.
             TouchInputHandler.rdLongPressRightMode = s.longPressRightMode();
@@ -668,6 +674,45 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                 }
                 if (afkMini && SystemClock.uptimeMillis() / 10_000 % 9 == 0) placeMini(true); // every ~90 s
                 root.postDelayed(this, 10_000);
+            }
+        };
+
+        // ---- split screen: the game slows down while the other app is the one in use ----
+
+        boolean splitBlurred;
+
+        void splitFocusChanged(boolean focused) {
+            boolean want = !focused && s.splitSaver() && a.isInMultiWindowMode() && !a.isInPictureInPictureMode()
+                    && !afk && GameService.running;
+            if (want == splitBlurred) return;
+            splitBlurred = want;
+            if (afk) return; // the AFK screen looks after the focus itself
+            // Like the battery saver: RuneLite thinks its window is in the background, so FPS
+            // Control's background frame rate applies until you tap the game again.
+            XTiler.gameVisible = !want;
+            if (want) XFocus.blur(xSocket(a));
+            else XFocus.restore(xSocket(a));
+        }
+
+        // ---- AFK screen by itself after a while without input (never sends the game anything) ----
+
+        /** The last input already counted for an automatic AFK screen (one per quiet spell). */
+        long autoAfkSeenInput;
+
+        final Runnable autoAfkTick = new Runnable() {
+            @Override public void run() {
+                FrameLayout r = root;
+                if (r == null) return;
+                int min = s.autoAfkMinutes();
+                long last = LorieView.getLastInputTimestamp();
+                if (min > 0 && last > autoAfkSeenInput && !afk && !editing && gameVisible && GameService.running
+                        && a.hasWindowFocus() && !a.isInPictureInPictureMode() && !quickHost.isOpen()
+                        && !builtinKeyboardShown && SystemClock.uptimeMillis() - last >= min * 60_000L) {
+                    autoAfkSeenInput = last; // a wake-up without new input doesn't start it again
+                    startAfk(false);
+                    Toast.makeText(a, a.getString(R.string.rd_auto_afk_started, min), Toast.LENGTH_SHORT).show();
+                }
+                r.postDelayed(this, 10_000);
             }
         };
 
@@ -986,6 +1031,13 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     }
                 }
                 return super.dispatchTouchEvent(e);
+            }
+
+            /** Split screen: the game's half lost or got back the focus (the other app is in use). */
+            @Override
+            public void onWindowFocusChanged(boolean hasWindowFocus) {
+                super.onWindowFocusChanged(hasWindowFocus);
+                splitFocusChanged(hasWindowFocus);
             }
 
             // ---------------------------------------------------------- a real mouse over our things

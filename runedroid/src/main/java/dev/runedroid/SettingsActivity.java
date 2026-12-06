@@ -111,6 +111,9 @@ public class SettingsActivity extends AppCompatActivity {
             KEYWORDS.put("touchMode", "mouse cursor tap click trackpad touch");
             KEYWORDS.put("rd_rl_setup", "gpu plugin fps unlock smooth laggy slow recommended runelite settings");
             KEYWORDS.put("rd_discord", "discord community help server chat support");
+            KEYWORDS.put("rd_auto_afk", "afk automatic idle black screen battery timer minutes");
+            KEYWORDS.put("rd_split_saver", "split screen fps battery background chrome browser glitch stutter");
+            KEYWORDS.put("rd_links_beside", "wiki links browser split screen side beside adjacent chrome");
             KEYWORDS.put("rd_mouse_back", "mouse side button 4 back thumb bind space key questing");
             KEYWORDS.put("rd_mouse_forward", "mouse side button 5 forward thumb bind shift drop key");
             KEYWORDS.put("pointerCapture", "mouse lock capture pointer speed sensitivity dpi");

@@ -588,13 +588,28 @@ final class QuickSettings {
             s.setBool(Settings.SHOW_AFK, !btn);
             h.rebuildButtons();
         }));
-        grid(body, t, 3);
+        int auto = s.autoAfkMinutes(); // by itself after 1–4 minutes without input, or off
+        t.add(tile(str(R.string.rd_qs_afk_auto), auto == 0 ? str(R.string.rd_qs_off) : a.getString(R.string.rd_qs_minutes, auto),
+                auto > 0, () -> {
+                    s.setString(Settings.AUTO_AFK, String.valueOf(auto >= 4 ? 0 : auto + 1));
+                    h.reopen();
+                }));
+        grid(body, t, cols);
     }
 
     private void game(LinearLayout body) {
         header(body, R.string.rd_qs_game);
         List<View> t = new ArrayList<>();
         t.add(tile("", str(R.string.rd_qs_howto), false, h::howTo));
+        t.add(tile("", str(R.string.rd_qs_wiki), false, () -> { // beside the game (split screen)
+            h.close();
+            try {
+                ControlOverlay.startFromGame(a, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(str(R.string.rd_wiki_url)))
+                        .addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), true);
+            } catch (android.content.ActivityNotFoundException e) {
+                Toast.makeText(a, R.string.rd_no_browser, Toast.LENGTH_LONG).show();
+            }
+        }));
         t.add(tile(str(R.string.rd_qs_rl_sidebar), str(R.string.rd_qs_rl_sidebar_toggle), false, () -> {
             h.close();
             h.runeliteSidebar();

@@ -83,6 +83,17 @@ public final class Settings {
     /** AFK screen: light up again before the game's 5-minute AFK logout. */
     public static final String AFK_WAKE = "rd_afk_wake";
     public boolean afkWake() { return p.getBoolean(AFK_WAKE, true); }
+    /** AFK screen by itself after this many minutes without input (0 = never). */
+    public static final String AUTO_AFK = "rd_auto_afk";
+    public int autoAfkMinutes() {
+        try { return Math.max(0, Integer.parseInt(p.getString(AUTO_AFK, "0"))); } catch (NumberFormatException e) { return 0; }
+    }
+    /** Split screen: background frame rate while the other app is the one being used. */
+    public static final String SPLIT_SAVER = "rd_split_saver";
+    public boolean splitSaver() { return p.getBoolean(SPLIT_SAVER, false); }
+    /** Links from the game (wiki lookups…) open beside it, starting split screen if needed. */
+    public static final String LINKS_BESIDE = "rd_links_beside";
+    public boolean linksBeside() { return p.getBoolean(LINKS_BESIDE, true); }
 
     /** Android's own game mode (Game Dashboard) is set to battery saving for this app. */
     static volatile boolean androidBatteryMode;

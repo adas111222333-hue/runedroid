@@ -488,7 +488,7 @@
             <SwitchPreferenceCompat
                 app:key="rd_glthread"
                 app:title="GL threading (experimental)"
-                app:summary="Runs the graphics driver’s work on its own CPU thread. Can give more fps when the CPU is what holds it back (117 HD, busy areas); doesn’t help every setup, so compare with it on and off. Applies when the game starts."
+                app:summary="Runs the graphics driver’s work on its own CPU thread. Can give more fps when the CPU is what holds it back (117 HD, busy areas); doesn’t help every setup, so compare with it on and off. If the ground, players or items flicker, turn this off first. Applies when the game starts."
                 app:defaultValue="false"
                 app:iconSpaceReserved="false" />
             <SwitchPreferenceCompat
@@ -570,6 +570,18 @@
                 app:key="PIP"
                 app:title="Picture-in-picture when leaving the game"
                 app:summary="Keep watching the game in a small floating window (view only)"
+                app:defaultValue="false"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_links_beside"
+                app:title="Open links beside the game"
+                app:summary="Wiki lookups and other links from RuneLite (and the ⚙ → Wiki tile) open in split screen next to the game, even when it's full screen, instead of covering it"
+                app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <SwitchPreferenceCompat
+                app:key="rd_split_saver"
+                app:title="Split screen: slow the game while you use the other app"
+                app:summary="While the other half (browser, wiki) is the one you're using, RuneLite is told it's in the background and drops to 15 fps; tapping the game brings full speed back. Frees the graphics chip, so the game doesn't glitch while the other app loads pages, but it looks choppy meanwhile."
                 app:defaultValue="false"
                 app:iconSpaceReserved="false" />
         </PreferenceCategory>
@@ -657,6 +669,14 @@
                 app:title="AFK screen: wake before the logout"
                 app:summary="The AFK screen (quick settings ⚙ → AFK screen) keeps the game running behind a black screen, or small in the middle. It lights up and buzzes when RuneLite sends an alert (turn on RuneLite’s Idle Notifier), and, with this on, after 4½ minutes without input, before the game’s 5-minute AFK logout. Any tap, key or controller button wakes it too."
                 app:defaultValue="true"
+                app:iconSpaceReserved="false" />
+            <ListPreference
+                app:key="rd_auto_afk"
+                app:title="AFK screen by itself"
+                app:summary="%s. Goes to the black AFK screen when you haven't touched the game for that long (only while it's the app you're using). It never sends anything to the game; a tap brings it back."
+                app:defaultValue="0"
+                app:entries="@array/rd_auto_afk_entries"
+                app:entryValues="@array/rd_auto_afk_values"
                 app:iconSpaceReserved="false" />
             <Preference
                 app:key="rd_battery"

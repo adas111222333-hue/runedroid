@@ -244,6 +244,9 @@
     <string name="rd_afk_hint">The game keeps running. Tap the screen to show this again.\nRuneLite alerts (Idle Notifier) wake it up by themselves.</string>
     <string name="rd_afk_slide">Slide to unlock</string>
     <string name="rd_qs_afk_button">Button ☾</string>
+    <string name="rd_qs_afk_auto">By itself</string>
+    <string name="rd_qs_minutes">%d min</string>
+    <string name="rd_auto_afk_started">AFK screen: no input for %d min. Tap to come back.</string>
     <string name="rd_afk_logout_soon">No input for 4½ minutes: the game logs you out at 5. Do something in the game to stay in.</string>
     <string name="rd_qs_side">Side by side</string>
     <string name="rd_qs_stacked">One above the other</string>
@@ -317,6 +320,8 @@
     <string name="rd_qs_game">Game</string>
     <string name="rd_qs_all_settings">All settings</string>
     <string name="rd_qs_main_screen">Main screen</string>
+    <string name="rd_qs_wiki">OSRS Wiki</string>
+    <string name="rd_wiki_url">https://oldschool.runescape.wiki/</string>
     <string name="rd_qs_stop">Stop game</string>
     <string name="rd_qs_stop_again">Tap again to stop</string>
 </resources>
