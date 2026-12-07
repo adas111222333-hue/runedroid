@@ -147,10 +147,12 @@
 
     <string-array name="rd_present_entries">
         <item>Compatible (safe default)</item>
+        <item>Compatible, plain copy (try if the picture flashes old frames or lines)</item>
         <item>Direct (faster, try it)</item>
     </string-array>
     <string-array name="rd_present_values">
         <item>compat</item>
+        <item>copy</item>
         <item>direct</item>
     </string-array>
 

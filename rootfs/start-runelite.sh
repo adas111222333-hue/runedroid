@@ -60,9 +60,12 @@ if [ $use_gpu = 1 ]; then
   if [ "${RD_GLTHREAD:-0}" = 1 ]; then
     export mesa_glthread=true              # Settings → GL threading: GL calls on their own thread
   fi
-  if [ "${RD_PRESENT:-compat}" = compat ]; then
-    export MESA_VK_WSI_DEBUG=sw            # copy frames via X11 instead of DRI3 buffers
-  fi
+  case "${RD_PRESENT:-compat}" in
+    compat) export MESA_VK_WSI_DEBUG=sw ;;        # copy frames via X11 instead of DRI3 buffers
+    # Same, but each frame is sent to the X server as data instead of shared memory the game
+    # keeps drawing into: no chance of the screen showing a frame that's half redrawn or old.
+    copy) export MESA_VK_WSI_DEBUG=sw,noshm ;;
+  esac
 else
   export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 fi
