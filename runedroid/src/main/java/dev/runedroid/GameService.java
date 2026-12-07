@@ -84,6 +84,7 @@ public class GameService extends Service {
             XFocus.reset();
             XTiler.swapped = false;
             XTiler.solo = false;
+            XTiler.autoSolo = false;
             ControlOverlay.toldTooSmall = false;
             RootfsInstaller.prepareRuntimeDirs(p);
             installStartScript(p);

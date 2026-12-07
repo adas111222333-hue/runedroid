@@ -46,6 +46,10 @@ final class XTiler {
     static volatile int sideBySide = -1;
     /** A client couldn't go as small as its share of the screen (RuneLite's minimum size). */
     static volatile boolean tooSmall;
+    /** solo was turned on by RuneDroid because they didn't fit (not by you): undone when the window grows. */
+    static volatile boolean autoSolo;
+    /** Forget which clients refused to shrink, so both are asked to fit again (the window changed). */
+    static volatile boolean refit;
     /** Where each client is, as fractions of the screen {x, y, w, h}; [1] and [2], null = not shown. */
     static volatile float[][] rects = new float[3][];
     /**
@@ -337,6 +341,11 @@ final class XTiler {
                 Runnable c = onChange;
                 if (moved && c != null) c.run();
                 return;
+            }
+            if (refit) {
+                refit = false;
+                regrown.clear();
+                askedSize.clear();
             }
             boolean changed = readRunning();
             synchronized (numbers) {

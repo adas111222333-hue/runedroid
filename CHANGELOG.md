@@ -4,6 +4,8 @@ Newest first. Every app update shows the points added here since the version bef
 
 ## 6 December 2026
 
+- Two clients in split screen: a split-screen window counts as landscape but is far too narrow for two RuneLites next to each other, so one couldn't shrink and RuneDroid switched to showing one at a time, which then stuck even after leaving split screen. Now the clients go one above the other when that's the way they fit, and if RuneDroid does have to show one at a time, both come back by themselves when the window changes size (out of split screen, divider moved, rotated).
+
 - Settings → Frame presentation → "Compatible, plain copy": each frame goes to the screen as a copy instead of through memory the game keeps drawing into. Try it if the picture flashes an older frame or lines of garbage for a moment.
 
 ## 5 December 2026

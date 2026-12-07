@@ -518,6 +518,11 @@ public final class Settings {
         String layout = twoLayout(fullH > viewW); // your choice for this orientation, or "auto"
         boolean side = LAYOUT_SIDE.equals(layout) || (LAYOUT_AUTO.equals(layout) && (viewW >= fullH
                 ? !(sideFitFull < 1f && stackFitFull > sideFitFull) : (stackFitFull < 1f && sideFitFull > stackFitFull)));
+        // The way you picked has no room for both here even at full resolution (a split-screen
+        // window is "landscape" but far too narrow for two RuneLites next to each other) while the
+        // other way has: use that, instead of one client refusing to shrink and being hidden.
+        if (side && sideFitFull < 1f && stackFitFull >= 1f) side = false;
+        else if (!side && stackFitFull < 1f && sideFitFull >= 1f) side = true;
         XTiler.sideBySide = side ? 1 : 0;
         // Each gets half while both are on screen. One (or "only the one you're using"): all of it.
         int[] area = !XTiler.split ? new int[]{viewW, viewH}

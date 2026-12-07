@@ -195,7 +195,7 @@
     <string name="rd_battery_mode_off">Battery mode off: back to your resolution</string>
     <string name="rd_hot_warning">Your device is getting hot (%1$s). A lower render resolution, a lower FPS limit in RuneLite, or a short break helps.</string>
     <string name="rd_client_lost">%1$s closed by itself</string>
-    <string name="rd_two_one_bigger">Client %1$d started alone, so its interface is bigger and the two don\'t fit side by side. Showing one at a time (switch in quick settings → Screen). Close and reopen client %1$d to fit both, or turn on Settings → Game → Leave room for the second client.</string>
+    <string name="rd_two_one_bigger">Client %1$d started alone, so its interface is bigger and the two don\'t fit in this window. Showing one at a time until the window is bigger again (or switch in quick settings → Screen). Close and reopen client %1$d to fit both, or turn on Settings → Game → Leave room for the second client.</string>
     <string name="rd_two_too_small">The two clients don\'t quite fit in this window, so they overlap a little. A smaller RuneLite UI scale (Settings → Graphics, next game) gives them room.</string>
     <string name="rd_reopen">Reopen</string>
     <string name="rd_closed_title">RuneLite closed by itself</string>

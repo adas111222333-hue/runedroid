@@ -251,6 +251,8 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
 
     /** Told this game that two clients don't quite fit (RuneLite's minimum size). */
     static boolean toldTooSmall;
+    /** The window size when RuneDroid switched to one client at a time because they didn't fit. */
+    static int autoSoloW, autoSoloH;
 
     /** The controller handler of the overlay on screen. */
     private static Gamepad gamepad;
@@ -610,6 +612,14 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
                     // resolution (Termux:X11 just scales the picture down).
                     boolean pip = a.isInPictureInPictureMode();
                     if (!pip) s.applyRenderScaleFor(r - l, b - t, MainActivity.rdExtraBottomInset);
+                    // Shown one at a time only because they didn't fit this window: a new window
+                    // size (out of split screen, divider moved, rotated) may fit both, so try again.
+                    if (!pip && XTiler.autoSolo && (r - l != autoSoloW || b - t != autoSoloH)) {
+                        XTiler.autoSolo = false;
+                        XTiler.solo = false;
+                        XTiler.refit = true;
+                        XTiler.poke();
+                    }
                     // Went into / out of split screen or a floating window: switch keyboards.
                     if (!pip && builtinActive() != builtinWasActive) {
                         root.post(this::attach);
@@ -1714,19 +1724,25 @@ public class ControlOverlay implements Application.ActivityLifecycleCallbacks {
          */
         void tilerChanged() {
             if (root == null) return;
-            if (XTiler.tooSmall && !toldTooSmall) {
-                toldTooSmall = true; // once per game
+            if (XTiler.tooSmall) {
+                XTiler.tooSmall = false; // dealt with; set again if it happens again
                 // One started alone with the whole screen's (bigger) UI scale before the other was
-                // opened: they can't share the screen, so show one at a time instead of overlapping.
+                // opened: they can't share this window, so show one at a time instead of
+                // overlapping. Only for this window size: when the window grows again (out of
+                // split screen, rotated), both come back by themselves.
                 int big = XTiler.clientScale[1] > XTiler.clientScale[2] + 0.01f ? 1
                         : XTiler.clientScale[2] > XTiler.clientScale[1] + 0.01f ? 2 : 0;
                 if (big != 0 && XTiler.clientScale[3 - big] > 0 && !XTiler.solo) {
                     XTiler.solo = true;
+                    XTiler.autoSolo = true;
+                    autoSoloW = root.getWidth();
+                    autoSoloH = root.getHeight();
                     XTiler.poke();
-                    Toast.makeText(a, a.getString(R.string.rd_two_one_bigger, big), Toast.LENGTH_LONG).show();
-                } else {
+                    if (!toldTooSmall) Toast.makeText(a, a.getString(R.string.rd_two_one_bigger, big), Toast.LENGTH_LONG).show();
+                } else if (!toldTooSmall) {
                     Toast.makeText(a, R.string.rd_two_too_small, Toast.LENGTH_LONG).show();
                 }
+                toldTooSmall = true; // the explanation once per game
             }
             if (XTiler.split && XTiler.focusedClient != lastFocused) flashFrame();
             lastFocused = XTiler.focusedClient;

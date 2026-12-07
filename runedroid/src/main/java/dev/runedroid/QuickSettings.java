@@ -317,6 +317,8 @@ final class QuickSettings {
             List<View> v = new ArrayList<>();
             v.add(tile(str(R.string.rd_qs_screen), str(XTiler.solo ? R.string.rd_qs_solo : R.string.rd_qs_both_clients), XTiler.solo, () -> {
                 XTiler.solo = !XTiler.solo;
+                XTiler.autoSolo = false; // your choice now: stays until you change it
+                XTiler.refit = true;
                 XTiler.poke();
                 h.reopen();
             }));
